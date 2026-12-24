@@ -135,7 +135,7 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
-const VERSIONS = ['mixte', 'rouge', 'choc', 'terrain', 'communique', 'flambeaux', 'appel', 'vif', 'soleil', 'defile', 'mMix', 'mEnq', 'mExp', 'mRec', 'mRep', 'atlas', 'edit', 'manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([P.st0 || (P.style0 ??= P.style || 'affiche'), ...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
+const VERSIONS = ['mixte', 'choc', 'mixteJ', 'affiche', 'typo', 'rouge', 'mixteR', 'terrain', 'communique', 'flambeaux', 'appel', 'vif', 'soleil', 'defile', 'mMix', 'mEnq', 'mExp', 'mRec', 'mRep', 'atlas', 'edit', 'manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([P.st0 || (P.style0 ??= P.style || 'affiche'), ...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k] && !(k === 'mixteR' && P.st0 === 'rouge' && P.style !== k)).map(k => [k, STYLES[k]]);
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
@@ -155,7 +155,7 @@ function filmeMoi(){
 }
 let tst; function styles(refait){
   debutFin();
-  const B = $('styles'); if (refait || B.dataset.p !== P.id || !B.children.length) B.dataset.p = P.id, B.replaceChildren(...versions().map(([k, s]) => el('button', {class: 'vig', title: s.but, 'aria-pressed': (P.style || 'affiche') === k, onclick(){ if (k === 'mixte' && !STYLES[P.style]?.esth) P.st0 = P.style || 'affiche'; P.style = k; CACHE.clear(); styles(true); modifie(true); }}, el('canvas', {width: 184, height: 328}), s.nom)));
+  const B = $('styles'); if (refait || B.dataset.p !== P.id || !B.children.length) B.dataset.p = P.id, B.replaceChildren(...versions().map(([k, s]) => el('button', {class: 'vig', title: s.but, 'aria-pressed': (P.style || 'affiche') === k, onclick(){ if (STYLES[k].mixte && !P.st0 && !STYLES[P.style]?.esth) P.st0 = P.style || 'affiche'; P.style = k; CACHE.clear(); styles(true); modifie(true); }}, el('canvas', {width: 184, height: 328}), s.nom)));
   clearTimeout(tst); tst = setTimeout(() => { const c = [...B.querySelectorAll('canvas')], i = Math.min(cur, P.scenes.length - 1); versions().forEach(([k], j) => c[j] && reduit(c[j], {...P, style: k}, pose(i))); }, 260);
 }
 
@@ -429,7 +429,7 @@ function trouvees(){
 }
 function actus(){
   trouvees(); $('majActu').textContent = `Faits relus le ${dateFr(window.ACTUS.maj)}. Le discours, les images et la musique sont déjà en place.`;
-  $('actus').replaceChildren(...window.ACTUS.liste.map(a => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(a.s[0].texte))), el('h3', {}, typo(a.t)), el('p', {}, typo(a.r)), liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetActu(a)); onglet('video'); }}, 'Ouvrir la vidéo'), el('button', {onclick(){ placeActu(a); }}, PLAN?.some(p => p.a === a.id && p.e !== 'ligne') ? 'Voir au calendrier' : a.quand ? `Prévoir pour le ${dateFr(a.quand).replace(/ \d{4}$/, '')}` : 'Mettre au calendrier')))));
+  $('actus').replaceChildren(...window.ACTUS.liste.map(a => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(a.s[0].texte))), el('h3', {}, typo(a.t)), el('p', {}, typo(a.r)), liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetActu(a)); onglet('video'); }}, 'Ouvrir la vidéo'), ...boutonsStyle(() => projetActu(a), a.id), el('button', {onclick(){ placeActu(a); }}, PLAN?.some(p => p.a === a.id && p.e !== 'ligne') ? 'Voir au calendrier' : a.quand ? `Prévoir pour le ${dateFr(a.quand).replace(/ \d{4}$/, '')}` : 'Mettre au calendrier')))));
 }
 
 /* ---------- calendrier : une vidéo Buzz, une vidéo Politique, et on recommence chaque mois ---------- */
@@ -565,6 +565,8 @@ $('ics').onclick = () => {
 
 /* ---------- onglets Buzz et FRA ---------- */
 const projetBuzz = b => { const P = projetActu(b); P.serie = ''; P.buzz = b.id; P.src = b.src; P.sources = b.src.map(x => x[0]).join(' ; '); return P; };
+/* les autres montages d'une vidéo prête, ouverts d'un clic */
+const boutonsStyle = (fait, id) => [['mixte', 'Version mixte'], ...(ORIGINE.choc.has(id) ? [['mixteR', 'Mixte rouge']] : [['choc', 'Version jaune']]), ['mixteJ', 'Mixte jaune']].map(([k, n]) => el('button', {async onclick(){ const p = fait(); p.style = k; await ouvre(p); onglet('video'); }}, n));
 const detailBuzz = b => el('dl', {class: 'det'}, [['Pourquoi ça fait réagir', b.r], ['Images à trouver ou à tourner', b.film], ['Dans les commentaires', b.mod]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, typo(v)))), el('div', {}, liens(b.src)));
 let filtreF = '';
 function buzz(){ $('reperes').replaceChildren(...REPERES.map(([n, t]) => el('li', {}, el('b', {class: 'num'}, n), ' ', t))); cartesBuzz($('buzz'), BUZZ.filter(b => !b.h), buzz); }
@@ -575,7 +577,7 @@ function fra(){
 function cartesBuzz(ou, L, refais){
   ou.replaceChildren(...L.map(b => { const v = b.s.slice(0, 3).find(s => s.texte || s.valeur || s.titre), prevu = PLAN.find(p => p.b === b.id && p.e !== 'ligne' && p.d >= iso(auj()));
     return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre))), el('h3', {}, typo(b.t)), el('p', {class: 'aide'}, [b.j && `À mettre en ligne le ${+b.j.slice(3)} ${MOIS[+b.j.slice(0, 2) - 1]}${b.libre ? ', ou quand tu veux' : ''}`, !b.j && 'À mettre en ligne quand tu veux', prevu && `prévue le ${jourCourt(prevu.d)}`].filter(Boolean).join(', ')), detailBuzz(b),
-      el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetBuzz(b)); onglet('video'); }}, 'Ouvrir la vidéo'), el('button', {async onclick(){ const p = projetBuzz(b); p.style = 'mixte'; await ouvre(p); onglet('video'); }}, 'Version mixte'), el('button', {onclick(){ if (prevu){ moisVu = new Date(+prevu.d.slice(0, 4), +prevu.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(prevu); } const a = iso(auj()), y = +a.slice(0, 4), d = b.j ? (`${y}-${b.j}` >= a ? y : y + 1) + '-' + b.j : prochainLibre(); poseCal({d, cat: 'buzz', k: 'buzz', b: b.id, t: b.t}); refais(); }}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'))); }));
+      el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetBuzz(b)); onglet('video'); }}, 'Ouvrir la vidéo'), ...boutonsStyle(() => projetBuzz(b), b.id), el('button', {onclick(){ if (prevu){ moisVu = new Date(+prevu.d.slice(0, 4), +prevu.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(prevu); } const a = iso(auj()), y = +a.slice(0, 4), d = b.j ? (`${y}-${b.j}` >= a ? y : y + 1) + '-' + b.j : prochainLibre(); poseCal({d, cat: 'buzz', k: 'buzz', b: b.id, t: b.t}); refais(); }}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'))); }));
 }
 $('prepFra').onclick = e => { const s = $('sujetFra').value.trim(); if (!s){ $('sujetFra').focus(); return toast('Écris d’abord ton sujet.'); } prepareVideo('Vidéo sur la FRA, son histoire ou ses militants. ' + s, e.target, true); };
 $('prepBuzz').onclick = e => { const s = $('sujetBuzz').value.trim(); if (!s){ $('sujetBuzz').focus(); return toast('Écris d’abord ton idée.'); } prepareVideo(s, e.target, true); };
