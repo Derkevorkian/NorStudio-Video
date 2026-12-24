@@ -39,3 +39,9 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - manifestation à Erevan, avril 2018 : Pandukht, CC BY-SA 4.0, Wikimedia Commons
 - rue de Gyumri, 2019 : AnnHairapetian, CC BY-SA 4.0, Wikimedia Commons
 - Ruben Vardanyan en 2022, détenu à Bakou depuis 2023 : Aleksey Chalabyan a.k.a Xelgen, CC BY-SA 4.0, Wikimedia Commons
+- jeunes avec les drapeaux arméniens, rassemblement pour le génocide, 2012 : Grig24, CC BY-SA 3.0, Wikimedia Commons
+- foule au mémorial du génocide, Erevan, 24 avril 2014 : Serouj Ourishian, CC BY-SA 3.0, Wikimedia Commons
+- siège de la FRA à Erevan : Preacher lad, CC BY-SA 4.0, Wikimedia Commons
+- siège de la FRA à Stepanakert, 2018 : Yerevantsi, CC BY-SA 4.0, Wikimedia Commons
+- délégués du congrès de la FRA à Paris, janvier 1925 : Studio Phébus, domaine public, Wikimedia Commons
+- procession vers le mémorial du génocide, Erevan, avril 2011 : Chaojoker, CC BY-SA 3.0, Wikimedia Commons

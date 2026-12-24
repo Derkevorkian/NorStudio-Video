@@ -33,6 +33,27 @@ async function photoBiblio(k){ const id = 'ph:' + k; if (M.has(id)) return M.get
 const idsDe = p => [...p.scenes.flatMap(s => [s.media, s.audio, ...(s.medias || []), ...(s.plans || [])]), p.musique, p.voixOff].filter(Boolean);
 async function chargeMedias(p){ for (const id of idsDe(p)) if (!M.has(id) && id.startsWith('ph:')) await photoBiblio(id.slice(3)).catch(() => {}); else if (!M.has(id)){ const r = await idb('medias', 'readonly', s => s.get(id)); if (r?.blob) await ouvreMedia(id, r.blob, r).catch(() => {}); } }
 
+/* ---------- mes photos : gardées sur l'appareil, mises toutes seules dans les nouvelles vidéos ---------- */
+let MIENNES = store.get('miennes', []);
+const RAYONS = {mob: ['Mobilisations, militants', ['manif', 'drapeau', 'jeunesse', 'manifparis', 'marchela']], mem: ['24 avril, mémoire', ['memorial', 'flamme', 'file24', 'procession', 'manifparis', 'marchela']], autre: ['Autre : je choisis moi-même', []]};
+/* à la place d'une photo d'ambiance seulement : une photo qui montre un fait précis (l'Assemblée, la cathédrale) reste */
+function mesImages(p){
+  const dans = r => MIENNES.filter(x => x.r === r), F = {mob: dans('mob'), mem: dans('mem')}; if (!F.mob.length && !F.mem.length) return;
+  const n = {mob: Math.floor(Math.random() * 97), mem: Math.floor(Math.random() * 97)}, prend = id => { const k = String(id).slice(3), r = ['mob', 'mem'].find(r => F[r].length && RAYONS[r][1].includes(k)); return r ? F[r][n[r]++ % F[r].length].id : id; };
+  for (const s of p.scenes){ if (s.type === 'voix' || TYPES[s.type].multi) continue; if (String(s.media).startsWith('ph:')) s.media = prend(s.media); if (s.plans) s.plans = [...new Set(s.plans.map(prend))].filter(x => x !== s.media); }
+}
+async function allege(f){ const i = await createImageBitmap(f), k = Math.min(1, 2160 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, 'image/jpeg', .88)); }
+async function ajouteMiennes(files, r, credit){
+  let n = 0, ko = 0; for (const f of files){ try { const b = await allege(f), id = 'moi:' + uid(), x = {id, r, n: f.name.replace(/\.[^.]+$/, ''), c: credit}; await ouvreMedia(id, b, {nom: x.n, credit}); await idb('medias', 'readwrite', s => s.put({blob: b, nom: x.n, credit}, id)); MIENNES.push(x); n++; } catch { ko++; } }
+  store.set('miennes', MIENNES); miennes(); toast([n && `${n} photo${n > 1 ? 's ajoutées' : ' ajoutée'}`, ko && `${ko} illisible${ko > 1 ? 's' : ''} : essaie en JPG ou PNG`].filter(Boolean).join('. '));
+}
+async function mienne(x){ if (!M.has(x.id)){ const r = await idb('medias', 'readonly', s => s.get(x.id)); if (r?.blob) await ouvreMedia(x.id, r.blob, r).catch(() => {}); } return M.get(x.id); }
+async function miennes(){
+  const g = $('miennes'); if (!g) return; const L = []; for (const x of MIENNES){ const m = await mienne(x); if (m) L.push([x, m]); }
+  g.replaceChildren(...L.map(([x, m]) => el('div', {class: 'mienne'}, el('img', {src: m.url, alt: x.n}), el('select', {'aria-label': 'Rayon de ' + x.n, onchange(e){ x.r = e.target.value; store.set('miennes', MIENNES); }}, ...Object.entries(RAYONS).map(([k, r]) => { const o = el('option', {value: k}, r[0]); o.selected = k === x.r; return o; })), el('button', {onclick(){ const i = MIENNES.indexOf(x); MIENNES.splice(i, 1); store.set('miennes', MIENNES); miennes(); toast('Photo retirée', 'Annuler', () => { MIENNES.splice(i, 0, x); store.set('miennes', MIENNES); miennes(); }); }}, 'Retirer'))));
+  $('nbMiennes').textContent = L.length ? `${L.length} photo${L.length > 1 ? 's' : ''} sur cet appareil.` : 'Aucune photo pour l’instant.';
+}
+
 /* ---------- état ---------- */
 let PL = store.get('projets', []).filter(p => p?.scenes?.length), P, cur = 0, T = 0, joue = null, occupe = false, plein = false;
 let PERSO = store.get('themes', []).map(t => MODELES[t.m] ? t : {...t, m: 'actu'}), PLAN = store.get('plan', null);
@@ -218,7 +239,8 @@ function cherchePhoto(fn, mot){
     } catch { e.textContent = 'La recherche est bloquée ici. Elle marche quand la page est sur son propre site ou ouverte depuis ton ordinateur. Tu peux toujours importer une photo.'; }
   };
   const bib = el('div', {class: 'photos'}), bb = el('button', {onclick: async () => { bb.disabled = true; const L = await bibliotheque(); bb.hidden = true; bib.replaceChildren(...Object.entries(L).map(([k, x]) => el('button', {title: x.n, 'aria-label': x.n, onclick: async () => { fn(await photoBiblio(k)); $('dlg').close(); }}, el('img', {src: x.d, alt: ''})))); if (!bib.children.length) e.textContent = 'La bibliothèque ne se charge pas ici.'; }}, 'Voir les photos politiques déjà prêtes');
-  ouvreDlg('Photos libres de droits', el('form', {class: 'ligne', onsubmit: go}, el('div', {style: 'flex:1 1 220px'}, q), el('button', {class: 'fort'}, 'Chercher')), e, g, el('div', {}, bb), bib); q.focus(); if (mot) $('dlg').querySelector('form').requestSubmit();
+  const mi = el('div', {class: 'photos'}); Promise.all(MIENNES.map(mienne)).then(L => mi.replaceChildren(...L.filter(Boolean).map(m => el('button', {title: m.nom, 'aria-label': m.nom, onclick(){ fn(m); $('dlg').close(); }}, el('img', {src: m.url, alt: ''})))));
+  ouvreDlg('Choisir une photo', MIENNES.length && el('h3', {}, 'Mes photos'), MIENNES.length && mi, el('h3', {}, 'Photos libres de droits'), el('form', {class: 'ligne', onsubmit: go}, el('div', {style: 'flex:1 1 220px'}, q), el('button', {class: 'fort'}, 'Chercher')), e, g, el('div', {}, bb), bib); q.focus(); if (mot) $('dlg').querySelector('form').requestSubmit();
 }
 async function commons(q){
   const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: q + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: 24, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: 330});
@@ -448,6 +470,7 @@ let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWi
   if (!Array.isArray(PLAN)){ PLAN = []; for (let l = lundi(auj()), n = 0; n < 13; n++, l = plus(l, 7)) semaine(l); gardePlan(); }
   $('exs').replaceChildren(...EX.scenes.map((s, i) => el('canvas', {width: 360, height: 640, role: 'img', 'aria-label': `Exemple ${i + 1} : ${TYPES[s.type].nom}`})));
   P = PL.find(p => p.id === store.get('courant')) || PL[0] || projetActu(window.ACTUS.liste[0]);
+  $('ajMiennes').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await ajouteMiennes(f, $('rayon').value, $('credMiennes').value.trim()); }; $('rayon').replaceChildren(...Object.entries(RAYONS).map(([k, r]) => el('option', {value: k}, r[0]))); miennes();
   themes(); regles(); reglages(); actus(); onglet(store.get('onglet2', 'actu')); await ouvre(P);
   await Promise.all([police(CH.policeTitre), police(CH.policeTexte), ...Object.values(STYLES).flatMap(s => [s.titre, s.texte, s.tag]).filter(Boolean).map(police), document.fonts.load('800 40px "Noto Sans Armenian"', 'Հ').catch(() => {}), ...Object.entries(window.LOGOS).map(async ([k, u]) => { const i = new Image(); i.src = u; try { await i.decode(); LOGO[k] = i; } catch {} })]);
   const d = await base; if (d) await new Promise(ok => { const t = d.transaction('polices'), r = t.objectStore('polices').openCursor(), L = []; r.onsuccess = () => { const c = r.result; if (c){ L.push([c.key, c.value]); c.continue(); } else Promise.all(L.map(([k, f]) => ajoutePolice(k, f).catch(() => {}))).then(ok); }; r.onerror = ok; });
