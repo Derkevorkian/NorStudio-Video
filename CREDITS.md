@@ -196,3 +196,8 @@ Coupés en vertical, sans le son. Les extraits du Nor Seround viennent de ses pr
 - drapeau de l’Artsakh qui flotte : Alucard, CC0, Internet Archive
 
 Film des flambeaux : https://archive.org/details/067-25-04-23-torchlight-procession-ahead-of-armenia-genocide-remembrance-day-ar-yerevan
+
+
+## Cartes
+
+Images satellite : NASA Blue Marble (Visible Earth, GIBS) et Landsat (NASA, USGS), domaine public. Relief : Terrain Tiles (Mapzen, AWS Open Data). Frontières : Natural Earth, domaine public.
