@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>NorStudio Vidéo</title>
+<meta name="description" content="L’atelier de vidéos verticales de la F.R.A. Nor Seround : actu, discours, montage et export MP4.">
+<meta property="og:title" content="NorStudio Vidéo">
+<meta property="og:description" content="L’atelier de vidéos verticales de la F.R.A. Nor Seround.">
+<meta name="claude:search" content="Atelier de vidéos verticales TikTok et Reels de la FRA Nor Seround : modèles de vidéos (actu expliquée, date anniversaire, portrait, chiffre, faux ou vrai, face caméra), aperçu, sous-titres, musique, voix off et export MP4 1080x1920. Calendrier éditorial avec cases d'actualité à remplir, banque de thèmes et début de charte graphique vidéo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&family=Bebas+Neue&family=Oswald:wght@700&family=Montserrat:wght@800&family=Playfair+Display:wght@800&family=EB+Garamond:wght@700&family=Special+Elite&family=Permanent+Marker&family=Work+Sans:wght@600;800&family=Noto+Sans+Armenian:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f2f2ee,#0c0c0c);--panel:light-dark(#fff,#161616);--ink:light-dark(#0c0c0c,#f4f4f0);
+ --mute:light-dark(#5c5c58,#a3a39c);--line:light-dark(#d2d2ca,#333);--field:light-dark(#f7f7f4,#0f0f0f);--y:#fffa00;--r:light-dark(#c80000,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Noto Sans Armenian",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,"Noto Sans Armenian",Impact,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:28px}h3{font-size:20px}p{margin:0}
+.top{display:flex;align-items:center;gap:10px 28px;flex-wrap:wrap;padding:12px 20px;background:#000;color:#fff;border-bottom:6px solid var(--y)}
+.top img{width:52px;height:52px;object-fit:contain}
+.top h1{font-size:30px}.top h1 b{color:var(--y);font-weight:400}
+.marque{display:flex;align-items:center;gap:14px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;color:#fff;border-radius:6px;padding:0 14px}
+nav button:hover{background:#262626}
+nav button[aria-selected=true]{background:var(--y);color:#000}
+main{max-width:1440px;margin:0 auto;padding:20px}
+button,.btn{font:600 15px/1.2 Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+button:hover,.btn:hover{border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.fort{background:var(--y);color:#000;border-color:var(--y)}
+.fort:hover{border-color:#000}
+.lien{background:none;border:0;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px;justify-content:flex-start;text-align:start}
+:is(button,input,textarea,select,summary,a,.btn:focus-within):focus-visible,.btn:focus-within{outline:3px solid light-dark(#000,#fffa00);outline-offset:2px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 5px}
+input:not([type=range],[type=checkbox],[type=color],[type=file]),textarea,select{width:100%;font:16px/1.4 Archivo,"Noto Sans Armenian",sans-serif;padding:10px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+textarea{resize:vertical;min-height:76px}
+input[type=range]{width:100%;height:32px;accent-color:light-dark(#000,#fffa00);margin:0}
+input[type=checkbox]{width:22px;height:22px;accent-color:light-dark(#000,#fffa00);flex:none;margin:0}
+input[type=color]{width:64px;height:44px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--field);cursor:pointer}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.btn{position:relative;margin:0}
+.case{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;cursor:pointer}
+.ligne{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pile{display:flex;flex-direction:column;gap:14px}
+.deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
+.carte{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.aide{color:var(--mute);font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+details.carte>summary{cursor:pointer;display:flex;align-items:center;min-height:32px;list-style:none;font:20px/1.1 Anton,sans-serif}
+details.carte>summary::-webkit-details-marker{display:none}
+details.carte>summary::after{content:"+";margin-inline-start:auto;font-size:26px}
+details.carte[open]>summary::after{content:"–"}
+details.carte[open]>summary{margin-bottom:14px}
+/* vidéo */
+.atelier{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:24px;align-items:start}
+.ecran{position:sticky;top:16px}
+#cv{display:block;width:100%;height:auto;max-height:66vh;aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:10px;cursor:pointer}
+.boite{display:flex;justify-content:center;background:#000;border-radius:10px}
+.temps{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.bande{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 10px;scroll-snap-type:x proximity}
+.vig{flex:0 0 92px;display:block;padding:0;border:0;background:none;text-align:start;min-height:0;font-size:13px;line-height:1.3;scroll-snap-align:start}
+.vig canvas{display:block;width:92px;height:164px;border-radius:6px;background:#000;margin-bottom:5px}
+.vig[aria-pressed=true] canvas{outline:4px solid light-dark(#000,#fffa00);outline-offset:-1px}
+.vig small{color:var(--mute);display:block;font-weight:400}
+.manque{list-style:none;margin:0;padding:0}
+.manque li{border-top:1px solid var(--line)}
+.manque button{width:100%;font-weight:400;text-decoration:none;font-size:14.5px;line-height:1.35;padding:8px 0}
+.manque .bloque{font-weight:600}
+progress{width:100%;height:14px;accent-color:light-dark(#000,#fffa00)}
+/* calendrier */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--line);gap:1px}
+.cal .j{background:var(--panel);min-height:118px;padding:6px;display:flex;flex-direction:column;gap:4px}
+.cal .j.hors{background:var(--bg)}
+.cal .j>b{font-size:14px;font-weight:600;color:var(--mute)}
+.cal .j.auj>b{background:var(--y);color:#000;border-radius:4px;padding:0 7px;align-self:flex-start}
+.cal .jh{background:var(--panel);padding:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.pas{display:block;width:100%;text-align:start;min-height:32px;padding:5px 7px;font-size:13px;line-height:1.25;border-radius:5px;border:1px solid var(--line);overflow-wrap:anywhere}
+.pas.theme{background:light-dark(#0c0c0c,#f4f4f0);color:light-dark(#fff,#000)}
+.pas.actu{background:var(--y);color:#000;border:1px dashed #000}
+.pas.date{background:light-dark(#e4e4de,#333);color:var(--ink)}
+.pas.idee{background:none;border-style:dashed;color:var(--mute);font-weight:400}
+.pas.fait{opacity:.55}
+.leg{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14px}
+.leg span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;margin-inline-end:7px;vertical-align:-2px;border:1px solid var(--line);background:var(--c)}
+/* listes */
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px}
+.th{display:flex;flex-direction:column;gap:10px}
+.th .ph{background:#000;color:#fff;border-radius:6px;padding:16px 14px;font:22px/1.2 Anton,"Noto Sans Armenian",sans-serif;text-transform:uppercase;min-height:88px;display:flex;align-items:end;margin:0}
+.th .ph mark{background:none;color:#fffa00}
+.th .ligne{margin-top:auto}
+.filtres{display:flex;gap:6px;flex-wrap:wrap}
+.filtres button[aria-pressed=true]{background:light-dark(#000,#fffa00);color:light-dark(#fff,#000)}
+.exs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.exs canvas{width:100%;height:auto;aspect-ratio:9/16;border-radius:6px;background:#000}
+.regle ul{margin:8px 0 0;padding-inline-start:20px}.regle li{margin-bottom:5px}
+.regle.vide{border:2px dashed var(--mute)}
+dialog{border:0;border-radius:12px;padding:0;width:min(920px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog>div{padding:20px}
+.dt{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.mod{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;text-align:start;padding:14px;font-weight:400}
+.mod b{font:20px/1.1 Anton,sans-serif}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.photos button{padding:0;overflow:hidden;height:150px;display:block}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.petites{grid-template-columns:repeat(auto-fill,96px)}.pv img{height:120px;border-radius:6px}.pv .ligne{gap:4px;margin-top:4px}.pv button{flex:1;height:44px;padding:0;display:inline-flex}
+#toast{position:fixed;inset-inline:12px;bottom:18px;margin:auto;width:fit-content;max-width:calc(100% - 24px);background:#000;color:#fff;border:2px solid var(--y);border-radius:8px;padding:10px 16px;display:flex;gap:14px;align-items:center;z-index:9}
+#toast button{background:none;border:0;color:var(--y);text-decoration:underline;padding:0}
+@media(max-width:900px){.atelier{grid-template-columns:minmax(0,1fr)}.ecran{position:static}#cv{max-height:58vh}}
+@media(max-width:760px){main{padding:14px 12px}.top{padding:10px 12px}nav button{padding:0 11px}
+ .cal{grid-template-columns:minmax(0,1fr)}.cal .jh,.cal .j.hors,.cal .j.rien{display:none}.cal .j{min-height:0;padding:10px}.pas{min-height:44px;font-size:15px}
+ .exs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.vig,.pas{transition:opacity .15s}}
+.src{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
+.src a{color:inherit;text-underline-offset:3px;min-height:28px}
+.disc{white-space:pre-line;max-width:62ch;font-size:17px;line-height:1.55}
+.prompt{font:700 clamp(24px,4.6vw,38px)/1.25 Archivo,sans-serif;min-height:6.4em;display:flex;align-items:center;text-wrap:balance}
+.suite{color:var(--mute);font-size:17px;min-height:3.2em}
+.rec::before{content:"";width:12px;height:12px;border-radius:50%;background:#e00000}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="marque"><img id="logoTop" alt=""><h1>NorStudio <b>Vidéo</b></h1></div>
+  <nav role="tablist" aria-label="Rubriques">
+    <button role="tab" data-tab="actu" aria-controls="t-actu">Actu</button>
+    <button role="tab" data-tab="video" aria-controls="t-video">Vidéo</button>
+    <button role="tab" data-tab="cal" aria-controls="t-cal">Calendrier</button>
+    <button role="tab" data-tab="themes" aria-controls="t-themes">Thèmes</button>
+    <button role="tab" data-tab="charte" aria-controls="t-charte">Charte</button>
+  </nav>
+</header>
+<main>
+  <section id="t-actu" role="tabpanel" class="pile" hidden>
+    <div class="carte pile">
+      <h2>Ton sujet ou ton actu</h2>
+      <div><label for="sujetActu">Un titre, un lien, une idée ou un article collé</label><textarea id="sujetActu" rows="3"></textarea></div>
+      <div class="ligne"><button id="prepare" class="fort">Préparer la vidéo</button><button id="cherche">Chercher l’actu</button></div>
+      <p class="aide" id="etatActu" aria-live="polite"></p>
+    </div>
+    <div id="trouvees" class="pile" hidden></div>
+    <div><h2>Vidéos prêtes</h2><p class="aide" id="majActu" style="margin-top:6px"></p></div>
+    <div class="grille" id="actus"></div>
+  </section>
+  <section id="t-video" role="tabpanel" hidden>
+    <div class="atelier">
+      <div class="ecran pile">
+        <div class="boite"><canvas id="cv" width="1080" height="1920" role="img" aria-label="Aperçu de la vidéo"></canvas></div>
+        <div class="temps"><button id="lire" class="fort">Lire</button><input id="barre" type="range" min="0" step="0.01" aria-label="Position dans la vidéo"><span id="chrono" class="num"></span></div>
+        <div class="ligne">
+          <label class="case"><input type="checkbox" id="zones">Zones cachées par l’appli</label>
+          <label class="case"><input type="checkbox" id="sous">Sous-titres</label>
+        </div>
+        <div class="pile" id="sortie">
+          <button id="export" class="fort"></button>
+          <div id="avance" hidden><progress id="prog" max="1" value="0"></progress><div class="ligne"><span id="progTxt" class="num aide" aria-live="polite"></span><button id="stop">Arrêter</button></div></div>
+          <button id="couv">Image de couverture (PNG)</button>
+        </div>
+        <div id="controle"></div>
+      </div>
+      <div class="pile">
+        <div class="carte pile">
+          <div class="ligne"><button id="nouveau" class="fort">Nouvelle vidéo</button><button id="monter" class="fort">Monter une vidéo ou une voix</button></div>
+          <div class="ligne"><div style="flex:1 1 200px"><select id="projets" aria-label="Mes vidéos"></select></div><button id="dupli">Dupliquer</button><button id="suppr">Supprimer</button></div>
+          <div class="deux"><div><label for="titre">Nom de la vidéo</label><input id="titre"></div><div><label for="serie">Série, affichée en haut de l’image</label><input id="serie"></div></div>
+          <div><h3 style="margin-bottom:8px">Style</h3><div class="bande" id="styles"></div></div>
+          <button id="illustrer" hidden>Illustrer avec des photos libres</button>
+        </div>
+        <div class="carte">
+          <div class="bande" id="bande"></div>
+          <div id="scene" class="pile"></div>
+        </div>
+        <details class="carte" id="cDisc"><summary>Discours et voix</summary><div class="pile" id="disc"></div></details>
+        <details class="carte"><summary>Son</summary><div class="pile" id="son"></div></details>
+        <details class="carte"><summary>Légende</summary><div class="pile">
+          <div><label for="legende">Texte sous la vidéo</label><textarea id="legende" rows="8"></textarea></div>
+          <div><label for="tags">Mots-dièses, 3 à 10</label><input id="tags"></div>
+          <div><p class="aide">Ajouté tout seul à la légende :</p><p class="aide" id="mentions" style="white-space:pre-line"></p></div>
+          <div class="ligne"><button id="copLeg">Copier la légende</button><span id="nbLeg" class="aide num"></span></div>
+        </div></details>
+      </div>
+    </div>
+  </section>
+  <section id="t-cal" role="tabpanel" class="pile" hidden>
+    <div class="ligne"><button id="moisP" aria-label="Mois précédent">←</button><h2 id="mois" style="min-width:8em;text-align:center"></h2><button id="moisS" aria-label="Mois suivant">→</button><button id="ajActu" class="fort">Ajouter une actu</button><button id="remplir">Remplir ce mois</button><button id="ics">Exporter vers Google Agenda</button></div>
+    <div class="leg"><span style="--c:light-dark(#0c0c0c,#f4f4f0)">Thème</span><span style="--c:var(--y)">Actu, à remplir</span><span style="--c:light-dark(#e4e4de,#333)">Date historique</span><label class="case" style="min-height:0;font-weight:400"><input type="checkbox" id="idees">Montrer les autres dates</label></div>
+    <div class="cal" id="cal"></div>
+  </section>
+  <section id="t-themes" role="tabpanel" class="pile" hidden>
+    <div class="ligne"><h2 style="flex:1">Thèmes à traiter</h2><button id="ajTheme" class="fort">Ajouter un thème</button></div>
+    <div class="filtres" id="filtres"></div>
+    <div class="grille" id="themes"></div>
+  </section>
+  <section id="t-charte" role="tabpanel" class="pile" hidden>
+    <div><h2>Charte vidéo, version de départ</h2><p class="aide" style="max-width:70ch;margin-top:6px">Chaque réglage change toutes les vidéos. Les cases en pointillés attendent ta charte et tes exemples.</p></div>
+    <div class="exs" id="exs"></div>
+    <div class="carte pile" id="reglages"></div>
+    <div class="grille" id="regles"></div>
+    <div class="carte pile"><h3>Sauvegarde</h3><p class="aide" style="max-width:70ch">Tout est gardé dans ce navigateur. Le fichier de sauvegarde contient les vidéos, le calendrier, les thèmes et la charte, sans les photos ni les clips.</p><div class="ligne"><button id="sauve">Enregistrer une sauvegarde</button><label class="btn">Ouvrir une sauvegarde<input type="file" id="ouvre" accept=".json"></label></div></div>
+  </section>
+</main>
+<dialog id="dlg"><div class="pile" id="dlgC"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
+<script src="js/logos.js"></script>
+<script src="js/dates.js"></script>
+<script src="js/charte.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/styles.js"></script>
+<script src="js/son.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/actus.js"></script>
+<script src="js/sujets.js"></script>
+<script src="js/montage.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

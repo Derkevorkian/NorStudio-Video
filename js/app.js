@@ -1,0 +1,455 @@
+/* INTERFACE : atelier vidéo, calendrier, thèmes, charte. Tout est gardé dans le navigateur. */
+const $ = id => document.getElementById(id);
+function el(tag, o = {}, ...k){
+  const n = document.createElement(tag);
+  for (const [a, v] of Object.entries(o)){ if (v == null || v === false) continue; if (a.startsWith('on')) n.addEventListener(a.slice(2), v); else if (a === 'class') n.className = v; else if (['value', 'checked', 'textContent', 'disabled'].includes(a)) n[a] = v; else n.setAttribute(a, v === true ? '' : v); }
+  n.append(...k.flat().filter(x => x != null && x !== false)); return n;
+}
+const store = {get(k, d){ try { return JSON.parse(localStorage.getItem('norv.' + k)) ?? d; } catch { return d; } }, set(k, v){ try { localStorage.setItem('norv.' + k, JSON.stringify(v)); return true; } catch { return false; } }};
+let tt; function toast(txt, act, fn){ const t = $('toast'); t.replaceChildren(el('span', {}, txt), act ? el('button', {onclick(){ t.hidden = true; fn(); }}, act) : ''); t.hidden = false; clearTimeout(tt); tt = setTimeout(() => { t.hidden = true; }, act ? 8000 : 4000); }
+
+/* ---------- fichiers importés : gardés dans IndexedDB ---------- */
+const M = new Map();
+const base = new Promise(ok => { try { const r = indexedDB.open('norstudio-video', 1); r.onupgradeneeded = () => { r.result.createObjectStore('medias'); r.result.createObjectStore('polices'); }; r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null); } catch { ok(null); } });
+async function idb(table, mode, fn){ const d = await base; if (!d) return null; return new Promise(ok => { try { const t = d.transaction(table, mode), r = fn(t.objectStore(table)); t.oncomplete = () => ok(r.result ?? null); t.onerror = t.onabort = () => ok(null); } catch { ok(null); } }); }
+async function ouvreMedia(id, blob, o = {}){
+  const m = {id, nom: o.nom || '', credit: o.credit || '', url: URL.createObjectURL(blob)}, ty = blob.type || '';
+  const sonDe = async () => { try { return await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await blob.arrayBuffer()); } catch { return null; } };
+  if (ty.startsWith('audio')){ m.kind = 'son'; m.buf = await sonDe(); if (!m.buf) throw new Error('Ce fichier son ne se lit pas. Essaie en MP3, M4A ou WAV.'); }
+  else if (ty.startsWith('video')){
+    const v = m.el = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = m.url;
+    await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = () => ko(0); setTimeout(() => ko(0), 20000); }).catch(() => { throw new Error('Ce clip ne se lit pas dans ce navigateur. Convertis-le en MP4 H.264. Sur iPhone : Réglages, Appareil photo, Formats, Le plus compatible.'); });
+    m.kind = 'video'; m.w = v.videoWidth; m.h = v.videoHeight; if (!m.w) throw new Error('Ce clip ne se lit pas dans ce navigateur. Convertis-le en MP4 H.264.'); if (blob.size < 4e8) m.buf = await sonDe();
+  } else {
+    const i = m.el = new Image(); i.src = m.url; try { await i.decode(); } catch { throw new Error('Cette image ne se lit pas. Essaie en JPG ou PNG.'); }
+    m.kind = 'photo'; m.w = i.naturalWidth; m.h = i.naturalHeight;
+  }
+  M.set(id, m); return m;
+}
+async function importe(blob, o = {}){ const id = uid(), m = await ouvreMedia(id, blob, {nom: blob.name, ...o}); await idb('medias', 'readwrite', s => s.put({blob, nom: m.nom, credit: m.credit}, id)); return m; }
+/* bibliothèque de photos : un gros fichier, chargé la première fois qu'une vidéo en a besoin */
+let biblio; const bibliotheque = () => biblio ??= new Promise(ok => { if (window.PHOTOS) return ok(window.PHOTOS); const s = el('script', {src: 'js/photos.js'}); s.onload = () => ok(window.PHOTOS || {}); s.onerror = () => { biblio = null; ok({}); }; document.head.append(s); });
+async function photoBiblio(k){ const id = 'ph:' + k; if (M.has(id)) return M.get(id); const x = (await bibliotheque())[k]; if (!x) return null; const b = atob(x.d.slice(x.d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return ouvreMedia(id, new Blob([u], {type: 'image/jpeg'}), {nom: x.n, credit: x.c}); }
+const idsDe = p => [...p.scenes.flatMap(s => [s.media, s.audio, ...(s.medias || []), ...(s.plans || [])]), p.musique, p.voixOff].filter(Boolean);
+async function chargeMedias(p){ for (const id of idsDe(p)) if (!M.has(id) && id.startsWith('ph:')) await photoBiblio(id.slice(3)).catch(() => {}); else if (!M.has(id)){ const r = await idb('medias', 'readonly', s => s.get(id)); if (r?.blob) await ouvreMedia(id, r.blob, r).catch(() => {}); } }
+
+/* ---------- état ---------- */
+let PL = store.get('projets', []).filter(p => p?.scenes?.length), P, cur = 0, T = 0, joue = null, occupe = false, plein = false;
+let PERSO = store.get('themes', []).map(t => MODELES[t.m] ? t : {...t, m: 'actu'}), PLAN = store.get('plan', null);
+const tousThemes = () => [...PERSO, ...THEMES];
+Object.assign(CH, store.get('charte', {})); CH.couleurs = {...window.CHARTE_DEFAUT.couleurs, ...CH.couleurs};
+let ts; function garde(){ clearTimeout(ts); ts = setTimeout(gardeVite, 300); }
+function gardeVite(){ clearTimeout(ts); P.maj = Date.now(); if (!store.set('projets', PL) && !plein){ plein = true; toast('La mémoire du navigateur est pleine : fais une sauvegarde dans l’onglet Charte.'); } }
+addEventListener('pagehide', () => P && gardeVite());
+
+/* ---------- aperçu ---------- */
+const cx = $('cv').getContext('2d', {alpha: false}), mm = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function peins(){
+  dessine(cx, P, T, M, true); if ($('zones').checked) reperes(cx);
+  const D = duree(P); $('barre').max = D; $('barre').value = T; $('chrono').textContent = `${mm(T)} / ${mm(D)}`;
+}
+let vaTok = 0;
+async function va(t){ const k = ++vaTok; T = clamp(t, 0, Math.max(0, duree(P) - .01)); const {i, u} = ou(P, T), m = M.get(P.scenes[i].media); if (m?.kind === 'video') await caleVideo(m, (+P.scenes[i].debut || 0) + u); if (k === vaTok && !joue) peins(); }
+function pause(){ if (!joue) return; cancelAnimationFrame(joue.raf); try { joue.src?.stop(); } catch {} joue = null; M.forEach(m => m.kind === 'video' && m.el.pause()); $('lire').textContent = 'Lire'; }
+let AC;
+async function lire(){
+  if (joue || occupe) return pause(); const J = joue = {}; $('lire').textContent = 'Son…'; if (T >= duree(P) - .1) T = 0;
+  const buf = await mixe(P, M).catch(() => null); if (joue !== J) return; $('lire').textContent = 'Pause';
+  if (buf) try { AC ??= new AudioContext(); AC.resume(); J.src = AC.createBufferSource(); J.src.buffer = buf; J.src.connect(AC.destination); J.src.start(0, T); } catch {}
+  const t0 = performance.now() - T * 1000;
+  const pas = () => {
+    if (joue !== J) return; T = (performance.now() - t0) / 1000; const D = duree(P); if (T >= D){ T = D - .01; pause(); peins(); return; }
+    const {i, u} = ou(P, T), sc = P.scenes[i], act = M.get(sc.media);
+    M.forEach(m => { if (m.kind === 'video' && m !== act && !m.el.paused) m.el.pause(); });
+    if (act?.kind === 'video'){ const v = (+sc.debut || 0) + u; if (v < act.el.duration){ if (Math.abs(act.el.currentTime - v) > .3) act.el.currentTime = v; if (act.el.paused) act.el.play().catch(() => {}); } }
+    peins(); J.raf = requestAnimationFrame(pas);
+  }; pas();
+}
+$('lire').onclick = $('cv').onclick = lire;
+$('barre').oninput = e => { pause(); const t = +e.target.value; va(t); const {i} = ou(P, t); if (i !== cur){ cur = i; marque(); formScene(); } };
+$('zones').onchange = () => joue || peins();
+$('sous').onchange = e => { P.sous = e.target.checked; /* les sous-titres du discours demandent plus de temps que le texte à l'écran */
+  if (!P.voixOff) P.scenes.forEach(s => { if (s.mots) return; if (P.sous && s.voix && s.type !== 'fin' && conseil(s) > s.dur){ s.durSans ??= s.dur; s.dur = conseil(s); } else if (!P.sous && s.durSans){ s.dur = s.durSans; delete s.durSans; } }); modifie(true); };
+const debutDe = i => P.scenes.slice(0, i).reduce((s, x) => s + +x.dur, 0);
+/* instant où tous les textes de la scène sont apparus */
+const pose = (i, p = P) => p.scenes.slice(0, i).reduce((s, x) => s + +x.dur, 0) + p.scenes[i].dur * .72;
+
+/* ---------- vignettes ---------- */
+const grand = document.createElement('canvas'); grand.width = W; grand.height = H; const gx = grand.getContext('2d', {alpha: false});
+function reduit(cv, p, t){ dessine(gx, p, t, M, true); const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(grand, 0, 0, cv.width, cv.height); }
+let tv; function vignettes(){ clearTimeout(tv); tv = setTimeout(() => { [...$('bande').querySelectorAll('canvas')].forEach((c, i) => P.scenes[i] && reduit(c, P, pose(i))); }, 200); }
+function bande(){
+  $('bande').replaceChildren(...P.scenes.map((s, i) => el('button', {class: 'vig', 'aria-pressed': i === cur, onclick(){ choisis(i); }}, el('canvas', {width: 184, height: 328}), `${i + 1}. ${TYPES[s.type].nom}`, el('small', {class: 'num'}, `${s.dur} s`))),
+    el('button', {style: 'flex:0 0 92px;height:164px;align-self:flex-start', onclick(){ ajouteScene(); }}, 'Ajouter une scène'));
+  vignettes();
+}
+function marque(){ [...$('bande').querySelectorAll('.vig')].forEach((b, i) => b.setAttribute('aria-pressed', i === cur)); }
+function choisis(i){ pause(); cur = clamp(i, 0, P.scenes.length - 1); marque(); formScene(); va(pose(cur)); }
+function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle(); if (tout){ bande(); formScene(); } if (!joue) va(pose(cur)); }
+
+/* ---------- styles ---------- */
+let tst; function styles(refait){
+  const B = $('styles'); if (refait || !B.children.length) B.replaceChildren(...Object.entries(STYLES).map(([k, s]) => el('button', {class: 'vig', title: s.but, 'aria-pressed': (P.style || 'affiche') === k, onclick(){ P.style = k; CACHE.clear(); styles(true); modifie(); }}, el('canvas', {width: 184, height: 328}), s.nom)));
+  clearTimeout(tst); tst = setTimeout(() => { const c = [...B.querySelectorAll('canvas')], i = Math.min(cur, P.scenes.length - 1); Object.keys(STYLES).forEach((k, j) => c[j] && reduit(c[j], {...P, style: k}, pose(i))); }, 260);
+}
+
+/* ---------- éditeur de scène ---------- */
+let nid = 0;
+function champ(nom, input, aide){ const id = 'c' + ++nid; input.id = id; return el('div', {}, el('label', {for: id}, nom), input, aide && el('p', {class: 'aide'}, aide)); }
+function choix(liste, v, fn){ return el('select', {onchange: e => fn(e.target.value)}, Object.entries(liste).map(([k, n]) => { const o = el('option', {value: k}, n); o.selected = k === String(v); return o; })); }
+function glisse(v, min, max, fn, pas = 1){ return el('input', {type: 'range', min, max, step: pas, value: v, oninput: e => fn(+e.target.value)}); }
+function fichier(txt, accept, fn, multiple){ return el('label', {class: 'btn'}, txt, el('input', {type: 'file', accept, multiple, onchange: async e => { const F = [...e.target.files]; e.target.value = ''; if (!F.length) return; toast('Lecture du fichier…'); try { for (const f of F) await fn(f); $('toast').hidden = true; } catch (x){ toast(x.message || 'Ce fichier ne se lit pas.'); } }})); }
+function formScene(){
+  const s = P.scenes[cur], ty = TYPES[s.type], m = s.media && M.get(s.media), n = P.scenes.length;
+  const poseMedia = md => { s.media = md.id; if (md.kind === 'video'){ s.debut = 0; if (s.type === 'clip') s.dur = Math.max(1, Math.round(Math.min(md.el.duration, 60) * 2) / 2); } modifie(true); };
+  const deplace = d => { const j = cur + d; [P.scenes[cur], P.scenes[j]] = [P.scenes[j], P.scenes[cur]]; cur = j; modifie(true); };
+  const photosMulti = () => { s.medias ??= []; const [mi, ma] = ty.multi; return el('div', {class: 'pile'}, el('div', {class: 'photos petites'}, s.medias.map((id, j) => el('div', {class: 'pv'}, M.get(id)?.url ? el('img', {src: M.get(id).url, alt: `Photo ${j + 1}`}) : 'Fichier introuvable', el('div', {class: 'ligne'}, el('button', {disabled: j === 0, 'aria-label': 'Avancer cette photo', onclick(){ [s.medias[j - 1], s.medias[j]] = [s.medias[j], s.medias[j - 1]]; modifie(true); }}, '←'), el('button', {'aria-label': 'Retirer cette photo', onclick(){ s.medias.splice(j, 1); modifie(true); }}, '×'))))),
+    el('div', {class: 'ligne'}, fichier(`Ajouter des photos (${s.medias.length} sur ${ma})`, 'image/*', async f => { if (s.medias.length < ma){ const x = await importe(f); if (x.kind === 'photo') s.medias.push(x.id); modifie(true); } }, true), el('button', {disabled: s.medias.length >= ma, onclick(){ cherchePhoto(x => { s.medias.push(x.id); modifie(true); }, (s.q || '').split('\n')[s.medias.length] || s.q); }}, 'Chercher une photo libre'))); };
+  $('scene').replaceChildren(...[
+    el('div', {class: 'ligne'}, el('h2', {style: 'flex:1'}, `Scène ${cur + 1}`),
+      el('button', {disabled: cur === 0, onclick(){ deplace(-1); }, 'aria-label': 'Avancer cette scène'}, '←'), el('button', {disabled: cur === n - 1, onclick(){ deplace(1); }, 'aria-label': 'Reculer cette scène'}, '→'),
+      el('button', {onclick(){ P.scenes.splice(cur + 1, 0, structuredClone(s)); cur++; modifie(true); }}, 'Dupliquer'),
+      el('button', {disabled: n === 1, onclick(){ const i = cur, p = P; P.scenes.splice(i, 1); cur = Math.min(i, P.scenes.length - 1); modifie(true); toast('Scène supprimée', 'Annuler', () => { p.scenes.splice(i, 0, s); if (p === P){ cur = i; modifie(true); } else garde(); }); }}, 'Supprimer')),
+    el('div', {class: 'deux'},
+      champ('Type', choix(Object.fromEntries(Object.entries(TYPES).filter(([k]) => k !== 'quiz' || s.type === k).map(([k, t]) => [k, t.nom])), s.type, v => { s.type = v; modifie(true); })),
+      champ('Durée en secondes', el('input', {type: 'number', min: 1, max: 60, step: .5, value: s.dur, onchange(e){ s.dur = clamp(+e.target.value || 1, 1, 60); modifie(true); }})),
+      champ('Fond sans photo', choix({noir: 'Noir', jaune: 'Accent (jaune)', blanc: 'Blanc', rouge: 'Alerte (rouge)'}, s.fond, v => { s.fond = v; modifie(); }))),
+    ...ty.champs.map(([k, nom, genre, aide]) => champ(nom, genre === 'ligne' ? el('input', {value: s[k] || '', oninput(e){ s[k] = e.target.value; modifie(); }}) : el('textarea', {value: s[k] || '', rows: genre === 'liste' ? 5 : 2, oninput(e){ s[k] = e.target.value; modifie(); }}), aide)),
+    ty.multi ? photosMulti() : el('div', {class: 'ligne'}, fichier(m ? 'Changer la photo ou le clip' : 'Photo ou clip', 'image/*,video/*', async f => poseMedia(await importe(f))), el('button', {onclick(){ cherchePhoto(poseMedia, s.q); }}, 'Chercher une photo libre'), s.media && el('button', {onclick(){ delete s.media; modifie(true); }}, 'Retirer')),
+    m && champ('Crédit photo, ajouté à la légende', el('input', {value: m.credit, oninput(e){ m.credit = e.target.value; compteLeg(); }, async onchange(){ const r = await idb('medias', 'readonly', t => t.get(m.id)); if (r) idb('medias', 'readwrite', t => t.put({...r, credit: m.credit}, m.id)); }})),
+    STYLES[P.style]?.choc && m?.kind === 'photo' && el('div', {}, el('h3', {style: 'margin-bottom:8px'}, 'Photos qui alternent avec elle'), el('div', {class: 'photos petites'}, (s.plans || []).map((id, j) => el('div', {class: 'pv'}, M.get(id)?.url ? el('img', {src: M.get(id).url, alt: M.get(id).nom || `Photo ${j + 2}`}) : 'Fichier introuvable', el('div', {class: 'ligne'}, el('button', {'aria-label': 'Retirer cette photo', onclick(){ s.plans.splice(j, 1); modifie(true); }}, '×'))))), el('div', {class: 'ligne'}, fichier('Ajouter une photo', 'image/*', async f => { const x = await importe(f); if (x.kind === 'photo') (s.plans ??= []).push(x.id); modifie(true); }, true), el('button', {onclick(){ cherchePhoto(x => { (s.plans ??= []).push(x.id); modifie(true); }, s.q); }}, 'Chercher une photo libre'))),
+    m && el('div', {class: 'deux'}, champ('Cadrage gauche, droite', glisse(s.cx ?? 50, 0, 100, v => { s.cx = v; modifie(); })), champ('Cadrage haut, bas', glisse(s.cy ?? 40, 0, 100, v => { s.cy = v; modifie(); }))),
+    m?.kind === 'video' && el('div', {class: 'deux'}, champ('Le clip commence à (secondes)', el('input', {type: 'number', min: 0, step: .1, value: s.debut || 0, onchange(e){ s.debut = clamp(+e.target.value || 0, 0, Math.max(0, m.el.duration - .5)); modifie(); }})), el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.muet, onchange(e){ s.muet = e.target.checked; garde(); }}), 'Couper le son du clip')),
+    m?.kind === 'video' && el('div', {class: 'deux'}, champ('Zoom', glisse(s.zoom || 1, 1, 2, v => { s.zoom = v; modifie(); }, .02)), el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.entier, onchange(e){ s.entier = e.target.checked; modifie(); }}), 'Montrer le clip entier, fond flou')),
+    m?.kind === 'video' && P.scenes.filter(x => x.media === s.media).length > 1 && el('div', {}, el('button', {onclick(){ P.scenes.forEach(x => { if (x.media === s.media){ x.cx = s.cx; x.cy = s.cy; x.entier = s.entier; } }); modifie(); toast('Cadrage appliqué à tous les plans'); }}, 'Même cadrage sur tous les plans de cette vidéo')),
+    champ('Texte dit, affiché en sous-titres', el('textarea', {value: s.voix || '', rows: 3, oninput(e){ s.voix = e.target.value; recale(s); modifie(); }}), s.type === 'fin' ? 'Pas de sous-titres sur la signature.' : null),
+    el('div', {}, el('button', {onclick(){ s.dur = conseil(s); modifie(true); }}, 'Caler la durée sur le texte'))].filter(Boolean));
+}
+/* sous-titres corrigés à la main : on garde les temps si le nombre de mots n'a pas changé */
+function recale(s){
+  if (!s.mots?.length) return; const w = typo(s.voix).split(/[ \t\n]+/).filter(Boolean); if (w.length === s.mots.length){ w.forEach((x, i) => { s.mots[i][2] = x; }); return; }
+  if (!w.length){ delete s.mots; return; } const a = s.mots[0][0], b = s.mots.at(-1)[1], tot = w.reduce((n, x) => n + x.length + 2, 0); let k = 0; s.mots = w.map(x => { const d = a + k / tot * (b - a); k += x.length + 2; return [d, a + k / tot * (b - a), x]; });
+}
+function ajouteScene(){
+  ouvreDlg('Ajouter une scène', el('div', {class: 'grille'}, Object.entries(TYPES).filter(([k]) => k !== 'quiz').map(([k, t]) => el('button', {class: 'mod', onclick(){ $('dlg').close(); const i = P.scenes.at(-1).type === 'fin' ? Math.min(cur + 1, P.scenes.length - 1) : cur + 1; P.scenes.splice(i, 0, S(k)); cur = i; modifie(true); }}, el('b', {}, t.nom), t.multi ? 'Plusieurs photos' : t.media ? 'Une vidéo filmée' : t.photo ? 'Une photo, un texte' : t.champs.map(c => c[1]).slice(0, 2).join(', ').toLowerCase()))));
+}
+
+/* ---------- contrôle avant export ---------- */
+const BLANC = /\[[^\]]*\]/;
+function manques(p){
+  const L = [], b = (i, x) => L.push({i, x, b: true}), c = (i, x) => L.push({i, x});
+  p.scenes.forEach((s, i) => {
+    const t = TYPES[s.type]; for (const [k, nom] of t.champs) if (k === 'source'){ if (BLANC.test(s[k] || '')) c(i, 'source à noter pour la légende'); } else if (BLANC.test(s[k] || '')) b(i, `${nom} à remplir`);
+    if (BLANC.test(s.voix || '')) b(i, 'texte dit à remplir');
+    if (t.multi){ const n = (s.medias || []).filter(x => M.has(x)).length; if (n < t.multi[0]) b(i, `${t.multi[0] - n} photo${t.multi[0] - n > 1 ? 's' : ''} à ajouter`); else if (s.type === 'diapo' && s.items && lignes(s.items).length !== n) c(i, `${n} photos pour ${lignes(s.items).length} textes`); }
+    if (t.photo && !s.media) b(i, 'photo à ajouter'); if (s.audio && !M.has(s.audio)) b(i, 'son introuvable, à importer de nouveau');
+    if (s.media && !M.has(s.media)) b(i, s.media.startsWith('ph:') ? 'photo en cours de chargement, ou à remplacer' : 'fichier introuvable, à importer de nouveau'); else if (t.media && !s.media) b(i, 'clip à ajouter'); else if (s.veutPhoto && !s.media) c(i, 'une photo serait mieux');
+    if (s.type === 'accroche' && compteMots(s.texte) > 12) c(i, 'accroche longue, vise 12 mots');
+    if (p.sous && !s.mots && s.voix && compteMots(s.voix) / s.dur > 3.2) c(i, 'trop de texte à dire pour cette durée');
+  });
+  if (p.scenes[0].dur > 4) c(0, 'première scène longue, vise 3 secondes');
+  if (p.scenes.some(s => /quiz/.test(s.type))) c(0, 'un quiz ne va plus avec la ligne du compte'); const D = duree(p); if (D < 15) c(0, 'vidéo courte, vise 30 à 60 secondes'); if (D > 180) c(0, 'plus de 3 minutes : Instagram ne la recommandera pas aux non-abonnés'); return L;
+}
+function controle(){
+  const L = manques(P); if (P.valider) L.push({i: Math.max(0, P.scenes.findIndex(s => /exige|refus|demand|appel/i.test((s.texte || '') + (s.voix || '')))), x: 'les phrases de position sont à valider par le bureau'}); if (P.verif) L.push({i: 0, x: 'relis chaque fait dans sa source avant de mettre en ligne'}); const b = L.filter(x => x.b).length; $('illustrer').hidden = !aIllustrer(P).length; $('export').textContent = b ? 'Créer un brouillon MP4' : 'Créer la vidéo MP4';
+  $('controle').replaceChildren(el('details', {class: 'carte', open: controle.ouvert !== false, ontoggle(e){ controle.ouvert = e.target.open; }}, el('summary', {}, b ? `${b} blanc${b > 1 ? 's' : ''} à remplir` : L.length ? 'Prête, avec des conseils' : 'Prête'),
+    el('ul', {class: 'manque'}, L.sort((x, y) => !!y.b - !!x.b).map(x => el('li', {}, el('button', {class: 'lien' + (x.b ? ' bloque' : ''), onclick(){ choisis(x.i); $('scene').scrollIntoView({block: 'nearest'}); }}, `Scène ${x.i + 1} : ${x.x}`)))),
+    b ? el('p', {class: 'aide', style: 'margin-top:10px'}, 'Tant qu’il reste des blancs, le mot BROUILLON est écrit sur la vidéo.') : ''));
+}
+
+/* ---------- export ---------- */
+let dl = null; (async () => { try { dl = await window.claude?.use?.('downloads') ?? null; } catch {} })();
+async function enregistre(nom, blob){
+  if (dl) try { await dl.save({filename: nom, data: blob}); toast('Fichier enregistré'); return true; } catch (e){ toast(e?.code === 'declined' ? 'Enregistrement annulé' : e?.code === 'rate_limited' ? 'Attends un instant, puis réessaie.' : 'L’enregistrement ne marche pas ici. Ouvre la page dans un navigateur sur ordinateur.'); return false; }
+  const a = el('a', {href: URL.createObjectURL(blob), download: nom}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); return true;
+}
+const nomFichier = () => (P.titre || 'video').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'video';
+let arret = false, pretMP4 = null;
+$('stop').onclick = () => { arret = true; };
+$('export').onclick = async () => {
+  if (occupe) return; pause(); occupe = true; arret = false; const br = manques(P).some(x => x.b), Q = {...structuredClone(P), brouillon: br}, nom = nomFichier(), t0 = Date.now();
+  $('export').disabled = true; $('avance').hidden = false; $('prog').value = 0; $('progTxt').textContent = 'Préparation…'; pretMP4?.remove();
+  const prog = p => { $('prog').value = p; const s = (Date.now() - t0) / 1000; $('progTxt').textContent = p > .04 && p < 1 ? `${Math.round(p * 100)} %, encore ${Math.max(1, Math.round(s / p - s))} s` : `${Math.round(p * 100)} %`; };
+  try {
+    let r, ext = 'mp4'; try { r = await exporte(Q, M, prog, () => arret); } catch (e){ if (!['nav', 'codec', 'son'].includes(e.message)) throw e; toast('Ce navigateur filme la vidéo en temps réel : garde cet onglet ouvert.'); [r, ext] = await filme(Q, M, prog, () => arret); }
+    const f = `${br ? 'BROUILLON-' : ''}${nom}.${ext}`; pretMP4 = el('button', {class: 'fort', onclick(){ enregistre(f, r); }}, `Enregistrer la vidéo (${(r.size / 1e6).toFixed(1).replace('.', ',')} Mo)`); $('avance').after(pretMP4);
+    if (ext === 'webm') toast('Vidéo prête, mais en WebM. Pour un MP4, utilise Chrome ou Edge à jour.'); else toast('Vidéo prête');
+    if (!dl) enregistre(f, r);
+  } catch (e){ toast(e.message === 'stop' ? 'Création arrêtée' : 'La vidéo n’a pas pu être créée. Réessaie dans Chrome ou Edge sur ordinateur.'); if (e.message !== 'stop') console.error(e); }
+  occupe = false; $('export').disabled = false; $('avance').hidden = true; va(T);
+};
+/* secours pour les navigateurs sans encodeur : enregistrement en temps réel */
+async function filme(Q, M, prog, stop){
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', {alpha: false}); dessine(c, Q, 0, M, false);
+  if (!window.MediaRecorder || !cv.captureStream) throw new Error('rien'); const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!type) throw new Error('rien');
+  const st = cv.captureStream(FPS), buf = await mixe(Q, M), D = duree(Q); let src; if (buf){ AC ??= new AudioContext(); await AC.resume(); const d = AC.createMediaStreamDestination(); src = AC.createBufferSource(); src.buffer = buf; src.connect(d); st.addTrack(d.stream.getAudioTracks()[0]); }
+  const K = [], R = new MediaRecorder(st, {mimeType: type, videoBitsPerSecond: 9e6}); R.ondataavailable = e => e.data.size && K.push(e.data); const fini = new Promise(ok => { R.onstop = ok; }); R.start(1000); src?.start(); const t0 = performance.now(); let av = null;
+  await new Promise((ok, ko) => { const pas = () => { const t = (performance.now() - t0) / 1000; if (stop()) return ko(new Error('stop')); if (t >= D) return ok(); const {i, u} = ou(Q, t), s = Q.scenes[i], m = M.get(s.media); if (av && av !== m) av.el.pause(); av = m?.kind === 'video' ? m : null; if (av){ const v = (+s.debut || 0) + u; if (Math.abs(av.el.currentTime - v) > .3) av.el.currentTime = v; if (av.el.paused) av.el.play().catch(() => {}); } dessine(c, Q, t, M, false); prog(t / D); requestAnimationFrame(pas); }; pas(); }).finally(() => { av?.el.pause(); if (R.state !== 'inactive') R.stop(); });
+  await fini; return [new Blob(K, {type: type.split(';')[0]}), type.includes('mp4') ? 'mp4' : 'webm'];
+}
+$('couv').onclick = async () => { pause(); const m = M.get(P.scenes[0].media), t = pose(0); if (m?.kind === 'video') await caleVideo(m, (+P.scenes[0].debut || 0) + t); dessine(gx, {...P, brouillon: manques(P).some(x => x.b && x.i === 0)}, t, M, false); grand.toBlob(b => enregistre(nomFichier() + '-couverture.png', b), 'image/png'); };
+
+/* ---------- projets ---------- */
+async function ouvre(p){
+  pause(); if (!PL.includes(p)) PL.unshift(p); P = p; cur = 0; T = 0; store.set('courant', p.id); $('titre').value = p.titre; $('serie').value = p.serie || ''; $('sous').checked = p.sous !== false; $('legende').value = p.legende || ''; $('tags').value = p.tags || ''; compteLeg(); pretMP4?.remove();
+  listeProjets(); styles(true); bande(); formScene(); formSon(); controle(); va(pose(0)); garde();
+  await chargeMedias(p); if (P === p){ vignettes(); formScene(); formSon(); controle(); va(pose(cur)); }
+}
+function listeProjets(){ $('projets').replaceChildren(...PL.map(p => { const o = el('option', {value: p.id}, p.titre || 'Sans nom'); o.selected = p === P; return o; })); }
+$('projets').onchange = e => ouvre(PL.find(p => p.id === e.target.value));
+$('titre').oninput = e => { P.titre = e.target.value; listeProjets(); garde(); };
+$('serie').oninput = e => { P.serie = e.target.value; modifie(); };
+$('dupli').onclick = () => ouvre({...structuredClone(P), id: uid(), titre: P.titre + ' (copie)'});
+$('suppr').onclick = () => { const p = P, i = PL.indexOf(p); PL.splice(i, 1); ouvre(PL[Math.min(i, PL.length - 1)] || projetVide('actu')); toast('Vidéo supprimée', 'Annuler', () => ouvre(p)); };
+function ouvreDlg(titre, ...k){ $('dlgC').replaceChildren(el('div', {class: 'dt'}, el('h2', {}, titre), el('button', {onclick(){ $('dlg').close(); }}, 'Fermer')), ...k.filter(Boolean)); if (!$('dlg').open) $('dlg').showModal(); }
+$('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
+$('nouveau').onclick = () => { const actu = el('button', {class: 'mod fort', onclick(){ $('dlg').close(); onglet('actu'); $('sujetActu').focus(); }}, el('b', {}, 'À partir d’une actu'), 'Tu donnes un sujet, le discours et la vidéo se préparent.'); const G = f => el('div', {class: 'grille'}, Object.entries(MODELES).filter(([, m]) => f(m)).map(([k, m]) => el('button', {class: 'mod', onclick(){ $('dlg').close(); ouvre(projetVide(k)); }}, el('b', {}, m.nom), m.but))); ouvreDlg('Quel type de vidéo ?', actu, el('button', {class: 'mod fort', onclick: montageDlg}, el('b', {}, 'Monter une vidéo ou une voix'), 'Tu donnes le fichier, le montage se fait tout seul : silences coupés, zooms, sous-titres.'), el('h3', {}, 'Avec des images'), G(m => m.image), el('h3', {}, 'Avec du texte ou des clips'), G(m => !m.image)); };
+
+/* ---------- photos libres (Wikimedia Commons) ---------- */
+function cherchePhoto(fn, mot){
+  const q = el('input', {type: 'search', value: mot || '', 'aria-label': 'Recherche', placeholder: 'En anglais, c’est plus large : Shushi cathedral'}), g = el('div', {class: 'photos'}), e = el('p', {class: 'aide', 'aria-live': 'polite'});
+  const go = async ev => {
+    ev.preventDefault(); if (!q.value.trim()) return; g.replaceChildren(); e.textContent = 'Recherche…';
+    try {
+      const pg = await commons(q.value);
+      e.textContent = pg.length ? 'Le crédit de la photo choisie s’ajoute à la légende.' : 'Rien trouvé. Essaie un autre mot, en anglais.';
+      g.replaceChildren(...pg.map(p => { const i = p.imageinfo[0], {nom, cr} = ficheCommons(p);
+        return el('button', {title: `${nom}\n${cr}`, 'aria-label': nom, onclick: async () => { e.textContent = 'Import de la photo…'; try { fn(await prendCommons(p)); $('dlg').close(); } catch { e.textContent = 'Cette photo ne s’importe pas. Choisis-en une autre.'; } }}, el('img', {src: i.thumburl, alt: '', loading: 'lazy'})); }));
+    } catch { e.textContent = 'La recherche est bloquée ici. Elle marche quand la page est sur son propre site ou ouverte depuis ton ordinateur. Tu peux toujours importer une photo.'; }
+  };
+  const bib = el('div', {class: 'photos'}), bb = el('button', {onclick: async () => { bb.disabled = true; const L = await bibliotheque(); bb.hidden = true; bib.replaceChildren(...Object.entries(L).map(([k, x]) => el('button', {title: x.n, 'aria-label': x.n, onclick: async () => { fn(await photoBiblio(k)); $('dlg').close(); }}, el('img', {src: x.d, alt: ''})))); if (!bib.children.length) e.textContent = 'La bibliothèque ne se charge pas ici.'; }}, 'Voir les photos politiques déjà prêtes');
+  ouvreDlg('Photos libres de droits', el('form', {class: 'ligne', onsubmit: go}, el('div', {style: 'flex:1 1 220px'}, q), el('button', {class: 'fort'}, 'Chercher')), e, g, el('div', {}, bb), bib); q.focus(); if (mot) $('dlg').querySelector('form').requestSubmit();
+}
+async function commons(q){
+  const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: q + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: 24, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: 330});
+  let j; for (let n = 0; n < 3; n++){ j = await (await fetch(u, {signal: AbortSignal.timeout(12000)})).json(); if (!j.error) break; await new Promise(r => setTimeout(r, 1500 * (n + 1))); } if (j.error) throw new Error('occupé');
+  return Object.values(j.query?.pages || {}).sort((a, b) => a.index - b.index).filter(p => p.imageinfo?.[0]?.thumburl && /jpeg|png|webp/.test(p.imageinfo[0].mime) && p.imageinfo[0].height > 480);
+}
+function ficheCommons(p){ const x = p.imageinfo[0].extmetadata || {}, txt = h => new DOMParser().parseFromString(h || '', 'text/html').body.textContent.trim().replace(/\s+/g, ' '); return {nom: p.title.replace(/^File:/, ''), cr: [/^unknown/i.test(txt(x.Artist?.value)) ? 'auteur inconnu' : txt(x.Artist?.value).slice(0, 50), txt(x.LicenseShortName?.value), 'Wikimedia Commons'].filter(Boolean).join(', ')}; }
+async function prendCommons(p){ const i = p.imageinfo[0], {nom, cr} = ficheCommons(p), r = await fetch(i.width > 1920 ? i.thumburl.replace(/\/330px-/, '/1920px-') : i.url, {signal: AbortSignal.timeout(25000)}); if (!r.ok) throw new Error('photo'); return importe(await r.blob(), {nom, credit: cr}); }
+/* met une photo libre dans chaque scène qui en attend une et dont on connaît le sujet */
+const aIllustrer = p => p.scenes.filter(s => s.q && (TYPES[s.type].multi ? (s.medias || []).length < s.q.split('\n').length : !s.media));
+async function illustre(p, pris = new Set()){
+  let n = 0; for (const s of aIllustrer(p)){ const Q = s.q.split('\n'), multi = TYPES[s.type].multi; for (let k = multi ? (s.medias ??= []).length : 0; k < Q.length; k++){ try { const L = (await commons(Q[k])).filter(x => !pris.has(x.title)); const haute = y => y.imageinfo[0].height / y.imageinfo[0].width > 1.1, x = L.slice(0, 3).find(haute) || L[0]; if (!x){ if (multi) break; continue; } pris.add(x.title); const m = await prendCommons(x); if (multi) s.medias.push(m.id); else s.media = m.id; n++; } catch (e){ if (e instanceof TypeError) throw e; } } } return n;
+}
+$('illustrer').onclick = async () => { const p = P; $('illustrer').disabled = true; toast('Recherche des photos…'); try { const n = await illustre(p); toast(n ? `${n} photo${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''}. Vérifie que chacune montre bien le bon sujet.${aIllustrer(p).length ? ' Il en manque : reclique dans un instant.' : ''}` : 'Aucune photo reçue. Réessaie dans un instant, ou importe les tiennes.'); } catch { toast('La recherche de photos est bloquée ici. Ouvre la page depuis ton ordinateur.'); } $('illustrer').disabled = false; if (P === p) modifie(true); else garde(); };
+
+/* ---------- montage automatique ---------- */
+function montageDlg(){
+  const o = {sous: 'auto', modele: 'rapide', langue: 'french', rythme: 'normal', style: 'natif', silences: true, images: []}; let marche = false, stop = false;
+  const info = el('p', {class: 'aide'}, 'Vidéo ou enregistrement vocal : MP4, MOV, MP3, M4A, WAV.'), infoI = el('span', {class: 'aide'}), av = el('div', {hidden: true, class: 'pile'}), pr = el('progress', {max: 1, value: 0}), pt = el('span', {class: 'aide', 'aria-live': 'polite'}), txt = el('textarea', {rows: 4, oninput(e){ o.texte = e.target.value; }}), bTxt = champ('Ce que dit la personne', txt); bTxt.hidden = true;
+  const bMod = el('div', {class: 'deux'}, champ('Langue parlée', choix({french: 'Français', armenian: 'Arménien (essai)', english: 'Anglais'}, o.langue, v => { o.langue = v; })), champ('Reconnaissance vocale', choix(Object.fromEntries(Object.entries(OREILLES).map(([k, v]) => [k, v[1]])), o.modele, v => { o.modele = v; })));
+  const go = el('button', {class: 'fort', disabled: true, onclick: async () => {
+    if (marche){ stop = true; return; } marche = true; stop = false; av.hidden = false; go.textContent = 'Arrêter'; const d = $('dlg');
+    try { const r = await monteAuto(o, (t, k) => { pt.textContent = t; pr.value = k; }, () => stop || !d.open); d.close(); await ouvre(r.P); onglet('video'); const g = r.avant - r.apres; toast(r.note || `Monté : ${P.scenes.length - 1} plans, ${g > .5 ? `${g.toFixed(0)} s de silence coupées, ` : ''}${r.mots ? `${r.mots} mots en sous-titres. Relis-les.` : 'sans sous-titres.'}`); }
+    catch (e){ if (e.message !== 'stop') console.error(e); pt.textContent = e.message === 'stop' ? 'Montage arrêté.' : /^[A-ZÀ-Ý]/.test(e.message) && !/Error|Failed/.test(e.message) ? e.message : 'Le montage n’a pas marché avec ce fichier.'; }
+    marche = false; go.textContent = 'Monter';
+  }}, 'Monter');
+  av.append(pr, pt);
+  ouvreDlg('Monter une vidéo ou une voix', el('div', {class: 'ligne'}, el('label', {class: 'btn fort'}, 'Choisir la vidéo ou la voix', el('input', {type: 'file', accept: 'video/*,audio/*', onchange(e){ o.fichier = e.target.files[0]; if (!o.fichier) return; info.textContent = o.fichier.name; go.disabled = false; }})), el('label', {class: 'btn'}, 'Photos à glisser dedans', el('input', {type: 'file', accept: 'image/*', multiple: true, onchange(e){ o.images = [...e.target.files]; infoI.textContent = o.images.length ? `${o.images.length} photo${o.images.length > 1 ? 's' : ''}` : ''; }})), infoI), info,
+    champ('Phrase d’accroche, affichée au début (facultatif)', el('input', {oninput(e){ o.titre = e.target.value; }}), 'Un mot entre *astérisques* ressort en couleur.'),
+    el('div', {class: 'deux'}, champ('Qui parle (facultatif)', el('input', {oninput(e){ o.nom = e.target.value; }})), champ('Son rôle, sa ville (facultatif)', el('input', {oninput(e){ o.role = e.target.value; }}))),
+    el('div', {class: 'deux'}, champ('Style', choix(Object.fromEntries(Object.entries(STYLES).filter(([, s]) => !s.mots).map(([k, s]) => [k, s.nom])), o.style, v => { o.style = v; })), champ('Rythme', choix(Object.fromEntries(Object.entries(RYTHMES).map(([k, r]) => [k, r[1]])), o.rythme, v => { o.rythme = v; })), champ('Sous-titres', choix({auto: 'Écrits tout seuls', texte: 'Je colle le texte', non: 'Aucun'}, o.sous, v => { o.sous = v; bTxt.hidden = v !== 'texte'; bMod.hidden = v !== 'auto'; }))), bMod, bTxt,
+    el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: true, onchange(e){ o.silences = e.target.checked; }}), 'Couper les silences'), el('p', {class: 'aide'}, 'Le fichier reste sur ton appareil.'), av, el('div', {}, go));
+}
+$('monter').onclick = montageDlg;
+
+/* ---------- son, légende, IA ---------- */
+function formSon(){
+  const bloc = (nom, cle, vol, def) => { const id = P[cle], m = M.get(id); return el('div', {class: 'pile'}, el('h3', {}, nom), el('div', {class: 'ligne'}, fichier(m ? 'Changer le fichier' : 'Importer un fichier', 'audio/*', async f => { P[cle] = (await importe(f)).id; garde(); formSon(); }), id && el('button', {onclick(){ delete P[cle]; garde(); formSon(); }}, 'Retirer'), el('span', {class: 'aide'}, m ? `${m.nom}, ${mm(m.buf.duration)}` : id ? 'Fichier introuvable, à importer de nouveau' : '')), champ('Volume', glisse(P[vol] ?? def, 0, 100, v => { P[vol] = v; garde(); }))); };
+  $('son').replaceChildren(champ('Bande-son créée par l’appli, libre de droits', choix({'': 'Aucune', ...BANDES}, P.bande || '', v => { pause(); if (v) P.bande = v; else delete P.bande; garde(); }), 'Percussions calées sur les coupes. Ta propre musique, si tu en mets une, la remplace.'), bloc('Musique', 'musique', 'volMusique', P.bande ? 60 : 18), bloc('Voix off', 'voixOff', 'volVoix', 100), el('p', {class: 'aide'}, 'Pour un son tendance, choisis « Aucune » et ajoute-le dans TikTok ou Instagram au moment de mettre en ligne.')); formDisc();
+}
+async function copie(t, ok){ try { await navigator.clipboard.writeText(t); toast(ok); } catch { const a = el('textarea', {value: t, rows: 14}); ouvreDlg('À copier', a); a.select(); } }
+/* les photos de Wikimedia Commons sont citées ensemble, pour garder la légende courte */
+function credits(L){ const fin = ', Wikimedia Commons', w = L.filter(x => x.endsWith(fin)).map(x => x.slice(0, -fin.length)), a = L.filter(x => !x.endsWith(fin)); return [w.length && 'Photos, Wikimedia Commons : ' + w.join(' ; '), a.length && 'Photos : ' + a.join(' ; ')].filter(Boolean).join('\n'); }
+function mentions(p){ const s = [p.sources, ...p.scenes.map(x => x.source)].filter(x => x && !BLANC.test(x)), c = p.scenes.flatMap(x => [x.type === 'voix' ? null : x.media, ...(x.medias || []), ...(STYLES[p.style]?.choc ? x.plans || [] : [])]).map(id => M.get(id)?.credit).filter(Boolean); return [s.length && 'Sources : ' + [...new Set(s)].join(' ; '), c.length && credits([...new Set(c)])].filter(Boolean).join('\n'); }
+const legFinale = () => [P.legende, mentions(P), P.tags].filter(Boolean).join('\n\n').trim();
+function compteLeg(){ $('nbLeg').textContent = `${legFinale().length} caractères sur 2 200`; const m = mentions(P); $('mentions').textContent = m; $('mentions').parentElement.hidden = !m; }
+$('legende').oninput = e => { P.legende = e.target.value; compteLeg(); garde(); }; $('tags').oninput = e => { P.tags = e.target.value; compteLeg(); garde(); };
+$('copLeg').onclick = () => BLANC.test(legFinale()) ? toast('Il reste des blancs entre crochets dans la légende.', 'Copier quand même', () => copie(legFinale(), 'Légende copiée')) : copie(legFinale(), 'Légende copiée');
+/* ---------- discours et voix ---------- */
+const motsDits = p => compteMots(discoursDe(p));
+function formDisc(){
+  const t = discoursDe(P), n = compteMots(t), a = window.ACTUS.liste.find(x => x.id === P.actu), long = P.long || '', src = P.src || a?.src || [];
+  $('disc').replaceChildren(...[
+    t ? el('p', {class: 'disc'}, t) : el('p', {class: 'aide'}, 'Écris « Texte dit » dans les scènes : le discours se compose ici.'),
+    t && el('p', {class: 'aide num'}, `${n} mots, environ ${Math.round(n / 2.6)} secondes à voix haute.`),
+    t && el('div', {class: 'ligne'}, el('button', {class: 'fort rec', onclick: enregistreVoix}, 'Enregistrer ma voix'), fichier('Importer ma voix', 'audio/*,video/*', async f => { const m = await importe(f); await caleVoix(P, m); modifie(true); formSon(); toast('Voix calée sur les scènes. Écoute, puis corrige si besoin.'); }), el('button', {onclick(){ copie(t, 'Discours copié'); }}, 'Copier le discours')),
+    P.voixOff && el('div', {class: 'ligne'}, el('span', {class: 'aide'}, 'Ta voix est posée sur la vidéo.'), el('button', {onclick(){ retireVoix(P); modifie(true); formSon(); $('sous').checked = P.sous; }}, 'Retirer ma voix')),
+    src.length && liens(src),
+    t && el('h3', {}, 'Version longue, pour un rassemblement'),
+    long && el('p', {class: 'disc'}, long),
+    long ? el('div', {class: 'ligne'}, el('button', {onclick(){ copie(long, 'Discours copié'); }}, 'Copier la version longue')) : t && el('div', {class: 'ligne'}, el('button', {onclick: e => ecritLong(e.target)}, IA ? 'Écrire la version longue' : 'Copier la consigne pour l’écrire'))
+  ].filter(Boolean));
+}
+const liens = L => el('p', {class: 'src'}, el('span', {class: 'aide'}, 'Sources :'), L.map(([n, u]) => /^https:\/\//.test(u || '') ? el('a', {href: u, target: '_blank', rel: 'noopener noreferrer'}, n) : el('span', {}, n)));
+async function ecritLong(b){
+  const p = P; if (!IA) return copie(consigneLong(p), 'Consigne copiée : colle-la dans Claude.'); b.disabled = true; b.textContent = 'Écriture en cours…';
+  try { const r = await IA(consigneLong(p)); p.long = r.text.trim(); garde(); } catch (e){ toast(erreurIA(e)); } if (P === p) formDisc();
+}
+function retireVoix(p){ delete p.voixOff; delete p.voixDe; p.scenes.forEach(s => { delete s.mots; if (s.durSans){ s.dur = s.durSans; delete s.durSans; } }); p.sous = false; }
+/* la voix commande : chaque scène dure le temps de sa phrase, les sous-titres suivent les mots.
+   bornes : instants, en secondes, où l'on est passé à la phrase suivante (prompteur). Sans bornes, le texte est réparti sur les passages parlés. */
+async function caleVoix(p, m, bornes){
+  if (!m.buf) throw new Error('Je n’entends aucun son dans ce fichier.'); const D = m.buf.duration, Q = passages(await mono16(m.buf)); if (!Q.length) throw new Error('Je n’entends pas de voix. Rapproche-toi du micro et recommence.');
+  const L = p.scenes.filter(s => (s.voix || '').trim()), de = Math.max(0, Q[0][0] - .12), nb = L.map(s => typo(s.voix.trim()).split(/[ \t\r\n]+/).filter(Boolean).length); if (!L.length) throw new Error('Écris d’abord le discours dans les scènes.'); let W;
+  if (bornes?.length === L.length){ W = L.map((s, i) => { const a = i ? bornes[i - 1] : 0, b = i === L.length - 1 ? D : bornes[i], S = Q.map(([x, y]) => [Math.max(a, x), Math.min(b, y)]).filter(([x, y]) => y - x > .12); return repartit(s.voix, S.length ? S : [[a, Math.max(a + .5, b)]]); }); }
+  else { const T = repartit(L.map(s => s.voix.trim()).join('\n'), Q); let k = 0; W = nb.map(n => T.slice(k, k += n)); }
+  let debut = de; L.forEach((s, i) => { const w = W[i], suite = W[i + 1]?.[0]?.[0], f = suite != null ? Math.max(w.at(-1)[1], (w.at(-1)[1] + suite) / 2, suite - .25) : Math.min(D, w.at(-1)[1] + .35); s.durSans ??= s.dur; s.dur = Math.max(.8, Math.round((f - debut) * 1000) / 1000); s.mots = w.map(([a, b, x]) => [+(Math.max(0, a - debut)).toFixed(3), +(Math.max(.05, b - debut)).toFixed(3), x]); debut += s.dur; });
+  p.voixOff = m.id; p.voixDe = +de.toFixed(3); p.sous = true; if ($('sous') && p === P) $('sous').checked = true;
+}
+/* prompteur : une phrase à la fois, on touche « Suite » quand elle est dite */
+function enregistreVoix(){
+  const L = P.scenes.filter(s => (s.voix || '').trim()), p = P; let k = -1, R, K = [], B = [], t0, flux; pause();
+  const ph = el('p', {class: 'prompt', 'aria-live': 'polite'}, 'Respire. Parle debout, le téléphone à une main de la bouche.'), su = el('p', {class: 'suite'}, L[0].voix), ou = el('p', {class: 'aide num'}, `${L.length} phrases`), b = el('button', {class: 'fort'}, 'Commencer'), re = el('button', {hidden: true, onclick(){ ferme(); enregistreVoix(); }}, 'Recommencer');
+  const ferme = () => { try { if (R?.state === 'recording'){ R.onstop = null; R.stop(); } } catch {} flux?.getTracks().forEach(t => t.stop()); flux = null; }, montre = () => { ph.textContent = L[k].voix; su.textContent = L[k + 1] ? 'Ensuite : ' + L[k + 1].voix : 'Dernière phrase.'; ou.textContent = `Phrase ${k + 1} sur ${L.length}`; b.textContent = k === L.length - 1 ? 'Terminer' : 'Suite'; };
+  b.onclick = async () => {
+    if (k < 0){ b.disabled = true; try { flux = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: true}}); R = new MediaRecorder(flux); } catch { b.disabled = false; ph.textContent = 'Le micro est refusé ici.'; su.textContent = 'Autorise-le dans le navigateur, ou enregistre-toi avec ton dictaphone puis utilise « Importer ma voix ».'; return; }
+      R.ondataavailable = e => e.data.size && K.push(e.data); R.start(); t0 = performance.now(); k = 0; b.disabled = false; re.hidden = false; montre(); return; }
+    B.push((performance.now() - t0) / 1000); if (++k < L.length) return montre();
+    b.disabled = true; ou.textContent = 'Montage de ta voix…'; await new Promise(ok => { R.onstop = ok; R.stop(); }); flux.getTracks().forEach(t => t.stop()); flux = null;
+    try { const m = await importe(new Blob(K, {type: (R.mimeType || 'audio/webm').split(';')[0]}), {nom: 'Ma voix'}); await caleVoix(p, m, B); $('dlg').close(); if (p === P){ modifie(true); formSon(); va(0); } else garde(); toast('Voix posée. La vidéo suit ton rythme.'); } catch (e){ ph.textContent = e.message || 'L’enregistrement n’a pas marché.'; b.hidden = true; }
+  };
+  ouvreDlg('Enregistrer ma voix', ou, ph, su, el('div', {class: 'ligne'}, b, re)); $('dlg').addEventListener('close', ferme, {once: true}); b.focus();
+}
+
+/* ---------- onglet Actu ---------- */
+let IA = null, IAweb = false; (async () => { try { const s = await window.claude?.use?.('sample') ?? null; if (s){ IAweb = !!(await s.limits().catch(() => null))?.webSearch; IA = s; } } catch {} etatIA(); if (P) formDisc(); })();
+const jourLong = () => { const d = auj(); return `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`; }, PAGE_PRIVEE = '';
+const erreurIA = e => ({rate_limited: 'Trop de demandes d’affilée. Attends une minute, puis réessaie.', not_granted: 'Tu as refusé l’accès à Claude pour cette page.', declined: 'Tu as refusé l’accès à Claude pour cette page.'})[e?.code] || (e instanceof SyntaxError || e?.message === 'vide' ? 'La réponse est arrivée incomplète. Réessaie.' : 'Claude n’a pas répondu. Réessaie dans un instant.');
+function etatIA(){ $('etatActu').textContent = IA ? (IAweb ? 'La recherche se fait sur le web et peut prendre quelques minutes. Laisse le champ vide pour chercher toute l’actu.' : 'La recherche sur le web n’est pas disponible ici. Colle les faits et leurs sources dans le champ.') : ''; if (!IA) $('etatActu').append('Ici, l’appli copie une consigne à coller dans Claude, puis lit sa réponse. ', ...(location.protocol === 'file:' ? [el('a', {href: PAGE_PRIVEE, target: '_blank', rel: 'noopener noreferrer', style: 'color:inherit'}, 'Dans ta page privée'), ', elle cherche l’actu toute seule.'] : ['Les discours proposés sont à valider par le bureau avant toute mise en ligne.'])); }
+let occupeIA = false; async function demande(b, msg, fn){
+  if (occupeIA) return; occupeIA = true; const t = b.textContent, B = [$('prepare'), $('cherche')]; B.forEach(x => { x.disabled = true; }); b.disabled = true; b.textContent = msg; $('etatActu').textContent = msg; const t0 = Date.now(), iv = setInterval(() => { $('etatActu').textContent = `${msg} ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+  try { await fn(); clearInterval(iv); etatIA(); } catch (e){ clearInterval(iv); console.warn('IA', e?.code || e?.message); $('etatActu').textContent = erreurIA(e); }
+  occupeIA = false; B.forEach(x => { x.disabled = false; }); b.disabled = false; b.textContent = t;
+}
+/* sans Claude dans la page : on copie la consigne, on colle la réponse */
+function parCopie(consigne, titre, lit){
+  const z = el('textarea', {rows: 7}), e = el('p', {class: 'aide', 'aria-live': 'polite'}), c = el('textarea', {rows: 4, readonly: true, value: consigne});
+  ouvreDlg(titre, el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: async ev => { try { await navigator.clipboard.writeText(consigne); ev.target.textContent = 'Consigne copiée'; } catch { c.focus(); c.select(); e.textContent = 'Copie le texte sélectionné.'; } }}, '1. Copier la consigne'), el('a', {class: 'btn', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener noreferrer', style: 'text-decoration:none'}, '2. Ouvrir Claude')), el('details', {}, el('summary', {style: 'cursor:pointer;min-height:32px'}, 'Voir la consigne'), c), champ('3. Colle ici sa réponse', z), el('div', {}, el('button', {class: 'fort', onclick(){ try { lit(litReponse(z.value)); $('dlg').close(); } catch { e.textContent = 'Cette réponse ne se lit pas. Copie tout le bloc, de la première { à la dernière }.'; } }}, 'Continuer')), e);
+}
+async function ouvreIA(j){ const p = projetIA(j); await ouvre(p); onglet('video'); $('cDisc').open = true; const n = aIllustrer(p).length; toast(`Vidéo prête : ${p.scenes.length - 1} plans, ${Math.round(duree(p))} s. Relis les faits et les sources.`); if (n) try { await illustre(p); if (P === p) modifie(true); else garde(); } catch {} }
+function prepareVideo(sujet, b = $('prepare')){
+  if (!IA) return parCopie(consigneVideo(sujet, jourLong(), true), 'Préparer la vidéo avec Claude', ouvreIA);
+  return demande(b, 'Recherche des faits et écriture du discours…', async () => { const r = await IA(consigneVideo(sujet, jourLong(), IAweb), {webSearch: IAweb, modelTier: 'complex', cache: false}), j = litReponse(r.text); if (!j.src?.length && r.sources?.length) j.src = r.sources.slice(0, 6).map(s => ({nom: s.title, url: s.url})); await ouvreIA(j); });
+}
+$('prepare').onclick = () => { const s = $('sujetActu').value.trim(); if (!s){ $('sujetActu').focus(); return toast('Écris un sujet, ou clique sur « Chercher l’actu ».'); } prepareVideo(s); };
+function recoitActus(j){ const L = (j.actus || []).filter(a => a?.t).slice(0, 8).map(a => ({t: String(a.t), d: /^\d{4}-\d\d-\d\d$/.test(a.d) ? a.d : '', r: String(a.resume || ''), src: (a.src || []).map(s => [String(s?.nom || s?.url || ''), String(s?.url || '')]).filter(s => s[0])})); if (!L.length) throw new Error('vide'); store.set('trouvees', {le: jourLong(), L}); trouvees(); $('trouvees').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+$('cherche').onclick = e => { const s = $('sujetActu').value.trim(); if (!IA) return parCopie(consigneActus(jourLong(), s), 'Chercher l’actu avec Claude', recoitActus); if (!IAweb) return toast('La recherche sur le web n’est pas disponible ici.'); demande(e.target, 'Recherche de l’actu…', async () => recoitActus(litReponse((await IA(consigneActus(jourLong(), s), {webSearch: true, modelTier: 'default', cache: false})).text))); };
+const dateFr = d => d ? `${+d.slice(8)} ${MOIS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : '';
+function trouvees(){
+  const g = store.get('trouvees', null); $('trouvees').hidden = !g; if (!g) return;
+  $('trouvees').replaceChildren(el('div', {class: 'ligne'}, el('h2', {style: 'flex:1'}, `Actus trouvées le ${g.le}`), el('button', {onclick(){ store.set('trouvees', null); trouvees(); }}, 'Effacer')), el('div', {class: 'grille'}, g.L.map(a => el('article', {class: 'carte th'}, el('h3', {}, typo(a.t)), a.d && el('p', {class: 'aide num'}, dateFr(a.d)), el('p', {}, a.r), a.src.length && liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick(e){ prepareVideo(`${a.t} (${dateFr(a.d)}). ${a.r}\nSources déjà trouvées : ${a.src.map(s => s.join(' ')).join(' ; ')}`, e.target); }}, 'Préparer la vidéo'))))));
+}
+function actus(){
+  trouvees(); $('majActu').textContent = `Faits relus le ${dateFr(window.ACTUS.maj)}. Le discours, les images et la musique sont déjà en place.`;
+  $('actus').replaceChildren(...window.ACTUS.liste.map(a => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(a.s[0].texte))), el('h3', {}, typo(a.t)), el('p', {}, typo(a.r)), liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetActu(a)); onglet('video'); }}, 'Ouvrir la vidéo'), el('button', {onclick(){ placeActu(a); }}, a.quand ? `Prévoir pour le ${dateFr(a.quand).replace(/ \d{4}$/, '')}` : 'Mettre au calendrier')))));
+}
+
+/* ---------- calendrier ---------- */
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), auj = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const lundi = d => plus(d, -((d.getDay() + 6) % 7)), datesDu = d => window.DATES.map((x, i) => ({x, i})).filter(o => o.x[0] === iso(d).slice(5) && !o.x[7]);
+const ANCRES = {'01-19': 'dink', '01-29': 'apres', '02-19': 'manouchian', '04-17': 'avril', '05-26': 'independances'}; /* thèmes à jour fixe */
+const GRANDES = ['01-19', '02-27', '04-24', '05-09', '05-28', '08-01', '09-19', '09-21', '09-27', '10-22', '11-09', '12-07', '12-12'], ETATS = {idee: 'Idée', prep: 'En préparation', prete: 'Prête', ligne: 'En ligne'};
+/* une semaine : une grande date s'il y en a une, un thème de fond, une case d'actu vide */
+function semaine(l){
+  const J = [0, 1, 2, 3, 4, 5, 6].map(n => plus(l, n)), pris = new Set(PLAN.filter(p => J.some(d => iso(d) === p.d)).map(p => p.d)), a = iso(auj()); if (pris.size) return;
+  const libre = (...n) => n.map(k => iso(J[k])).find(d => d >= a && !pris.has(d)), met = o => { if (o.d){ pris.add(o.d); PLAN.push({id: uid(), e: 'idee', ...o}); } };
+  const anc = J.map(iso).filter(d => d >= a && ANCRES[d.slice(5)]).map(d => ({d, x: THEMES.find(t => t.id === ANCRES[d.slice(5)])}))[0]; if (anc) met({d: anc.d, k: 'theme', th: anc.x.id, t: anc.x.t});
+  const g = J.filter(d => iso(d) >= a && !pris.has(iso(d))).flatMap(d => datesDu(d).filter(o => o.x[3] === 3).map(o => ({d: iso(d), n: o.i, v: (GRANDES.includes(o.x[0]) ? 2 : 0) + (o.x[6] === 'fra' ? 1 : 0)}))).sort((p, q) => q.v - p.v)[0];
+  if (g) met({d: g.d, k: 'date', n: g.n, t: window.DATES[g.n][2]});
+  met({d: libre(3, 4, 2, 5), k: 'actu', t: 'Actu à choisir'});
+  const prochain = pil => { const us = id => PLAN.filter(p => p.th === id).length, L = tousThemes().filter(t => t.id !== 'actu' && !Object.values(ANCRES).includes(t.id) && (!pil || pil.includes(t.p)) && !(HORS[t.id] && !HORS[t.id].includes(iso(l).slice(5, 7)))); L.sort((x, y) => us(x.id) - us(y.id)); return L[0]; };
+  if (anc) return;
+  const loin = [1, 2, 6, 5, 0, 4].find(n => ![-1, 0, 1].some(k => J[n + k] && pris.has(iso(J[n + k])))), p1 = libre(...(loin == null ? [] : [loin]), 1, 2, 6, 5), t1 = prochain(['artsakh', 'negation', 'france', 'armenie']); if (p1 && t1) met({d: p1, k: 'theme', th: t1.id, t: t1.t});
+  if (!g){ const p2 = libre(6, 5), t2 = prochain(['social', 'jeunesse', 'memoire']); if (p2 && t2) met({d: p2, k: 'theme', th: t2.id, t: t2.t}); }
+}
+const HORS = {}; /* thèmes liés à une saison */
+const gardePlan = () => store.set('plan', PLAN);
+let moisVu = new Date(auj().getFullYear(), auj().getMonth(), 1);
+function remplisMois(m){ const fin = new Date(m.getFullYear(), m.getMonth() + 1, 0); for (let l = lundi(m); l <= fin; l = plus(l, 7)) semaine(l); gardePlan(); }
+function cal(){
+  $('mois').textContent = `${MOIS[moisVu.getMonth()]} ${moisVu.getFullYear()}`.replace(/^./, c => c.toUpperCase()); const fin = new Date(moisVu.getFullYear(), moisVu.getMonth() + 1, 0), a = iso(auj()), N = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], out = N.map(n => el('div', {class: 'jh'}, n));
+  for (let d = lundi(moisVu); d <= fin || d.getDay() !== 1; d = plus(d, 1)){
+    const k = iso(d), hors = d.getMonth() !== moisVu.getMonth(), it = hors ? [] : PLAN.filter(p => p.d === k), id = hors || !$('idees').checked ? [] : datesDu(d).filter(o => !it.some(p => p.k === 'date' && p.n === o.i)).slice(0, 4);
+    out.push(el('div', {class: ['j', hors && 'hors', k === a && 'auj', !it.length && !id.length && 'rien'].filter(Boolean).join(' ')}, el('b', {}, hors ? '' : innerWidth < 761 ? `${N[(d.getDay() + 6) % 7]} ${d.getDate()}` : d.getDate()),
+      it.map(p => el('button', {class: `pas ${p.k}${p.e === 'ligne' ? ' fait' : ''}`, onclick(){ fiche(p); }}, p.t, p.e !== 'idee' && ` (${ETATS[p.e].toLowerCase()})`)),
+      id.map(o => el('button', {class: 'pas idee', onclick(){ const p = {id: uid(), e: 'idee', d: k, k: 'date', n: o.i, t: o.x[2]}; PLAN.push(p); gardePlan(); cal(); fiche(p); }}, o.x[2]))));
+  }
+  $('cal').replaceChildren(...out);
+}
+function fiche(p){
+  const th = p.th && tousThemes().find(t => t.id === p.th), dt = p.k === 'date' && window.DATES[p.n], lie = PL.find(x => x.id === p.pr), ch = (k, v) => { p[k] = v; gardePlan(); cal(); }, an = +p.d.slice(0, 4);
+  const creer = () => { let q; const anc = dt && THEMES.find(t => t.id === ANCRES[dt[0]]); if (anc) q = projetTheme(anc); else if (dt) q = projetDate(dt, an); else if (th) q = projetTheme(th); else { q = projetVide(p.m || 'actu', p.t); if (p.t !== 'Actu à choisir') q.scenes[0][q.scenes[0].type === 'clip' ? 'titre' : 'texte'] = p.t; q.legende = legendeVide(p.t); if (p.s && q.scenes[1] && TYPES[q.scenes[1].type].champs.some(c => c[0] === 'source')) q.scenes[1].source = p.s; } p.pr = q.id; if (p.e === 'idee') p.e = 'prep'; gardePlan(); cal(); $('dlg').close(); ouvre(q); onglet('video'); };
+  ouvreDlg(p.k === 'actu' ? 'Actu' : dt ? 'Date historique' : 'Thème',
+    champ('Sujet', el('input', {value: p.t === 'Actu à choisir' ? '' : p.t, placeholder: 'Le fait en une phrase', oninput(e){ ch('t', e.target.value || 'Actu à choisir'); }})),
+    dt && el('p', {class: 'aide'}, dt[1] ? `${+p.d.slice(8)} ${MOIS[+p.d.slice(5, 7) - 1]} ${dt[1]}, il y a ${an - dt[1]} ans.` : 'Fête annuelle.', dt[4] ? ' ' + dt[4] : ''), th && el('p', {class: 'aide'}, th.a),
+    el('div', {class: 'deux'}, champ('Jour', el('input', {type: 'date', value: p.d, onchange(e){ if (e.target.value) ch('d', e.target.value); }})), champ('Avancement', choix(ETATS, p.e, v => ch('e', v))), p.k === 'actu' && champ('Modèle', choix(Object.fromEntries(Object.entries(MODELES).map(([k, m]) => [k, m.nom])), p.m || 'actu', v => ch('m', v)))),
+    p.k === 'actu' && champ('Source, avec sa date', el('input', {value: p.s || '', oninput(e){ ch('s', e.target.value); }})), champ('Notes, faits vérifiés', el('textarea', {value: p.o || '', rows: 4, oninput(e){ ch('o', e.target.value); }})),
+    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: lie ? () => { $('dlg').close(); ouvre(lie); onglet('video'); } : creer}, lie ? 'Ouvrir la vidéo' : 'Créer la vidéo'), el('button', {onclick(){ $('dlg').close(); PLAN.splice(PLAN.indexOf(p), 1); gardePlan(); cal(); toast('Retiré du calendrier', 'Annuler', () => { PLAN.push(p); gardePlan(); cal(); }); }}, 'Retirer du calendrier')));
+}
+$('moisP').onclick = () => { moisVu = new Date(moisVu.getFullYear(), moisVu.getMonth() - 1, 1); cal(); }; $('moisS').onclick = () => { moisVu = new Date(moisVu.getFullYear(), moisVu.getMonth() + 1, 1); cal(); };
+$('idees').onchange = cal; $('remplir').onclick = () => { const n = PLAN.length; remplisMois(moisVu); cal(); toast(PLAN.length > n ? `${PLAN.length - n} vidéos proposées` : 'Chaque semaine a déjà au moins une vidéo.'); };
+const placeActu = a => { const p = {id: uid(), e: 'prep', d: a.quand || iso(auj()), k: 'actu', t: a.t}; const q = projetActu(a); PL.unshift(q); p.pr = q.id; store.set('projets', PL); PLAN.push(p); gardePlan(); listeProjets(); toast(`Placée le ${+p.d.slice(8)} ${MOIS[+p.d.slice(5, 7) - 1]}`, 'Voir', () => { moisVu = new Date(+p.d.slice(0, 4), +p.d.slice(5, 7) - 1, 1); onglet('cal'); }); };
+$('ajActu').onclick = () => { const p = {id: uid(), e: 'idee', d: iso(auj()), k: 'actu', t: 'Actu à choisir'}; PLAN.push(p); gardePlan(); moisVu = new Date(auj().getFullYear(), auj().getMonth(), 1); cal(); fiche(p); };
+$('ics').onclick = () => {
+  const e = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), pl = l => { const o = []; let c = '', n = 0; for (const x of l){ const b = new TextEncoder().encode(x).length; if (n + b > 73){ o.push(c); c = ' '; n = 1; } c += x; n += b; } o.push(c); return o.join('\r\n'); }, L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NorStudio Video//FR'];
+  [...PLAN].sort((a, b) => a.d < b.d ? -1 : 1).forEach(p => { const d = new Date(p.d + 'T12:00'); L.push('BEGIN:VEVENT', `UID:${p.id}@norstudio-video`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${p.d.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${iso(plus(d, 1)).replace(/-/g, '')}`, `SUMMARY:${e('Vidéo : ' + p.t)}`, ...(p.o || p.s ? [`DESCRIPTION:${e([p.o, p.s && 'Source : ' + p.s].filter(Boolean).join('\n'))}`] : []), 'END:VEVENT'); });
+  L.push('END:VCALENDAR'); enregistre('calendrier-videos-nor-seround.ics', new Blob([L.map(pl).join('\r\n') + '\r\n'], {type: 'text/calendar'}));
+};
+
+/* ---------- thèmes ---------- */
+let filtre = '';
+const surligne = s => typo(s).split(/(\*[^*]+\*)/).map(x => x[0] === '*' ? el('mark', {}, x.slice(1, -1)) : x);
+function themes(){
+  const F = {'': 'Tous', actu: 'Liés à l’actualité', image: 'En images', ...PILIERS}; $('filtres').replaceChildren(...Object.entries(F).map(([k, n]) => el('button', {'aria-pressed': k === filtre, onclick(){ filtre = k; themes(); }}, n)));
+  $('themes').replaceChildren(...tousThemes().filter(t => !filtre || t.p === filtre || (filtre === 'actu' && t.actu) || (filtre === 'image' && MODELES[t.m]?.image)).map(t => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(t.h || t.t))), el('h3', {}, t.t), el('p', {class: 'aide'}, `${PILIERS[t.p] || 'Thème personnel'}, ${(MODELES[t.m] || MODELES.actu).nom.toLowerCase()}`), el('p', {}, t.a),
+    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick(){ ouvre(projetTheme(t)); onglet('video'); }}, 'Créer la vidéo'), el('button', {onclick(){ let d = auj(); while (d.getDay() !== 2 || PLAN.some(p => p.d === iso(d))) d = plus(d, 1); const p = {id: uid(), e: 'idee', d: iso(d), k: 'theme', th: t.id, t: t.t}; PLAN.push(p); gardePlan(); cal(); toast(`Placé le ${d.getDate()} ${MOIS[d.getMonth()]}`, 'Changer', () => fiche(p)); }}, 'Mettre au calendrier'), PERSO.includes(t) && el('button', {onclick(){ PERSO.splice(PERSO.indexOf(t), 1); store.set('themes', PERSO); themes(); toast('Thème supprimé', 'Annuler', () => { PERSO.unshift(t); store.set('themes', PERSO); themes(); }); }}, 'Supprimer')))));
+}
+$('ajTheme').onclick = () => {
+  const n = {t: '', h: '', a: '', p: 'memoire', m: 'trois'}; const lie = k => ({oninput(e){ n[k] = e.target.value; }});
+  ouvreDlg('Ajouter un thème', champ('Thème', el('input', lie('t'))), champ('Accroche des 3 premières secondes', el('input', lie('h')), 'Un mot entre *astérisques* passe en jaune.'), champ('Angle, ce qu’on veut dire', el('textarea', lie('a'))), el('div', {class: 'deux'}, champ('Famille', choix(PILIERS, n.p in PILIERS ? n.p : 'artsakh', v => { n.p = v; })), champ('Modèle', choix(Object.fromEntries(Object.entries(MODELES).map(([k, m]) => [k, m.nom])), n.m, v => { n.m = v; }))),
+    el('div', {}, el('button', {class: 'fort', onclick(){ if (!n.t.trim()) return toast('Donne un nom au thème.'); PERSO.unshift({id: uid(), ...n, h: n.h.trim() || '[Accroche]'}); store.set('themes', PERSO); filtre = ''; themes(); $('dlg').close(); }}, 'Ajouter')));
+};
+
+/* ---------- charte ---------- */
+const EX = {serie: '', scenes: [S('accroche', {tag: 'Actualité', alerte: true, texte: 'Une accroche avec *un mot clé*'}), S('fait', {tag: 'Le contexte', titre: 'Un titre *court*', texte: 'Puis une ou deux phrases qui expliquent, sans jargon.', source: 'média, date'}), S('chiffre', {fond: 'jaune', valeur: '24', texte: 'Un chiffre, et ce qu’il compte', source: 'à citer, toujours'}), S('fin')]};
+let polices = [];
+function exemples(){ [...$('exs').children].forEach((c, i) => reduit(c, EX, pose(i, EX))); }
+function reglages(){
+  const mut = (k, v) => { CH[k] = v; const d = {}; for (const q in CH) if (JSON.stringify(CH[q]) !== JSON.stringify(window.CHARTE_DEFAUT[q])) d[q] = CH[q]; store.set('charte', d); CACHE.clear(); exemples(); vignettes(); if (!joue) peins(); };
+  const coul = (k, n) => champ(n, el('input', {type: 'color', value: CH.couleurs[k], oninput(e){ mut('couleurs', {...CH.couleurs, [k]: e.target.value}); }})), P1 = ['Anton', 'Bebas Neue', 'Oswald', 'Montserrat', 'Playfair Display', ...polices], P2 = ['Archivo', 'Work Sans', ...polices], o = L => Object.fromEntries(L.map(x => [x, x])), pol = async (k, v) => { await police(v); mut(k, v); };
+  $('reglages').replaceChildren(el('div', {class: 'deux'}, coul('accent', 'Accent'), coul('sombre', 'Fond sombre'), coul('clair', 'Clair'), coul('alerte', 'Alerte')),
+    el('div', {class: 'deux'}, champ('Police des titres', choix(o(P1), CH.policeTitre, v => pol('policeTitre', v))), champ('Police des textes', choix(o(P2), CH.policeTexte, v => pol('policeTexte', v))), champ('Transition', choix({volet: 'Volet de couleur', flash: 'Éclair', fondu: 'Fondu', coupe: 'Coupe franche'}, CH.transition, v => mut('transition', v))), champ('Traitement des photos', choix({contraste: 'Contrasté', nb: 'Noir et blanc', aucun: 'Aucun'}, CH.traitement, v => mut('traitement', v)))),
+    el('div', {class: 'deux'}, champ('Compte Instagram', el('input', {value: CH.compteInsta, oninput(e){ mut('compteInsta', e.target.value); }})), champ('Compte TikTok', el('input', {value: CH.compteTiktok, oninput(e){ mut('compteTiktok', e.target.value); }})), champ('Signature', el('input', {value: CH.signature, oninput(e){ mut('signature', e.target.value); }}))),
+    el('div', {class: 'ligne'}, [['logo', 'Logo'], ['barre', 'Barre de progression'], ['grain', 'Grain']].map(([k, n]) => el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: CH[k], onchange(e){ mut(k, e.target.checked); }}), n)),
+      fichier('Importer une police', '.ttf,.otf,.woff,.woff2', async f => { const nom = f.name.replace(/\.\w+$/, '').replace(/["\\]/g, ''); await ajoutePolice(nom, f); await idb('polices', 'readwrite', s => s.put(f, nom)); reglages(); toast(`Police « ${nom} » ajoutée aux deux listes`); }),
+      el('button', {onclick(){ CH = structuredClone(window.CHARTE_DEFAUT); store.set('charte', {}); CACHE.clear(); reglages(); exemples(); vignettes(); peins(); }}, 'Revenir au départ')));
+}
+async function ajoutePolice(nom, f){ const x = new FontFace(nom, await f.arrayBuffer()); await x.load(); document.fonts.add(x); if (!polices.includes(nom)) polices.push(nom); }
+async function police(n){ try { await Promise.all([400, 600, 800].map(w => document.fonts.load(`${w} 40px "${n}"`, 'Aé'))); } catch {} CACHE.clear(); }
+function regles(){
+  const notes = store.get('notes', {});
+  $('regles').replaceChildren(...window.CHARTE_REGLES.map(r => el('div', {class: 'carte regle ' + r.etat}, el('h3', {}, r.t), el('ul', {}, r.l.map(x => el('li', {}, x))), r.etat === 'vide' && champ('À compléter', el('textarea', {value: notes[r.t] || '', oninput(e){ notes[r.t] = e.target.value; store.set('notes', notes); }})))));
+}
+const CLES = ['projets', 'plan', 'themes', 'charte', 'notes'];
+$('sauve').onclick = () => { gardeVite(); enregistre(`norstudio-video-${iso(auj())}.json`, new Blob([JSON.stringify({norstudioVideo: 1, ...Object.fromEntries(CLES.map(k => [k, store.get(k, null)]))})], {type: 'application/json'})); };
+$('ouvre').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.norstudioVideo) throw 0; const av = Object.fromEntries(CLES.map(k => [k, store.get(k, null)])); const met = o => { CLES.forEach(k => o[k] != null && store.set(k, o[k])); PL = store.get('projets', []).filter(p => p?.scenes?.length && p.scenes.every(s => TYPES[s.type])); PLAN = store.get('plan', []); PERSO = store.get('themes', []); CH = {...structuredClone(window.CHARTE_DEFAUT), ...store.get('charte', {})}; CACHE.clear(); cal(); themes(); reglages(); regles(); exemples(); ouvre(PL[0] || projetVide('actu')); }; met(j); toast('Sauvegarde ouverte', 'Annuler', () => met(av)); } catch { toast('Ce fichier n’est pas une sauvegarde de NorStudio Vidéo.'); } };
+
+/* ---------- démarrage ---------- */
+function onglet(t){ if (!$('t-' + t)) t = 'actu'; pause(); document.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); $('t-' + b.dataset.tab).hidden = !on; }); store.set('onglet2', t); if (t === 'cal') cal(); if (t === 'charte') exemples(); scrollTo(0, 0); }
+document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => onglet(b.dataset.tab); });
+let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWidth < 761){ lz = !lz; cal(); } });
+(async () => {
+  $('logoTop').src = window.LOGOS.blanc;
+  /* ligne politique et sociale : on retire du calendrier les idées des anciens thèmes, jamais une vidéo déjà commencée */
+  if (Array.isArray(PLAN) && store.get('ligne', 1) < 2){ PLAN = PLAN.filter(p => p.e !== 'idee' || p.pr || !(p.k === 'theme' ? !tousThemes().some(t => t.id === p.th) : p.k === 'date' && window.DATES[p.n]?.[7])); PLAN.forEach(p => { const x = p.e === 'idee' && p.k === 'theme' && tousThemes().find(t => t.id === p.th); if (x) p.t = x.t; }); for (let l = lundi(auj()), n = 0; n < 13; n++, l = plus(l, 7)) semaine(l); gardePlan(); }
+  store.set('ligne', 2);
+  if (!Array.isArray(PLAN)){ PLAN = []; for (let l = lundi(auj()), n = 0; n < 13; n++, l = plus(l, 7)) semaine(l); gardePlan(); }
+  $('exs').replaceChildren(...EX.scenes.map((s, i) => el('canvas', {width: 360, height: 640, role: 'img', 'aria-label': `Exemple ${i + 1} : ${TYPES[s.type].nom}`})));
+  P = PL.find(p => p.id === store.get('courant')) || PL[0] || projetActu(window.ACTUS.liste[0]);
+  themes(); regles(); reglages(); actus(); onglet(store.get('onglet2', 'actu')); await ouvre(P);
+  await Promise.all([police(CH.policeTitre), police(CH.policeTexte), ...Object.values(STYLES).flatMap(s => [s.titre, s.texte, s.tag]).filter(Boolean).map(police), document.fonts.load('800 40px "Noto Sans Armenian"', 'Հ').catch(() => {}), ...Object.entries(window.LOGOS).map(async ([k, u]) => { const i = new Image(); i.src = u; try { await i.decode(); LOGO[k] = i; } catch {} })]);
+  const d = await base; if (d) await new Promise(ok => { const t = d.transaction('polices'), r = t.objectStore('polices').openCursor(), L = []; r.onsuccess = () => { const c = r.result; if (c){ L.push([c.key, c.value]); c.continue(); } else Promise.all(L.map(([k, f]) => ajoutePolice(k, f).catch(() => {}))).then(ok); }; r.onerror = ok; });
+  if (polices.length) reglages(); CACHE.clear(); vignettes(); exemples(); if (!joue) va(T);
+})();

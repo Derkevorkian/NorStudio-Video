@@ -1,0 +1,41 @@
+# Crédits photo
+
+Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde sa licence.
+
+- Assemblée nationale, façade de nuit : Getfunky Paris, CC BY 2.0, Wikimedia Commons
+- Palais Bourbon, façade de jour : ZeusUpsistos, CC BY-SA 4.0, Wikimedia Commons
+- hémicycle de l’Assemblée nationale en séance : Ministère de l’Enseignement supérieur, CC BY-SA 2.0, Wikimedia Commons
+- salle d’audience de la Cour européenne des droits de l’homme : Adrian Grycuk, CC BY-SA 3.0 pl, Wikimedia Commons
+- bancs des juges de la Cour européenne des droits de l’homme : Adrian Grycuk, CC BY-SA 3.0 pl, Wikimedia Commons
+- foule aux obsèques de Hrant Dink, Istanbul, 2007 : Kerem Özcan et Diliff, Copyrighted free use, Wikimedia Commons
+- lieu de l’assassinat de Hrant Dink, devant Agos : Janbazian, CC BY-SA 4.0, Wikimedia Commons
+- pierre commémorative de Hrant Dink à Istanbul : Jwslubbock, CC BY-SA 4.0, Wikimedia Commons
+- marche pour Hrant Dink à Vanadzor, 2007 : Psalm Tours, CC BY-SA 3.0, Wikimedia Commons
+- cathédrale de Stepanakert en 2019, rasée en 2026 : Nathan868, CC BY-SA 4.0, Wikimedia Commons
+- cathédrale de Stepanakert vue de la rue, 2018 : Yerevantsi, CC BY-SA 4.0, Wikimedia Commons
+- place de la Renaissance, Stepanakert, 2014 : Marcin Konsek, CC BY-SA 4.0, Wikimedia Commons
+- habitants arméniens de l’Artsakh évacués, septembre 2023 : Ministère russe de la Défense, CC BY 4.0, Wikimedia Commons
+- Arméniens de l’Artsakh cherchant refuge, septembre 2023 : Ministère russe de la Défense, CC BY 4.0, Wikimedia Commons
+- enfants arméniens à l’abri, septembre 2023 : Ministère russe de la Défense, CC BY 4.0, Wikimedia Commons
+- réfugiée âgée d’Artsakh, septembre 2023 : Voice of America, domaine public, Wikimedia Commons
+- famille réfugiée d’Artsakh, septembre 2023 : Voice of America, domaine public, Wikimedia Commons
+- enfants réfugiés d’Artsakh, septembre 2023 : Voice of America, domaine public, Wikimedia Commons
+- manifestation avec le drapeau de l’Artsakh, Erevan, 2023 : Dor Shabashewitz, CC BY-SA 4.0, Wikimedia Commons
+- manifestation à Londres contre l’agression azerbaïdjanaise en Artsakh, septembre 2023 : Benoît Prieur, CC0, Wikimedia Commons
+- manifestation arménienne devant l’ONU à New York, septembre 2023 : Voice of America, domaine public, Wikimedia Commons
+- manifestation à Washington pour l’Artsakh, 2023 : Voice of America, domaine public, Wikimedia Commons
+- Maison-Blanche : Ingfbruno, CC BY-SA 3.0, Wikimedia Commons
+- Capitole des États-Unis au crépuscule : Martin Falbisoner, CC BY-SA 3.0, Wikimedia Commons
+- Trump signe une déclaration avec Aliyev et Pachinian, 8 août 2025 : The White House, domaine public, Wikimedia Commons
+- Bakou la nuit : Présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- Ilham Aliyev, décembre 2025 : Présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- Ilham Aliyev, discours du 20 septembre 2023 : Présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- siège de la Croix-Rouge internationale à Genève : Torbjorn Toby Jorgensen, CC BY-SA 2.0, Wikimedia Commons
+- mémorial du génocide à Erevan, flamme éternelle : ASFINAG AT, CC BY 4.0, Wikimedia Commons
+- flèche du mémorial du génocide à Erevan : Jami430, CC BY-SA 4.0, Wikimedia Commons
+- marche du 24 avril à Lyon, centenaire du génocide, 2015 : Benoît Prieur, CC0, Wikimedia Commons
+- marche pour le centenaire du génocide à Los Angeles, 2015 : World Cup 2010, CC BY-SA 4.0, Wikimedia Commons
+- cathédrale de Chouchi bombardée, octobre 2020 : ԶԻՆՈՒԺ MEDIA, domaine public, Wikimedia Commons
+- manifestation à Erevan, avril 2018 : Pandukht, CC BY-SA 4.0, Wikimedia Commons
+- rue de Gyumri, 2019 : AnnHairapetian, CC BY-SA 4.0, Wikimedia Commons
+- Ruben Vardanyan en 2022, détenu à Bakou depuis 2023 : Aleksey Chalabyan a.k.a Xelgen, CC BY-SA 4.0, Wikimedia Commons
