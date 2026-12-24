@@ -10,7 +10,7 @@ const LOOKS = {nb: 'grayscale(1) contrast(1.22) brightness(1.08)', doux: 'satura
 /* avant de dessiner : contours de la bibliothèque, puis découpe sur place des photos et des vidéos de l'utilisateur */
 /* une police arrivée après coup change les largeurs : on recompose */
 document.fonts.addEventListener('loadingdone', () => { COMPO.clear(); CACHE.clear(); });
-const policesE = () => Promise.race([Promise.all([FA(40), FS(40), FM(40), FP(40, 800)].flatMap(f => [document.fonts.load(f, 'Aé'), document.fonts.load(f, 'Ա')])), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
+const policesE = () => Promise.race([Promise.all([FA(40), FS(40), FM(40), FP(40, 800), FC(40), FB(40)].flatMap(f => [document.fonts.load(f, 'Aé'), document.fonts.load(f, 'Ա')])), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
 /* photos de la bibliothèque qui ont un contour propre */
 const AVEC = new Set('assemblee bourbon stepanakert refugiee capitole aliyev aliyev2 vardanyan char2 clocher tehlirian talaat njdeh njdeh2 njdehprison papken garo aram fondateurs serob chardos aliyevotan erdogan2 ani ani2 affiche18 volontaire sevres aharonian vratsian katchaznouni khatissian kevork antranik yeprem mikaelian louise manouchian tatev2 parisarm anjar'.split(' '));
 async function prepSujets(ids, refais){
@@ -260,7 +260,8 @@ function dessineE(c, P, sc, i, u, g){
   let m = sc.type === 'voix' && !sc.media ? null : plan(P.style, sc, u, M_COURANT).m; if (LM.length) m = LM[sc.type === 'mur' ? Math.min(LM.length - 1, Math.floor(u / d * LM.length)) : Math.min(LM.length - 1, tx.n || 0)]; if (!m?.el) m = null;
   const x = {sc, t: u, d, i, g, T, m, fin: sc.type === 'fin', face: sc.type === 'clip' && !!m, u, ...tx, bas: sous && !tx.cap ? 1310 : 1470, st: sous}; if (i === 0 && x.u === u && !x.tm) x.u = u + .35; x.S = m && st.look && !x.fin ? sujetE(m, st.look) : null; if (x.S && !x.S.vif && st.etroit && x.S.b[2] * x.S.cv.width > (P.style === 'heros' ? 1.35 : 1.02) * x.S.b[3] * x.S.cv.height) x.S = null; /* un visage à l'écran : le texte passe dessous, jamais dessus */
   if (P.style === 'manifeste' && m?.sujet?.b && m.sujet.g === 'perso' && m.sujet.b[2] * m.w < 1.05 * m.sujet.b[3] * m.h && m.sujet.b[1] < .45) x.face = true;
-  if (P.style === 'atlas') x.L = lieuDe(P, i); if (x.m) x.autres = (sc.plans || []).map(k => M_COURANT.get(k)).filter(k => k?.el); if (P.style === 'rubans' && x.S && !sous) x.bas = 1590; c.save(); (x.fin ? ESTH.defile : sc.type === 'carte' ? ESTH.atlas : ESTH[P.style])(c, x.fin && P.style !== 'defile' ? {...x, T: [CH.couleurs.accent || '#fffa00']} : x); c.restore();
+  if (P.style === 'atlas') x.L = lieuDe(P, i); if (x.m && sc.flash === m.id && sc.media && sc.media !== m.id && ST.tr){ const q = M_COURANT.get(sc.media); if (q?.el && q.kind !== 'video') x.propre = q; } if (x.m) x.autres = (sc.plans || []).map(k => M_COURANT.get(k)).filter(k => k?.el); if (P.style === 'rubans' && x.S && !sous) x.bas = 1590; c.save(); (x.fin ? ESTH.defile : sc.type === 'carte' ? ESTH.atlas : ESTH[P.style])(c, x.fin && P.style !== 'defile' ? {...x, T: [CH.couleurs.accent || '#fffa00']} : x); c.restore();
+  if (P.melange) passage(c, i, u, T, g);
   if (x.qui && u > .4 && u < 4.5){ c.save(); const p = expo((u - .4) / .5); c.globalAlpha = p * clamp((4.5 - u) * 3); const [qx, qy] = {une: [76, 630], tapis: [176, 200], rubans: [60, 350]}[P.style] || [60, 246]; c.fillStyle = T[0]; c.fillRect(qx, qy + 4, 8, 104 * p); petitE(c, x.qui[0], qx + 30, qy, 700, {s: 52, g: 800, max: 1, coul: CREME, ombre: 1, t: 9}); if (x.qui[1]) petitE(c, x.qui[1], qx + 30, qy + 62, 700, {s: 38, g: 600, max: 1, coul: CREME, ombre: 1, t: 9}); c.restore(); }
   sc._photo = !!m; return !!tx.cap || !sous;
 }

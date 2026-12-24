@@ -126,11 +126,11 @@ Object.assign(ESTH, {
   },
   /* EDIT : coupes sur le temps, gros plans, lettres arméniennes géantes qui traversent l'image */
   edit(c, x){
-    if (x.fin) return ESTH.defile(c, {...x, T: ['#ff3b30']}); if (x.sc.type === 'carte') return sceneCarte(c, x); const l = x.sc.type === 'lieu' && trouveLieu(x.sc.titre); if (l) return sceneLieu(c, x, l, anDe(x.sc.date));
+    if (x.fin) return ESTH.defile(c, {...x, T: ['#ff3b30']}); if (x.sc.type === 'carte') return sceneCarte(c, x); const mel = P_COURANT.melange, l = !mel && x.sc.type === 'lieu' && trouveLieu(x.sc.titre); if (l) return sceneLieu(c, x, l, anDe(x.sc.date));
     const b = .5, k = Math.floor((x.t + .001) / b), v = x.t - k * b, m = x.m; c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
     if (m){ const T = [[0, 1], [1, 1.7], [2, 1.25], [1, 2.1], [0, 1.45]][(k + x.i * 2) % 5], f = cadrage(m, x.sc, T[0] === 1), z = m.kind === 'video' ? [1, 1.55, 1.2, 1.9][(k + x.i) % 4] : f[2] === 1 ? T[1] : f[2], coup = 1 + .1 * Math.exp(-v * 9); photoA(c, m, [0, 0, W, H], [m.kind === 'video' ? [.5, .38, .62, .5][(k + x.i) % 4] : f[0], m.kind === 'video' ? .45 : f[1], z * coup], v * .9, FILMS, k % 2 ? 1 : -1); }
     if (x.i === 0 || !m){ const n = CH.signature || 'Հ.Յ.Դ. ՆՈՐ ՍԵՐՈՒՆԴ', t = 'ՆՈՐ ՍԵՐՈՒՆԴ   '; c.save(); c.scale(.62, 1.25); c.font = FM(560); c.fillStyle = m ? '#fff' : 'rgba(255,255,255,.12)'; const lg = c.measureText(t).width; let X = -((x.g * 760) % lg); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 30; for (; X < W / .62; X += lg) c.fillText(t, X, m ? 560 : 760); c.restore(); }
-    fonduE(c, x.bas - hautTitre(x) - 380, x.bas + 60, '#000000', .9); if (x.i) brulure(c, x.t, x.g, .7); texteA(c, x, {A: '#e3261b', enc: '#fff'}); grainE(c, x.g, .3); const V = c.createRadialGradient(540, 960, 560, 540, 960, 1240); V.addColorStop(0, 'rgba(0,0,0,0)'); V.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = V; c.fillRect(0, 0, W, H); logoE(c, false);
+    fonduE(c, x.bas - hautTitre(x) - 380, x.bas + 60, '#000000', .9); if (x.i) brulure(c, x.t, x.g, .7); texteA(c, x, {A: mel ? PAL[P_COURANT.teinte || 0][0] : '#e3261b', enc: '#fff'}); grainE(c, x.g, .3); const V = c.createRadialGradient(540, 960, 560, 540, 960, 1240); V.addColorStop(0, 'rgba(0,0,0,0)'); V.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = V; c.fillRect(0, 0, W, H); logoE(c, false);
   }
 });
 Object.assign(STYLES, {
@@ -151,6 +151,4 @@ const CARTES_V = {
   'b-paix': [1, {type: 'carte', dur: 3, lieux: 'Bakou', titre: 'Ils ont gardé *les otages*'}, 1], 'a-otages': [2, {type: 'carte', dur: 3, lieux: 'Bakou', titre: 'Dix mois après, *ils y sont toujours*'}, 1], 'a-cathedrale': [1, {type: 'lieu', dur: 2.8, titre: 'Stepanakert', date: ''}], 'a-dink': [1, {type: 'lieu', dur: 2.8, titre: 'Istanbul', date: '19 janvier 2007'}]
 };
 const EDITS = new Set(['b-flambeaux', 'b-villes', 'b-dachnaks', 'b-effacer', 'b-reviendrons', 'b-tonage', 'b-1988', 'b-drapeau']);
-function poseCartes(P, id){ const x = CARTES_V[id]; if (x){ const s = S(x[1].type, structuredClone(x[1])); P.scenes.splice(x[0], x[2] ? 1 : 0, s); } for (const s of P.scenes) if (s.type === 'lieu' && trouveLieu(s.titre)) s.dur = Math.max(+s.dur, EDITS.has(id) ? 2.2 : 2.8); }
-/* les vidéos prêtes partent en « Cartes et archives » ; la mobilisation part en « Edit » */
-function styleAuto(p){ const e = EDITS.has(p.buzz || p.actu); p.teinte = 0; p.bande = e ? 'marche' : 'enquete'; return p.style = e ? 'edit' : 'atlas'; }
+function poseCartes(P, id){ const oui = AVEC_CARTE.has(id), x = oui && CARTES_V[id]; P.cartes = oui ? 1 : 0; if (x){ const s = S(x[1].type, structuredClone(x[1])); P.scenes.splice(x[0], x[2] ? 1 : 0, s); } if (oui) for (const s of P.scenes) if (s.type === 'lieu' && trouveLieu(s.titre)) s.dur = Math.max(+s.dur, EDITS.has(id) ? 2.2 : 2.8); }
