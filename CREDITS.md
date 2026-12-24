@@ -1,4 +1,4 @@
-# Crédits photo
+# Crédits des images
 
 Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde sa licence.
 
@@ -7,9 +7,9 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - hémicycle de l’Assemblée nationale en séance : Ministère de l’Enseignement supérieur, CC BY-SA 2.0, Wikimedia Commons
 - salle d’audience de la Cour européenne des droits de l’homme : Adrian Grycuk, CC BY-SA 3.0 pl, Wikimedia Commons
 - bancs des juges de la Cour européenne des droits de l’homme : Adrian Grycuk, CC BY-SA 3.0 pl, Wikimedia Commons
-- foule aux obsèques de Hrant Dink, Istanbul, 2007 : Kerem Özcan et Diliff, Copyrighted free use, Wikimedia Commons
+- foule aux obsèques de Hrant Dink, Bolis, 2007 : Kerem Özcan et Diliff, Copyrighted free use, Wikimedia Commons
 - lieu de l’assassinat de Hrant Dink, devant Agos : Janbazian, CC BY-SA 4.0, Wikimedia Commons
-- pierre commémorative de Hrant Dink à Istanbul : Jwslubbock, CC BY-SA 4.0, Wikimedia Commons
+- pierre commémorative de Hrant Dink à Bolis : Jwslubbock, CC BY-SA 4.0, Wikimedia Commons
 - marche pour Hrant Dink à Vanadzor, 2007 : Psalm Tours, CC BY-SA 3.0, Wikimedia Commons
 - cathédrale de Stepanakert en 2019, rasée en 2026 : Nathan868, CC BY-SA 4.0, Wikimedia Commons
 - cathédrale de Stepanakert vue de la rue, 2018 : Yerevantsi, CC BY-SA 4.0, Wikimedia Commons
@@ -37,7 +37,7 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - marche pour le centenaire du génocide à Los Angeles, 2015 : World Cup 2010, CC BY-SA 4.0, Wikimedia Commons
 - cathédrale de Chouchi bombardée, octobre 2020 : ԶԻՆՈՒԺ MEDIA, domaine public, Wikimedia Commons
 - manifestation à Erevan, avril 2018 : Pandukht, CC BY-SA 4.0, Wikimedia Commons
-- rue de Gyumri, 2019 : AnnHairapetian, CC BY-SA 4.0, Wikimedia Commons
+- rue de Gumri, 2019 : AnnHairapetian, CC BY-SA 4.0, Wikimedia Commons
 - Ruben Vardanyan en 2022, détenu à Bakou depuis 2023 : Aleksey Chalabyan a.k.a Xelgen, CC BY-SA 4.0, Wikimedia Commons
 - jeunes avec les drapeaux arméniens, rassemblement pour le génocide, 2012 : Grig24, CC BY-SA 3.0, Wikimedia Commons
 - foule au mémorial du génocide, Erevan, 24 avril 2014 : Serouj Ourishian, CC BY-SA 3.0, Wikimedia Commons
@@ -54,9 +54,9 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - foule sur la place de l’Opéra, Erevan, été 1988 : Erevan, été 1988, collection personnelle, CC BY-SA 3.0, Wikimedia Commons
 - manifestants poing levé, Erevan, été 1988 : Erevan, été 1988, collection personnelle, CC BY-SA 3.0, Wikimedia Commons
 - pancartes sur Soumgaït, Erevan, été 1988 : Erevan, été 1988, collection personnelle, CC BY-SA 3.0, Wikimedia Commons
-- pierre tombale du cimetière arménien de Djoulfa, photo ancienne : Aram Vruyr (1863-1924), domaine public, Wikimedia Commons
-- mémorial de Sardarapat aux couleurs arméniennes, 28 mai 2020 : Aleksey Chalabyan, CC BY-SA 4.0, Wikimedia Commons
-- taureaux du mémorial de Sardarapat la nuit : Aleksey Chalabyan, CC BY-SA 4.0, Wikimedia Commons
+- pierre tombale du cimetière arménien de Djougha, photo ancienne : Aram Vruyr (1863-1924), domaine public, Wikimedia Commons
+- mémorial de Sardarabad aux couleurs arméniennes, 28 mai 2020 : Aleksey Chalabyan, CC BY-SA 4.0, Wikimedia Commons
+- taureaux du mémorial de Sardarabad la nuit : Aleksey Chalabyan, CC BY-SA 4.0, Wikimedia Commons
 - flamme et fleurs au mémorial du génocide : Chaojoker, CC BY-SA 3.0, Wikimedia Commons
 - drone pendant la parade militaire de Bakou, décembre 2020 : Service de presse de la présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
 - « Nous sommes nos montagnes » au coucher du soleil, Stepanakert : Pandukht, CC BY-SA 4.0, Wikimedia Commons
@@ -64,12 +64,12 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - procès de Soghomon Tehlirian, Berlin, juin 1921 : Auteur inconnu, domaine public, Wikimedia Commons
 - titre du New York Times sur le procès de Berlin, 1921 : New York Times, domaine public, Wikimedia Commons
 - Talaat Pacha : Neue Photographische Gesellschaft Berlin, domaine public, Wikimedia Commons
-- cour martiale ottomane, Constantinople, 1919 : Tasvir-i Efkâr, avril 1919, domaine public, Wikimedia Commons
+- cour martiale ottomane, Bolis, 1919 : Tasvir-i Efkâr, avril 1919, domaine public, Wikimedia Commons
 - Garéguine Njdeh : Auteur inconnu, domaine public, Wikimedia Commons
 - Garéguine Njdeh jeune, en fédaï : Auteur inconnu, domaine public, Wikimedia Commons
 - Njdeh en discours aux États-Unis, 1933 : Auteur inconnu, domaine public, Wikimedia Commons
 - Njdeh, photo de la prison de Vladimir : Auteur inconnu, domaine public, Wikimedia Commons
-- la Banque ottomane, Constantinople : Auteur inconnu, domaine public, Wikimedia Commons
+- la Banque ottomane, Bolis : Auteur inconnu, domaine public, Wikimedia Commons
 - les militants de la Banque ottomane exilés à Marseille, 1896 : M. J. Fabre, 1896, domaine public, Wikimedia Commons
 - Papken Siuni : Auteur inconnu, domaine public, Wikimedia Commons
 - Armen Garo : Auteur inconnu, domaine public, Wikimedia Commons
@@ -81,7 +81,105 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - Aram Manoukian et les défenseurs de Van, 1915 : Téotig, 1915, domaine public, Wikimedia Commons
 - les trois fondateurs de la FRA : Auteur inconnu, domaine public, Wikimedia Commons
 - fédaïs arméniens, années 1890 : Auteur inconnu, domaine public, Wikimedia Commons
-- monastère des Saints-Apôtres de Mouch : Auteur inconnu, vers 1907, domaine public, Wikimedia Commons
+- monastère de Sourp Arakelots de Mouch : Auteur inconnu, vers 1907, domaine public, Wikimedia Commons
 - Aghpiour Sérop : Auteur inconnu, domaine public, Wikimedia Commons
 - quartier arménien de Chouchi en ruines après mars 1920 : Auteur inconnu, domaine public, Wikimedia Commons
 - char T-72 du mémorial de Chouchi, dans la brume : Julian Nyča, CC BY-SA 3.0, Wikimedia Commons
+- Bakou, panorama de nuit : AlixSaz, CC BY-SA 4.0, Wikimedia Commons
+- tours des Flammes à Bakou : TarPas, CC BY 4.0, Wikimedia Commons
+- Aliyev à un défilé militaire : Présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- drone Bayraktar, défilé de Bakou, 2020 : Présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- lance-roquettes azerbaïdjanais, défilé de Bakou, 2013 : Rorsah-photo, CC0, Wikimedia Commons
+- forces spéciales azerbaïdjanaises, défilé, 2011 : WalkerBaku, CC BY-SA 3.0, Wikimedia Commons
+- soldats azerbaïdjanais en Artsakh, 2023 : Aziz Karimov, domaine public, Wikimedia Commons
+- Aliyev au siège de l’OTAN : Présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- poste azerbaïdjanais sur le corridor de Berdzor, 2023 : Elisa von Joeden-Forgey, CC BY-SA 4.0, Wikimedia Commons
+- quartier arménien et église de Nakhitchevan, photo ancienne : Auteur inconnu, domaine public, Wikimedia Commons
+- mémorial du pogrom de Soumgaït à Stepanakert : Yerevantsi, CC BY-SA 4.0, Wikimedia Commons
+- Recep Tayyip Erdoğan : Cabinet du Premier ministre du Japon, CC BY 4.0, Wikimedia Commons
+- Recep Tayyip Erdoğan, 2015 : AMISOM Public Information, CC0, Wikimedia Commons
+- Parlement turc à Ankara : Clemens Holzmeister, CC BY-SA 3.0, Wikimedia Commons
+- Bolis (Istanbul), tour de Galata : Alexxx Malev, CC BY-SA 3.0, Wikimedia Commons
+- quais de Galata, Bolis, vers 1900 : Auteur inconnu, domaine public, Wikimedia Commons
+- église arménienne à Bolis : Edal Anton Lefterov, CC BY-SA 3.0, Wikimedia Commons
+- cathédrale d’Ani en ruine : Hansm, CC BY-SA 3.0, Wikimedia Commons
+- église d’Ani coupée en deux : Ggia, CC BY-SA 3.0, Wikimedia Commons
+- église d’Akhtamar, lac de Van : gozturk, CC BY 3.0, Wikimedia Commons
+- tombe de Talaat à Istanbul : Hbasak, CC BY-SA 3.0, Wikimedia Commons
+- ordre d’arrestation du 24 avril 1915 : Mehmed Talat, domaine public, Wikimedia Commons
+- intellectuels arméniens arrêtés le 24 avril 1915 : Auteur inconnu, domaine public, Wikimedia Commons
+- vue du pont de Souloukh, près de Mouch : Rupen Janbazian, CC BY-SA 4.0, Wikimedia Commons
+- orphelins arméniens à Alexandropol (Gumri), 1918 : Auteur inconnu, domaine public, Wikimedia Commons
+- affiche américaine pour les rescapés arméniens, vers 1918 : William B. King, domaine public, Wikimedia Commons
+- camp de réfugiés arméniens à Port-Saïd : Auteur inconnu, domaine public, Wikimedia Commons
+- volontaire arménien avec son fusil : Library of Congress, domaine public, Wikimedia Commons
+- volontaires arméniens, juillet 1915 : Auteur inconnu, domaine public, Wikimedia Commons
+- signataires ottomans du traité de Sèvres, 1920 : Auteur inconnu, domaine public, Wikimedia Commons
+- Avétis Aharonian : Auteur inconnu, domaine public, Wikimedia Commons
+- délégation arménienne à la conférence de Paris, 1919 : Auteur inconnu, domaine public, Wikimedia Commons
+- carte de l’Arménie de Wilson, 1920 : Woodrow Wilson, domaine public, Wikimedia Commons
+- Simon Vratsian : Auteur inconnu, domaine public, Wikimedia Commons
+- New York Times : le pouvoir soviétique renversé en Arménie, 1921 : New York Times, domaine public, Wikimedia Commons
+- palais du gouvernement arménien à Erevan, 1918-1920 : Auteur inconnu, domaine public, Wikimedia Commons
+- armée arménienne, 1918 : Auteur inconnu, domaine public, Wikimedia Commons
+- armée arménienne avant Sardarabad, 1918 : Auteur inconnu, domaine public, Wikimedia Commons
+- défilé de l’armée arménienne, avril 1920 : Library of Congress, domaine public, Wikimedia Commons
+- régiment de l’Ararat partant au front, 1920 : Auteur inconnu, domaine public, Wikimedia Commons
+- l’Armée rouge entre dans Erevan, 1920 : Auteur inconnu, domaine public, Wikimedia Commons
+- Hovhannès Katchaznouni : Auteur inconnu, domaine public, Wikimedia Commons
+- Alexandre Khatissian, 1921 : Auguste Léon, domaine public, Wikimedia Commons
+- congrès de la FRA à Erevan, 1919 : Auteur inconnu, domaine public, Wikimedia Commons
+- monument de Kévork Tchavouch à Khor Virab : Vahag851, CC BY-SA 3.0, Wikimedia Commons
+- membres de l’opération de Yıldız, 1904 : Auteur inconnu, domaine public, Wikimedia Commons
+- le sultan Abdul Hamid II : Auteur inconnu, domaine public, Wikimedia Commons
+- navire français recueillant les Arméniens de Moussa Ler, 1915 : Auteur inconnu, domaine public, Wikimedia Commons
+- rescapés de Moussa Ler, 1915 : Zareh Berberian, 1915, Cairo, domaine public, Wikimedia Commons
+- Antranik : Auteur inconnu, domaine public, Wikimedia Commons
+- Antranik au Zanguézour, 1918 : General Andranik, Haykakan Aṛandzin Haruatsogh Zōr, domaine public, Wikimedia Commons
+- Antranik porté par la foule : New York Journal-American, 1921, domaine public, Wikimedia Commons
+- Sosé Mayrig : Proudbolsahye, CC BY-SA 3.0, Wikimedia Commons
+- Yéprem Khan, 1911 : Auteur inconnu, domaine public, Wikimedia Commons
+- Kristapor Mikaélian et Roupina Arechian : Dimitar Karastoyanov, domaine public, Wikimedia Commons
+- la Banque ottomane dans L’Illustration : Auteur inconnu, domaine public, Wikimedia Commons
+- troupes allemandes avenue Foch, Paris, 1940 : Folkerts, CC BY-SA 3.0 de, Wikimedia Commons
+- libération de Paris, août 1944 : Jack Downey, U.S. Office of War Information, domaine public, Wikimedia Commons
+- Louise Aslanian, résistante : Auteur inconnu, domaine public, Wikimedia Commons
+- Missak Manouchian, 1940 : Auteur inconnu, domaine public, Wikimedia Commons
+- khatchkar à Gochavank : Inna, CC BY 2.0, Wikimedia Commons
+- khatchkars à Makaravank : Serouj, CC BY-SA 3.0, Wikimedia Commons
+- khatchkar de Djougha sauvé à Etchmiadzine : Elegant's, domaine public, Wikimedia Commons
+- copie d’un khatchkar de Djougha : Yerevantsi, CC BY-SA 4.0, Wikimedia Commons
+- monastère de Tatev vu du ciel : Vahagn Grigoryan, CC BY-SA 4.0, Wikimedia Commons
+- monastère de Tatev : Alexander Naumov, CC BY 3.0, Wikimedia Commons
+- monastère de Gandzasar vu du ciel : Vahagn Grigoryan, CC BY-SA 4.0, Wikimedia Commons
+- monastère de Dadivank : Alaexis, CC BY 3.0, Wikimedia Commons
+- obus non explosé à Gandzasar : Fedayee at English Wikipedia, domaine public, Wikimedia Commons
+- Goris : Marcin Konsek, CC BY-SA 4.0, Wikimedia Commons
+- marché de Stepanakert : Safi-iren, CC BY-SA 4.0, Wikimedia Commons
+- cimetière militaire de Yerablour, 2021 : Voice of America, domaine public, Wikimedia Commons
+- place de la République, Erevan, avril 2018 : RaffiKojian, CC0, Wikimedia Commons
+- mémorial du génocide à Erevan : Jami430, CC BY-SA 4.0, Wikimedia Commons
+- Vieux-Port de Marseille : Ingo Mehling, CC BY-SA 3.0, Wikimedia Commons
+- église arménienne Saint-Jean-Baptiste, Paris : Peter Potrowl, CC BY 3.0, Wikimedia Commons
+- rue de Bourj Hammoud, Beyrouth : clineclines, CC BY-SA 2.0, Wikimedia Commons
+- église arménienne d’Aïnjar, Liban : Bdx, CC BY-SA 4.0, Wikimedia Commons
+
+## Extraits vidéo
+
+Coupés en vertical, sans le son.
+
+- torches levées, marche du 23 avril : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- cortège aux flambeaux, Erevan : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- une torche au-dessus de la foule : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- la marche aux flambeaux vue d’en haut : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- l’avenue pleine de monde, vue d’en haut : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- tambours place de la République : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- flamme éternelle, le soir du 23 avril : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- lanternes rouges au mémorial : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- bougies au mémorial, la nuit : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- le mémorial du génocide la nuit : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- drapeaux arméniens sous la pluie, Erevan : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
+- drapeaux arméniens place de la République, la nuit : RG72, CC BY-SA 4.0, Wikimedia Commons
+- drapeau de l’Artsakh qui flotte : Alucard, CC0, Internet Archive
+
+Film des flambeaux : https://archive.org/details/067-25-04-23-torchlight-procession-ahead-of-armenia-genocide-remembrance-day-ar-yerevan
