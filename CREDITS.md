@@ -109,7 +109,7 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - ordre d’arrestation du 24 avril 1915 : Mehmed Talat, domaine public, Wikimedia Commons
 - intellectuels arméniens arrêtés le 24 avril 1915 : Auteur inconnu, domaine public, Wikimedia Commons
 - vue du pont de Souloukh, près de Mouch : Rupen Janbazian, CC BY-SA 4.0, Wikimedia Commons
-- orphelins arméniens à Alexandropol (Gumri), 1918 : Auteur inconnu, domaine public, Wikimedia Commons
+- orphelins arméniens à Alexandropol (Gyumri), 1918 : Auteur inconnu, domaine public, Wikimedia Commons
 - affiche américaine pour les rescapés arméniens, vers 1918 : William B. King, domaine public, Wikimedia Commons
 - camp de réfugiés arméniens à Port-Saïd : Auteur inconnu, domaine public, Wikimedia Commons
 - volontaire arménien avec son fusil : Library of Congress, domaine public, Wikimedia Commons
@@ -122,7 +122,7 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - New York Times : le pouvoir soviétique renversé en Arménie, 1921 : New York Times, domaine public, Wikimedia Commons
 - palais du gouvernement arménien à Erevan, 1918-1920 : Auteur inconnu, domaine public, Wikimedia Commons
 - armée arménienne, 1918 : Auteur inconnu, domaine public, Wikimedia Commons
-- armée arménienne avant Sardarabad, 1918 : Auteur inconnu, domaine public, Wikimedia Commons
+- armée arménienne avant Sardarapat, 1918 : Auteur inconnu, domaine public, Wikimedia Commons
 - défilé de l’armée arménienne, avril 1920 : Library of Congress, domaine public, Wikimedia Commons
 - régiment de l’Ararat partant au front, 1920 : Auteur inconnu, domaine public, Wikimedia Commons
 - l’Armée rouge entre dans Erevan, 1920 : Auteur inconnu, domaine public, Wikimedia Commons
@@ -173,7 +173,6 @@ Coupés en vertical, sans le son. Les extraits du Nor Seround viennent de ses pr
 - un drapeau arménien levé, Paris, 24 avril 2026 : Nor Seround, @franorseround
 - grands drapeaux au-dessus de la foule, Paris, 24 avril 2026 : Nor Seround, @franorseround
 - une avenue pleine de monde, Paris, 24 avril 2026 : Nor Seround, @franorseround
-- drapeaux dans le ciel, Lyon, 24 avril 2026 : Nor Seround, @franorseround
 - forêt de drapeaux arméniens, Lyon, 24 avril 2026 : Nor Seround, @franorseround
 - cortège sur les quais, Lyon, 24 avril 2026 : Nor Seround, @franorseround
 - militant au mégaphone, Marseille, 24 avril 2026 : Nor Seround, @franorseround

@@ -125,7 +125,7 @@ function sousLigne(c, txt, y, t, coul, w = 720){ const p = outC(t / .5); c.save(
 const OUV = .7, elan = (sc, i, t) => i === 0 && !sc.boucle ? (sc.fixe ? .14 : .5) * Math.exp(-Math.max(0, t - (sc.flash ? OUV : 0)) * 4.5) : sc.boucle ? .3 * clamp(t / sc.dur) ** 3 : 0, main = (t, k) => Math.sin(t * 1.7 + k) * .012 + Math.sin(t * 4.3 + k * 2) * .005;
 const PAS = 1, alterne = st => !!(st?.choc || st?.coupes);
 function plan(style, sc, u, M){
-  const fl = sc.flash && M.get(sc.flash); if (fl?.kind === 'video' && fl.el){ if (u < OUV) return {m: fl, s: Math.min((+sc.flashDe || 0) + u, Math.max(0, (fl.el.duration || 9) - .06)), k: 0, v: u, n: 1, ouvre: true}; u -= OUV; }
+  const fl = sc.flash && M.get(sc.flash); if (STYLES[style]?.esth){ if (fl?.kind === 'video' && fl.el && !M.get(sc.media)?.sujet && M.get(sc.media)?.kind !== 'video') return {m: fl, s: Math.min((+sc.flashDe || 0) + u, Math.max(0, (fl.el.duration || 9) - .06)), k: 0, v: u, n: 1}; } else if (fl?.kind === 'video' && fl.el){ if (u < OUV) return {m: fl, s: Math.min((+sc.flashDe || 0) + u, Math.max(0, (fl.el.duration || 9) - .06)), k: 0, v: u, n: 1, ouvre: true}; u -= OUV; }
   const base = sc.media && M.get(sc.media), st = STYLES[style] || {}, d0 = base?.kind === 'video' ? base.el.duration || 0 : 0, suite = (d, dep, t) => d > 1.2 ? (dep + t) % (d - .1) : Math.min(t, d);
   const simple = {m: base, s: sc.auto ? suite(d0, +sc.debut || 0, u) : (+sc.debut || 0) + u, k: 0, v: u, n: 1};
   if (!base?.el || !alterne(st) || ['clip', 'voix'].includes(sc.type) || TYPES[sc.type].multi) return simple;
@@ -319,6 +319,7 @@ function sousMots(c, sc, u){
 }
 function dessine(c, P, t, M, apercu){
   ST = STYLES[P.style] || STYLES.affiche || {}; M_COURANT = M; P_COURANT = P; SURROUGE = TAGBAS = false; const {i, a, u} = ou(P, t), sc = P.scenes[i]; sc._photo = sc._cadre = sc._bloc = sc._bas = false; RANG = i; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  if (ST.esth){ if (!dessineE(c, P, sc, i, u, t)){ const s0 = ST; ST = {...ST, sous: P.style === 'riso' ? 'boite' : 'simple', accent: '#ffe14a'}; sousTitre(c, sc, u); ST = s0; } if (P.brouillon){ c.save(); c.translate(510, 860); c.rotate(-.5); c.globalAlpha = .5; c.textAlign = 'center'; c.font = FA(230); c.fillStyle = '#ff0000'; c.fillText('BROUILLON', 0, 80); c.restore(); } c.restore(); return {i, a, u}; }
   if (ST.choc){ const e = Math.exp(-u * 9), z = 1.03 + .05 * e + .008 * frappe(t); c.save(); c.translate(W / 2 + Math.sin(u * 95 + i) * 13 * e, H / 2 + Math.cos(u * 83 + i * 2) * 15 * e); c.rotate(Math.sin(u * 60 + i) * .008 * e); c.scale(z, z); c.translate(-W / 2, -H / 2); } c.textAlign = 'left'; c.globalAlpha = 1;
   const clair = ST.pan ? fondBloc(c, sc, u, i, M, apercu) : DECORS[ST.decor]?.(c, sc, u, i, M, apercu) ?? fond(c, sc, u, i, M, apercu), aMedia = !!sc._photo, st = P.sous && sc.voix && sc.type !== 'fin';
   const o = {clair, media: aMedia, encre: clair ? CH.couleurs.sombre : CH.couleurs.clair, alerte: sc.alerte && !clair, haut: sc.type === 'fin' ? SAFE.y : sc._bloc ? sc._bloc + 60 : sc._cadre ? 425 + sc._cadre : ST.entete === false ? 300 : ST.choc ? 330 : 380, bas: sc._bas || (st ? 1335 : 1480)};

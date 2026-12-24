@@ -20,10 +20,6 @@ window.BIBLIO = {
   "clipsns",
   "vidéo : une avenue pleine de monde, Paris, 24 avril 2026"
  ],
- "nslyon1": [
-  "clipsns",
-  "vidéo : drapeaux dans le ciel, Lyon, 24 avril 2026"
- ],
  "nslyon2": [
   "clipsns",
   "vidéo : forêt de drapeaux arméniens, Lyon, 24 avril 2026"
@@ -206,7 +202,7 @@ window.BIBLIO = {
  ],
  "orphelins": [
   "photos2",
-  "orphelins arméniens à Alexandropol (Gumri), 1918"
+  "orphelins arméniens à Alexandropol (Gyumri), 1918"
  ],
  "affiche18": [
   "photos2",
@@ -258,7 +254,7 @@ window.BIBLIO = {
  ],
  "armeesard": [
   "photos2",
-  "armée arménienne avant Sardarabad, 1918"
+  "armée arménienne avant Sardarapat, 1918"
  ],
  "parade1920": [
   "photos2",

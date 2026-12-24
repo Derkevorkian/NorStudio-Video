@@ -19,6 +19,7 @@ async function ouvreMedia(id, blob, o = {}){
   else if (ty.startsWith('video')){
     const v = m.el = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = m.url;
     await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = () => ko(0); setTimeout(() => ko(0), 20000); }).catch(() => { throw new Error('Ce clip ne se lit pas dans ce navigateur. Convertis-le en MP4 H.264. Sur iPhone : Réglages, Appareil photo, Formats, Le plus compatible.'); });
+    if (!Number.isFinite(v.duration)){ await new Promise(ok => { v.ondurationchange = () => Number.isFinite(v.duration) && ok(); v.currentTime = 1e7; setTimeout(ok, 4000); }); v.ondurationchange = null; await new Promise(ok => { v.onseeked = ok; v.currentTime = 0; setTimeout(ok, 1500); }); v.onseeked = null; } /* une vidéo filmée dans le navigateur n'annonce pas sa durée */
     m.kind = 'video'; m.w = v.videoWidth; m.h = v.videoHeight; if (!m.w) throw new Error('Ce clip ne se lit pas dans ce navigateur. Convertis-le en MP4 H.264.'); if (o.leger) m.sonDe = sonDe; else if (blob.size < 4e8) m.buf = await sonDe();
   } else {
     const i = m.el = new Image(); i.src = m.url; try { await i.decode(); } catch { throw new Error('Cette image ne se lit pas. Essaie en JPG ou PNG.'); }
@@ -33,12 +34,12 @@ const LOTS = {}, chargeLot = f => LOTS[f] ??= new Promise(ok => { const s = el('
 const bibliotheque = async () => { await Promise.all(['photos', 'photos2', 'clips', 'clipsns'].map(chargeLot)); return {...window.CLIPSNS, ...window.CLIPS, ...window.PHOTOS2, ...window.PHOTOS}; };
 async function photoBiblio(k){ const id = 'ph:' + k; if (M.has(id)) return M.get(id); const lot = window.BIBLIO[k]?.[0] || 'photos'; await chargeLot(lot); const x = window[{photos: 'PHOTOS', photos2: 'PHOTOS2', clips: 'CLIPS', clipsns: 'CLIPSNS'}[lot]]?.[k]; if (!x) return null; const b = atob(x.d.slice(x.d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return ouvreMedia(id, new Blob([u], {type: x.d.slice(5, x.d.indexOf(';'))}), {nom: x.n, credit: x.c, leger: 1}); }
 const idsDe = p => [...p.scenes.flatMap(s => [s.media, s.flash, s.audio, ...(s.medias || []), ...(s.plans || [])]), p.musique, p.voixOff].filter(Boolean);
-async function chargeMedias(p){ for (const id of idsDe(p)) if (!M.has(id) && id.startsWith('ph:')) await photoBiblio(id.slice(3)).catch(() => {}); else if (!M.has(id)){ const r = await idb('medias', 'readonly', s => s.get(id)); if (r?.blob) await ouvreMedia(id, r.blob, r).catch(() => {}); } }
+async function chargeMedias(p){ for (const id of idsDe(p)) if (!M.has(id) && id.startsWith('ph:')) await photoBiblio(id.slice(3)).catch(() => {}); else if (!M.has(id)){ const r = await idb('medias', 'readonly', s => s.get(id)); if (r?.blob) await ouvreMedia(id, r.blob, r).catch(() => {}); } await prepSujets(idsDe(p), () => { if (p === P && !joue){ vignettes(); styles(); peins(); } }); }
 
 /* ---------- mes photos et vidéos : gardées sur l'appareil, mises toutes seules dans les nouvelles vidéos ---------- */
 /* x = {id, r: rayon, n: nom, c: crédit, l: 'Ville, date', v: 1 si vidéo, d: durée} */
 let MIENNES = store.get('miennes', []);
-const RAYONS = {mob: ['Mobilisations, militants', ['nsparis1', 'nsparis2', 'nsparis3', 'nsparis4', 'nsparis5', 'nslyon1', 'nslyon2', 'nslyon3', 'nsmarseille1', 'nsmarseille2', 'nsalfo1', 'nsalfo2', 'nsalfo3', 'nstorche', 'manif', 'drapeau', 'jeunesse', 'manifparis', 'marchela', 'filmfeu1', 'filmfeu2', 'filmtorche', 'filmhaut1', 'filmhaut2', 'filmtambour', 'filmdrapeaux', 'filmplace']], mem: ['24 avril, mémoire', ['memorial', 'flamme', 'file24', 'procession', 'manifparis', 'marchela', 'filmflamme', 'filmlanternes', 'filmbougies', 'filmmemorial']], autre: ['Autre : je choisis moi-même', []]};
+const RAYONS = {mob: ['Mobilisations, militants', ['nsparis1', 'nsparis2', 'nsparis3', 'nsparis4', 'nsparis5', 'nslyon2', 'nslyon3', 'nsmarseille1', 'nsmarseille2', 'nsalfo1', 'nsalfo2', 'nsalfo3', 'nstorche', 'manif', 'drapeau', 'jeunesse', 'manifparis', 'marchela', 'filmfeu1', 'filmfeu2', 'filmtorche', 'filmhaut1', 'filmhaut2', 'filmtambour', 'filmdrapeaux', 'filmplace']], mem: ['24 avril, mémoire', ['memorial', 'flamme', 'file24', 'procession', 'manifparis', 'marchela', 'filmflamme', 'filmlanternes', 'filmbougies', 'filmmemorial']], autre: ['Autre : je choisis moi-même', []]};
 window.mesVideos = () => MIENNES.filter(x => x.v && x.r !== 'autre' && x.d > .8);
 /* chaque emploi d'une même vidéo montre un autre moment */
 function moments(){ const ou = {}; return (id, dur) => { const x = MIENNES.find(m => m.id === id), libre = Math.max(0, (x?.d || 0) - dur), p = ou[id] ?? 0; ou[id] = p + Math.max(dur, 2.3); return libre ? +(p % libre).toFixed(2) : 0; }; }
@@ -134,11 +135,11 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
-const VERSIONS = ['choc', 'affiche', 'typo', 'flambeaux', 'appel', 'chant', 'relief', 'flash', 'noir', 'vif', 'soleil', 'duo'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
+const VERSIONS = ['manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
-  $('debutFin').replaceChildren(el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'), ...(STYLES[P.style]?.teintes || []).map((x, k) => el('button', {'aria-pressed': (P.teinte || 0) === k, style: `border-left:18px solid ${x[0]}`, onclick(){ P.teinte = k; modifie(); }}, x[3])));
+  $('debutFin').replaceChildren(...(!P.scenes.some(s => s.audio || s.type === 'clip' && !s.muet) ? [el('button', {class: 'fort rec', onclick: direMoi}, P.voixOff ? 'Refaire ma voix' : 'Dire le texte moi-même')] : []), el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'), ...(STYLES[P.style]?.teintes || []).map((x, k) => el('button', {'aria-pressed': (P.teinte || 0) === k, style: `border-left:18px solid ${x[0]}`, onclick(){ P.teinte = k; modifie(); }}, x[3])));
 }
 function poseMoi(m){ const d = Number.isFinite(m.el.duration) ? m.el.duration : 2; P.scenes.unshift(S('clip', {dur: clamp(Math.round(d * 10) / 10, 1, 4), titre: '', media: m.id, face: 1})); cur = 0; $('dlg').close(); modifie(true); toast('Ton début est posé. La suite n’a pas bougé.'); }
 function filmeMoi(){
@@ -305,7 +306,7 @@ $('illustrer').onclick = async () => { const p = P; $('illustrer').disabled = tr
 
 /* ---------- montage automatique ---------- */
 function montageDlg(){
-  const o = {sous: 'auto', modele: 'rapide', langue: 'french', rythme: 'normal', style: 'natif', silences: true, images: []}; let marche = false, stop = false;
+  const o = {sous: 'auto', modele: 'rapide', langue: 'french', rythme: 'normal', style: 'manifeste', silences: true, images: []}; let marche = false, stop = false;
   const info = el('p', {class: 'aide'}, 'Vidéo ou enregistrement vocal : MP4, MOV, MP3, M4A, WAV.'), infoI = el('span', {class: 'aide'}), av = el('div', {hidden: true, class: 'pile'}), pr = el('progress', {max: 1, value: 0}), pt = el('span', {class: 'aide', 'aria-live': 'polite'}), txt = el('textarea', {rows: 4, oninput(e){ o.texte = e.target.value; }}), bTxt = champ('Ce que dit la personne', txt); bTxt.hidden = true;
   const bMod = el('div', {class: 'deux'}, champ('Langue parlée', choix({french: 'Français', armenian: 'Arménien (essai)', english: 'Anglais'}, o.langue, v => { o.langue = v; })), champ('Reconnaissance vocale', choix(Object.fromEntries(Object.entries(OREILLES).map(([k, v]) => [k, v[1]])), o.modele, v => { o.modele = v; })));
   const go = el('button', {class: 'fort', disabled: true, onclick: async () => {
@@ -318,10 +319,10 @@ function montageDlg(){
   ouvreDlg('Monter une vidéo ou une voix', el('div', {class: 'ligne'}, el('label', {class: 'btn fort'}, 'Choisir la vidéo ou la voix', el('input', {type: 'file', accept: 'video/*,audio/*', onchange(e){ o.fichier = e.target.files[0]; if (!o.fichier) return; info.textContent = o.fichier.name; go.disabled = false; }})), el('label', {class: 'btn'}, 'Photos à glisser dedans', el('input', {type: 'file', accept: 'image/*', multiple: true, onchange(e){ o.images = [...e.target.files]; infoI.textContent = o.images.length ? `${o.images.length} photo${o.images.length > 1 ? 's' : ''}` : ''; }})), infoI), info,
     champ('Phrase d’accroche, affichée au début (facultatif)', el('input', {oninput(e){ o.titre = e.target.value; }}), 'Un mot entre *astérisques* ressort en couleur.'),
     el('div', {class: 'deux'}, champ('Qui parle (facultatif)', el('input', {oninput(e){ o.nom = e.target.value; }})), champ('Son rôle, sa ville (facultatif)', el('input', {oninput(e){ o.role = e.target.value; }}))),
-    el('div', {class: 'deux'}, champ('Style', choix(Object.fromEntries(['natif', 'choc', 'affiche'].map(k => [k, STYLES[k].nom])), o.style, v => { o.style = v; })), champ('Rythme', choix(Object.fromEntries(Object.entries(RYTHMES).map(([k, r]) => [k, r[1]])), o.rythme, v => { o.rythme = v; })), champ('Sous-titres', choix({auto: 'Écrits tout seuls', texte: 'Je colle le texte', non: 'Aucun'}, o.sous, v => { o.sous = v; bTxt.hidden = v !== 'texte'; bMod.hidden = v !== 'auto'; }))), bMod, bTxt,
+    el('div', {class: 'deux'}, champ('Style', choix(Object.fromEntries(VERSIONS.map(k => [k, STYLES[k].nom])), o.style, v => { o.style = v; })), champ('Rythme', choix(Object.fromEntries(Object.entries(RYTHMES).map(([k, r]) => [k, r[1]])), o.rythme, v => { o.rythme = v; })), champ('Sous-titres', choix({auto: 'Écrits tout seuls', texte: 'Je colle le texte', non: 'Aucun'}, o.sous, v => { o.sous = v; bTxt.hidden = v !== 'texte'; bMod.hidden = v !== 'auto'; }))), bMod, bTxt,
     el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: true, onchange(e){ o.silences = e.target.checked; }}), 'Couper les silences'), el('p', {class: 'aide'}, 'Le fichier reste sur ton appareil.'), av, el('div', {}, go));
 }
-$('monter').onclick = montageDlg;
+$('monter').onclick = () => onglet('moi');
 
 /* ---------- son, légende, IA ---------- */
 function formSon(){
@@ -371,6 +372,11 @@ async function caleVoix(p, m, bornes){
   p.voixOff = m.id; p.voixDe = +de.toFixed(3); p.sous = true; if ($('sous') && p === P) $('sous').checked = true;
 }
 /* prompteur : une phrase à la fois, on touche « Suite » quand elle est dite */
+/* vidéo sans discours écrit : on dit ce qui s'affiche */
+function direMoi(){
+  const p = P, vide = !p.scenes.some(s => (s.voix || '').trim()); if (vide) for (const s of p.scenes){ if (s.type === 'fin' || s.boucle) continue; const L = []; for (let t = 0; t < +s.dur; t += .2){ const x = texteE(s, t, {...p, sous: false}) || {}; for (const k of [x.fixe || x.titre, x.sous]){ const y = String(k || '').replace(/\*/g, '').trim(); if (y && !L.includes(y)) L.push(y); } } s.voix = L.map(y => /[.!?…:]$/.test(y) ? y : y + '.').join(' '); }
+  if (!p.scenes.some(s => (s.voix || '').trim())) return toast('Écris d’abord une phrase dans une scène.');
+  enregistreVoix(); if (vide) $('dlg').addEventListener('close', () => setTimeout(() => { if (!p.voixOff && !$('dlg').open) p.scenes.forEach(s => { s.voix = ''; }); }, 300)); }
 function enregistreVoix(){
   const L = P.scenes.filter(s => (s.voix || '').trim()), p = P; let k = -1, R, K = [], B = [], t0, flux; pause();
   const ph = el('p', {class: 'prompt', 'aria-live': 'polite'}, 'Respire. Parle debout, le téléphone à une main de la bouche.'), su = el('p', {class: 'suite'}, L[0].voix), ou = el('p', {class: 'aide num'}, `${L.length} phrases`), b = el('button', {class: 'fort'}, 'Commencer'), re = el('button', {hidden: true, onclick(){ ferme(); enregistreVoix(); }}, 'Recommencer');
@@ -606,7 +612,7 @@ $('sauve').onclick = () => { gardeVite(); enregistre(`norstudio-video-${iso(auj(
 $('ouvre').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.norstudioVideo) throw 0; const av = Object.fromEntries(CLES.map(k => [k, store.get(k, null)])); const met = o => { CLES.forEach(k => o[k] != null && store.set(k, o[k])); PL = store.get('projets', []).filter(p => p?.scenes?.length && p.scenes.every(s => TYPES[s.type])); PLAN = store.get('plan', []); PERSO = store.get('themes', []); CH = {...structuredClone(window.CHARTE_DEFAUT), ...store.get('charte', {})}; CACHE.clear(); cal(); themes(); reglages(); regles(); exemples(); ouvre(PL[0] || projetVide('actu')); }; met(j); toast('Sauvegarde ouverte', 'Annuler', () => met(av)); } catch { toast('Ce fichier n’est pas une sauvegarde de NorStudio Vidéo.'); } };
 
 /* ---------- démarrage ---------- */
-function onglet(t){ if (!$('t-' + t)) t = 'cal'; pause(); document.querySelectorAll('main>[role=tabpanel]').forEach(x => { x.hidden = x.id !== 't-' + t; }); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (t === 'themes' ? 'actu' : t))); store.set('onglet3', t); if (t === 'cal') cal(); if (t === 'buzz') buzz(); if (t === 'fra') fra(); if (t === 'actu') actus(); if (t === 'charte') exemples(); scrollTo(0, 0); }
+function onglet(t){ if (!$('t-' + t)) t = 'moi'; pause(); if (t === 'moi') pageMoi(); else { MOI.ferme?.(); MOI.fermeV?.(); } document.querySelectorAll('main>[role=tabpanel]').forEach(x => { x.hidden = x.id !== 't-' + t; }); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (t === 'themes' ? 'actu' : t))); store.set('onglet3', t); if (t === 'cal') cal(); if (t === 'buzz') buzz(); if (t === 'fra') fra(); if (t === 'actu') actus(); if (t === 'charte') exemples(); scrollTo(0, 0); }
 document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => onglet(b.dataset.tab); }); document.querySelectorAll('[data-sous]').forEach(b => { b.onclick = () => { onglet(b.dataset.sous); document.querySelector(`#t-${b.dataset.sous} [aria-current]`)?.focus(); }; });
 let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWidth < 761){ lz = !lz; cal(); } });
 (async () => {
@@ -621,7 +627,7 @@ let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWi
   P = PL.find(p => p.id === store.get('courant')) || PL[0] || projetActu(window.ACTUS.liste[0]);
   $('ajMiennes').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await ajouteMiennes(f, $('rayon').value, $('credMiennes').value.trim(), $('lieuMiennes').value.trim()); }; $('rayon').replaceChildren(...Object.entries(RAYONS).map(([k, r]) => el('option', {value: k}, r[0]))); miennes();
   $('retour').onclick = () => { if (!MIENNES.some(x => x.r !== 'autre')) return toast('Ajoute d’abord des photos ou des vidéos.'); ouvre(projetVide('retour')); onglet('video'); toast('Montage prêt. Écris la première phrase et vérifie les villes.'); };
-  themes(); regles(); reglages(); actus(); onglet(store.get('onglet3', 'cal')); await ouvre(P);
+  themes(); regles(); reglages(); actus(); onglet(store.get('onglet3', 'moi')); await ouvre(P);
   await Promise.all([police(CH.policeTitre), police(CH.policeTexte), ...Object.values(STYLES).flatMap(s => [s.titre, s.texte, s.tag]).filter(Boolean).map(police), document.fonts.load('800 40px "Noto Sans Armenian"', 'Հ').catch(() => {}), ...Object.entries(window.LOGOS).map(async ([k, u]) => { const i = new Image(); i.src = u; try { await i.decode(); LOGO[k] = i; } catch {} })]);
   const d = await base; if (d) await new Promise(ok => { const t = d.transaction('polices'), r = t.objectStore('polices').openCursor(), L = []; r.onsuccess = () => { const c = r.result; if (c){ L.push([c.key, c.value]); c.continue(); } else Promise.all(L.map(([k, f]) => ajoutePolice(k, f).catch(() => {}))).then(ok); }; r.onerror = ok; });
   if (polices.length) reglages(); CACHE.clear(); vignettes(); exemples(); if (!joue) va(T);

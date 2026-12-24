@@ -22,7 +22,8 @@ function passages(pcm){
 
 /* ---------- reconnaissance vocale (Whisper, dans un fil séparé) ---------- */
 const OREILLES = {rapide: ['onnx-community/whisper-base_timestamped', 'Rapide, 77 Mo la première fois'], precis: ['onnx-community/whisper-small_timestamped', 'Précise, 250 Mo la première fois']};
-const CODE_OREILLE = `let p, nom, pipeline; /* worker classique + import() : un worker « module » est refusé quand la page est ouverte par double-clic */
+const CODE_OREILLE = `const F0 = self.fetch; self.fetch = async (u, o) => { for (let k = 0;; k++) try { return await F0(u instanceof Request ? u.clone() : u, o); } catch (e){ if (k > 4 || o?.signal?.aborted) throw e; await new Promise(r => setTimeout(r, 500 * 2 ** k)); } }; /* une coupure du réseau ne fait pas tomber le montage */
+let p, nom, pipeline; /* worker classique + import() : un worker « module » est refusé quand la page est ouverte par double-clic */
 self.onmessage = async ({data: d}) => { try {
   if (!pipeline){ const m = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js'); m.env.allowLocalModels = false; pipeline = m.pipeline; }
   if (nom !== d.modele){ const T = {}; p = await pipeline('automatic-speech-recognition', d.modele, {dtype: 'q8', device: 'wasm', progress_callback: x => { if (x.status === 'progress' && /onnx/.test(x.file || '')){ T[x.file] = [x.loaded, x.total]; let a = 0, b = 0; for (const k in T){ a += T[k][0]; b += T[k][1]; } self.postMessage({charge: a / b, mo: b / 1e6}); } }}); nom = d.modele; }
@@ -40,8 +41,8 @@ function ecoute(pcm, langue, modele, prog, stop){
     oreille.onmessage = ({data: d}) => { vu = true;
       if (d.charge != null) prog(`Chargement de la reconnaissance vocale, ${Math.round(d.charge * 100)} % de ${Math.round(d.mo)} Mo`, d.charge * .4);
       else if (d.ecoute) prog('Écoute et écriture des sous-titres…', .45);
-      else if (d.erreur) casse(/fetch|network|import|load/i.test(d.erreur) ? 'oreille' : d.erreur);
-      else if (d.fini){ console.info('écoute', Math.round((Date.now() - t0) / 1000) + ' s'); fin(ok, nettoieMots(d.fini, pcm.length / 16000)); } };
+      else if (d.erreur) console.warn('reconnaissance', d.erreur), casse(/fetch|network|import|load/i.test(d.erreur) ? 'oreille' : d.erreur);
+      else if (d.fini){ console.info('écoute', Math.round((Date.now() - t0) / 1000) + ' s'); fin(ok, nettoieMots(d.fini, pcm.length / 16000).map(([a, b, x]) => [a, b, nomArm(x)])); } };
     oreille.postMessage({pcm, langue, modele});
   });
 }
@@ -50,6 +51,15 @@ function nettoieMots(ch, D){
   const L = []; for (const c of ch){ const t = String(c.text || '').trim(); if (!t || /^[\[(].*[\])]$/.test(t)) continue; let [a, b] = c.timestamp || []; if (a == null) a = L.at(-1)?.[1] ?? 0; if (b == null || b < a) b = Math.min(D, a + .3);
     const l = L.at(-1); if (l && (/^[^\p{L}\p{N}]+$/u.test(t) || /^[’'\-]/.test(t) || (/[’'\-]$/.test(l[2]) && a - l[1] < .3))){ l[2] += /^[?!:;»]/.test(t) ? '\u00a0' + t : t; l[1] = Math.max(l[1], b); } else L.push([a, b, t]); }
   L.forEach(l => { l[2] = l[2].replace(/'/g, '’').replace(/([^\s\u00a0?!])([?!;»]+)$/, '$1\u00a0$2'); }); return L;
+}
+/* le bon texte posé sur ce que l'appli a entendu : les mots communs gardent leur instant, les autres se glissent entre eux */
+function aligne(texte, E, D){
+  const N = t => t.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), w = typo(String(texte).trim()).split(/[ \t\r\n]+/).filter(Boolean), A = w.map(N), B = E.map(e => N(e[2])), n = A.length, m = B.length, T = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) T[i][j] = A[i] && A[i] === B[j] ? T[i + 1][j + 1] + 1 : Math.max(T[i + 1][j], T[i][j + 1]);
+  if (!n || T[0][0] < n * .25) return null; const L = []; let i = 0, j = 0, i0 = 0, j0 = 0;
+  const trou = (i1, j1) => { if (i1 <= i0) return; const a = j0 < j1 ? E[j0][0] : j0 ? E[j0 - 1][1] : 0, b = Math.max(a + .06 * (i1 - i0), j0 < j1 ? E[j1 - 1][1] : j1 < m ? E[j1][0] : D), tot = w.slice(i0, i1).reduce((s, x) => s + x.length + 2, 0); let f = 0; for (let k = i0; k < i1; k++){ const d = w[k].length + 2; L.push([a + (b - a) * f / tot, a + (b - a) * (f + d) / tot, w[k]]); f += d; } };
+  while (i < n && j < m) if (A[i] && A[i] === B[j]){ trou(i, j); L.push([E[j][0], E[j][1], w[i]]); i++; j++; i0 = i; j0 = j; } else if (T[i + 1][j] >= T[i][j + 1]) i++; else j++;
+  trou(n, m); return L;
 }
 /* texte collé à la main : réparti sur les passages parlés, au prorata des lettres */
 function repartit(texte, S){
@@ -79,8 +89,9 @@ async function monteAuto(o, prog, stop){
   prog('Lecture du fichier…', .02); const m = await importe(o.fichier); if (!m.buf) throw new Error('Je n’entends aucun son dans ce fichier.');
   const imgs = []; for (const f of o.images || []){ try { const i = await importe(f); if (i.kind === 'photo') imgs.push(i); } catch {} }
   const D = Math.min(m.buf.duration, m.kind === 'video' ? m.el.duration : 1e9), pcm = await mono16(m.buf); let S = passages(pcm), mots = null, note = ''; if (!S.length) S = [[0, D]];
-  if (o.sous === 'texte' && o.texte?.trim()) mots = repartit(o.texte, S);
-  else if (o.sous === 'auto'){ try { mots = await ecoute(pcm, o.langue || 'french', (OREILLES[o.modele] || OREILLES.rapide)[0], prog, stop); } catch (e){ if (e.message === 'stop') throw e; console.warn('écoute', e.message); note = e.message === 'oreille' ? 'La reconnaissance vocale est bloquée ici : colle le texte, ou ouvre la page depuis ton ordinateur.' : 'Je n’ai pas réussi à écrire les sous-titres. Colle le texte à la place.'; } }
+  let entendu = o.entendu || null; const colle = o.sous === 'texte' && o.texte?.trim(); if (colle && entendu) mots = aligne(o.texte, entendu, D);
+  if (!mots && (o.sous === 'auto' || colle && o.cale && !entendu)){ try { const essai = () => ecoute(pcm.slice(), o.langue || 'french', (OREILLES[o.modele] || OREILLES.rapide)[0], prog, stop); entendu = await essai().catch(e => { if (e.message !== 'oreille' || !navigator.onLine) throw e; return new Promise(r => setTimeout(r, 1200)).then(essai); }); mots = colle ? aligne(o.texte, entendu, D) : entendu.map(w => [...w]); } catch (e){ if (e.message === 'stop') throw e; console.warn('écoute', e.message); note = e.message === 'oreille' ? 'La reconnaissance vocale est bloquée ici : colle le texte, ou essaie sur le site public.' : 'Je n’ai pas réussi à écrire les sous-titres. Colle le texte à la place.'; } }
+  if (colle){ note = ''; mots ||= repartit(o.texte, S); }
   if (stop()) throw new Error('stop'); prog('Montage…', .92);
   /* la reconnaissance étire souvent le dernier mot d'une phrase dans le silence */
   if (mots) for (const w of mots){ const s = S.find(s => w[0] >= s[0] - .15 && w[0] < s[1]); if (s) w[1] = Math.max(w[0] + .08, Math.min(w[1], s[1])); }
@@ -101,8 +112,8 @@ async function monteAuto(o, prog, stop){
   });
   if (o.titre?.trim()) scenes[0].titre = o.titre.trim();
   if (o.nom?.trim()){ const c = scenes.find((s, i) => i && s.type !== 'photo' && s.dur > 2) || scenes.find((s, i) => (i || N === 1 || !o.titre?.trim()) && s.type !== 'photo') || scenes[0]; c.nom = o.nom.trim(); c.role = (o.role || '').trim(); }
-  scenes.push(S1('fin')); const P = {...projetVide('actu', o.titre?.replace(/\*/g, '').trim() || (o.nom?.trim() ? 'Montage ' + o.nom.trim() : 'Montage automatique')), modele: 'montage', serie: o.serie || '', style: o.style || 'natif', scenes, sous: true};
+  scenes.push(S1('fin')); const P = {...projetVide('actu', o.titre?.replace(/\*/g, '').trim() || (o.nom?.trim() ? 'Montage ' + o.nom.trim() : 'Montage automatique')), modele: 'montage', serie: o.serie || '', style: o.style || 'manifeste', scenes, sous: true};
   P.legende = legendeVide(o.titre?.replace(/\*/g, '').trim() || '[Accroche]'); prog('Prêt', 1);
-  return {P, note, avant: D, apres: plans.reduce((s, x) => s + x[1] - x[0], 0), mots: mots?.length || 0};
+  return {P, note, entendu, texte: (mots || []).map(w => w[2]).join(' '), avant: D, apres: plans.reduce((s, x) => s + x[1] - x[0], 0), mots: mots?.length || 0};
 }
 const S1 = (type, o = {}) => ({type, fond: 'noir', voix: '', dur: 3, ...o});

@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Bebas+Neue&family=Oswald:wght@700&family=Montserrat:wght@800&family=Playfair+Display:wght@800&family=EB+Garamond:wght@700&family=Special+Elite&family=Permanent+Marker&family=Work+Sans:wght@600;800&family=Noto+Sans+Armenian:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Bebas+Neue&family=Oswald:wght@700&family=Montserrat:wght@800&family=Playfair+Display:wght@800&family=EB+Garamond:wght@700&family=Special+Elite&family=Permanent+Marker&family=Work+Sans:wght@600;800&family=Noto+Sans+Armenian:wght@800&family=Noto+Serif+Armenian:wght@700&family=Instrument+Serif&family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
  --bg:light-dark(#f2f2ee,#0c0c0c);--panel:light-dark(#fff,#161616);--ink:light-dark(#0c0c0c,#f4f4f0);
@@ -136,21 +136,28 @@ dialog>div{padding:20px}
 .prompt{font:700 clamp(24px,4.6vw,38px)/1.25 Archivo,sans-serif;min-height:6.4em;display:flex;align-items:center;text-wrap:balance}
 .suite{color:var(--mute);font-size:17px;min-height:3.2em}
 .rec::before{content:"";width:12px;height:12px;border-radius:50%;background:#e00000}
+.moi{align-items:start}.onde{width:100%;height:70px;background:light-dark(#f0efe9,#111);border-radius:8px}.gros{font-size:19px;padding:12px 26px}.grosT{font-size:26px;font-weight:700}audio{width:100%}
+.prompteur{height:240px;overflow:auto;background:#000;color:#fff;border-radius:10px;padding:20px 18px 120px;font:700 27px/1.35 Archivo,sans-serif;white-space:pre-line}
+.depot{display:grid;place-content:center;justify-items:center;gap:4px;min-height:150px;border:2px dashed var(--mute);border-radius:12px;cursor:pointer;text-align:center;padding:16px}.depot b{font-size:20px}.depot.sur,.depot:focus-within,.depot:hover{border-color:var(--ink);background:var(--bg)}.depot input{position:absolute;opacity:0;width:1px;height:1px}
+.maV{width:min(230px,60vw);max-height:410px;background:#000;border-radius:10px}
+.versions{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,44vw),1fr));gap:16px}.vig8{display:block;padding:0;border:0;background:none;text-align:start;font-weight:600}.vig8 canvas{display:block;width:100%;height:auto;border-radius:10px;background:#000;margin-bottom:7px}.vig8:hover canvas,.vig8:focus-visible canvas{outline:4px solid light-dark(#000,#fffa00)}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="marque"><img id="logoTop" alt=""><h1>NorStudio <b>Vidéo</b></h1></div>
   <nav role="tablist" aria-label="Rubriques">
+    <button role="tab" data-tab="moi" aria-controls="t-moi">Ma vidéo</button>
     <button role="tab" data-tab="cal" aria-controls="t-cal">Calendrier</button>
     <button role="tab" data-tab="buzz" aria-controls="t-buzz">Buzz</button>
     <button role="tab" data-tab="fra" aria-controls="t-fra">FRA</button>
     <button role="tab" data-tab="actu" aria-controls="t-actu">Politique</button>
-    <button role="tab" data-tab="video" aria-controls="t-video">Vidéo</button>
+    <button role="tab" data-tab="video" aria-controls="t-video">Éditeur</button>
     <button role="tab" data-tab="charte" aria-controls="t-charte">Charte</button>
   </nav>
 </header>
 <main>
+  <section id="t-moi" role="tabpanel" class="pile" hidden></section>
   <section id="t-buzz" role="tabpanel" class="pile" hidden>
     <div class="deux">
       <div class="carte pile"><h2>Ton idée de buzz</h2><div><label for="sujetBuzz">Une image, une date, une phrase</label><textarea id="sujetBuzz" rows="3"></textarea></div><div><button id="prepBuzz" class="fort">Préparer la vidéo</button></div></div>
@@ -255,12 +262,15 @@ dialog>div{padding:20px}
 <script src="js/charte.js"></script>
 <script src="js/moteur.js"></script>
 <script src="js/styles.js"></script>
+<script src="js/decoupe.js"></script>
+<script src="js/esthetique.js"></script>
 <script src="js/son.js"></script>
 <script src="js/themes.js"></script>
 <script src="js/actus.js"></script>
 <script src="js/sujets.js"></script>
 <script src="js/buzz.js"></script>
 <script src="js/montage.js"></script>
+<script src="js/moi.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
