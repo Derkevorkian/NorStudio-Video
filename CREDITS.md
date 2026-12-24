@@ -60,3 +60,28 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - flamme et fleurs au mémorial du génocide : Chaojoker, CC BY-SA 3.0, Wikimedia Commons
 - drone pendant la parade militaire de Bakou, décembre 2020 : Service de presse de la présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
 - « Nous sommes nos montagnes » au coucher du soleil, Stepanakert : Pandukht, CC BY-SA 4.0, Wikimedia Commons
+- Soghomon Tehlirian, 1921 : Auteur inconnu, domaine public, Wikimedia Commons
+- procès de Soghomon Tehlirian, Berlin, juin 1921 : Auteur inconnu, domaine public, Wikimedia Commons
+- titre du New York Times sur le procès de Berlin, 1921 : New York Times, domaine public, Wikimedia Commons
+- Talaat Pacha : Neue Photographische Gesellschaft Berlin, domaine public, Wikimedia Commons
+- cour martiale ottomane, Constantinople, 1919 : Tasvir-i Efkâr, avril 1919, domaine public, Wikimedia Commons
+- Garéguine Njdeh : Auteur inconnu, domaine public, Wikimedia Commons
+- Garéguine Njdeh jeune, en fédaï : Auteur inconnu, domaine public, Wikimedia Commons
+- Njdeh en discours aux États-Unis, 1933 : Auteur inconnu, domaine public, Wikimedia Commons
+- Njdeh, photo de la prison de Vladimir : Auteur inconnu, domaine public, Wikimedia Commons
+- la Banque ottomane, Constantinople : Auteur inconnu, domaine public, Wikimedia Commons
+- les militants de la Banque ottomane exilés à Marseille, 1896 : M. J. Fabre, 1896, domaine public, Wikimedia Commons
+- Papken Siuni : Auteur inconnu, domaine public, Wikimedia Commons
+- Armen Garo : Auteur inconnu, domaine public, Wikimedia Commons
+- défenseurs de Van, 1915 : Auteur inconnu, domaine public, Wikimedia Commons
+- tranchée arménienne à Van, 1915 : Auteur inconnu, domaine public, Wikimedia Commons
+- tireurs arméniens à Van, 1915 : Auteur inconnu, domaine public, Wikimedia Commons
+- habitants creusant une tranchée à Van, 1915 : Auteur inconnu, domaine public, Wikimedia Commons
+- Aram Manoukian : Auteur inconnu, domaine public, Wikimedia Commons
+- Aram Manoukian et les défenseurs de Van, 1915 : Téotig, 1915, domaine public, Wikimedia Commons
+- les trois fondateurs de la FRA : Auteur inconnu, domaine public, Wikimedia Commons
+- fédaïs arméniens, années 1890 : Auteur inconnu, domaine public, Wikimedia Commons
+- monastère des Saints-Apôtres de Mouch : Auteur inconnu, vers 1907, domaine public, Wikimedia Commons
+- Aghpiour Sérop : Auteur inconnu, domaine public, Wikimedia Commons
+- quartier arménien de Chouchi en ruines après mars 1920 : Auteur inconnu, domaine public, Wikimedia Commons
+- char T-72 du mémorial de Chouchi, dans la brume : Julian Nyča, CC BY-SA 3.0, Wikimedia Commons

@@ -414,7 +414,7 @@ function tempsForts(m){
 const pres = (d, n, test) => PLAN.some(p => Math.abs(ecart(p.d, d)) <= n && test(p));
 function sujetBuzz(d){
   const j = b => b.j ? ((n => n < -180 ? n + 365 : n > 180 ? n - 365 : n)(ecart(d, `${d.slice(0, 4)}-${b.j}`))) : null; /* jours avant sa date */
-  const L = BUZZ.filter(b => b.libre && !pres(d, 105, p => p.b === b.id) && !(b.f && j(b) > 0 && j(b) < 75)); const us = id => PLAN.filter(p => p.b === id).length, note = b => us(b.id) * 100 - (b.j && Math.abs(j(b)) < 25 ? 50 : 0) + BUZZ.indexOf(b) + (b.bureau ? 6 : 0);
+  const L = BUZZ.filter(b => b.libre && !pres(d, 105, p => p.b === b.id) && !(b.f && j(b) > 0 && j(b) < 75)); const us = id => PLAN.filter(p => p.b === id).length, note = b => us(b.id) * 100 - (b.j && Math.abs(j(b)) < 25 ? 50 : 0) + (b.j && j(b) >= 25 && j(b) < 110 ? 60 : 0) + (b.h ? BUZZ.indexOf(b) - 27.5 : BUZZ.indexOf(b)) + (b.bureau ? 6 : 0);
   const b = L.sort((x, y) => note(x) - note(y))[0]; return b ? {k: 'buzz', b: b.id, t: b.t} : {k: 'buzz', t: VIDE.buzz};
 }
 function sujetPol(d, fond){
@@ -521,9 +521,11 @@ $('ics').onclick = () => {
 /* ---------- onglet Buzz ---------- */
 const projetBuzz = b => { const P = projetActu(b); P.serie = ''; P.buzz = b.id; P.src = b.src; P.sources = b.src.map(x => x[0]).join(' ; '); return P; };
 const detailBuzz = b => el('dl', {class: 'det'}, [['Pourquoi ça fait réagir', b.r], ['Images à trouver ou à tourner', b.film], ['Dans les commentaires', b.mod]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, typo(v)))), el('div', {}, liens(b.src)));
+let filtreB = '';
 function buzz(){
+  $('filtresB').replaceChildren(...Object.entries({'': 'Toutes', fra: 'Histoire de la FRA', reste: 'Artsakh, 24 avril, mobilisations'}).map(([k, n]) => el('button', {'aria-pressed': k === filtreB, onclick(){ filtreB = k; buzz(); }}, n)));
   $('reperes').replaceChildren(...REPERES.map(([n, t]) => el('li', {}, el('b', {class: 'num'}, n), ' ', t)));
-  $('buzz').replaceChildren(...BUZZ.map(b => { const v = b.s.slice(0, 3).find(s => s.texte || s.valeur || s.titre), prevu = PLAN.find(p => p.b === b.id && p.e !== 'ligne' && p.d >= iso(auj()));
+  $('buzz').replaceChildren(...BUZZ.filter(b => !filtreB || !!b.h === (filtreB === 'fra')).map(b => { const v = b.s.slice(0, 3).find(s => s.texte || s.valeur || s.titre), prevu = PLAN.find(p => p.b === b.id && p.e !== 'ligne' && p.d >= iso(auj()));
     return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre))), el('h3', {}, typo(b.t)), el('p', {class: 'aide'}, [b.j && `À mettre en ligne le ${+b.j.slice(3)} ${MOIS[+b.j.slice(0, 2) - 1]}${b.libre ? ', ou quand tu veux' : ''}`, !b.j && 'À mettre en ligne quand tu veux', prevu && `prévue le ${jourCourt(prevu.d)}`].filter(Boolean).join(', ')), detailBuzz(b),
       el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetBuzz(b)); onglet('video'); }}, 'Ouvrir la vidéo'), el('button', {onclick(){ if (prevu){ moisVu = new Date(+prevu.d.slice(0, 4), +prevu.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(prevu); } const a = iso(auj()), y = +a.slice(0, 4), d = b.j ? (`${y}-${b.j}` >= a ? y : y + 1) + '-' + b.j : prochainLibre(); poseCal({d, cat: 'buzz', k: 'buzz', b: b.id, t: b.t}); buzz(); }}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'))); }));
 }
