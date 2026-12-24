@@ -80,6 +80,8 @@ async function miennes(){
 /* ---------- état ---------- */
 let PL = store.get('projets', []).filter(p => p?.scenes?.length), P, cur = 0, T = 0, joue = null, occupe = false, plein = false;
 let PERSO = store.get('themes', []).map(t => MODELES[t.m] ? t : {...t, m: 'actu'}), PLAN = store.get('plan', null);
+/* un titre corrigé dans buzz.js se corrige aussi dans le calendrier déjà enregistré */
+PLAN?.forEach(p => { const b = p.b && BUZZ_DE(p.b); if (b && !p.pr) p.t = b.t; });
 const tousThemes = () => [...PERSO, ...THEMES];
 Object.assign(CH, store.get('charte', {})); CH.couleurs = {...window.CHARTE_DEFAUT.couleurs, ...CH.couleurs};
 let ts; function garde(){ clearTimeout(ts); ts = setTimeout(gardeVite, 300); }
