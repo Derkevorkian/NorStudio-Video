@@ -129,7 +129,7 @@ Hrant Dink n’a pas été tué pour ce qu’il avait fait. Il a été tué pour
 
 /* ---------- une actu devient une vidéo ---------- */
 function projetActu(a){
-  const P = {...projetVide('actu', a.t), modele: 'actu', serie: a.serie || 'Actu', style: 'mMix', bande: a.bande || 'tension', volMusique: 60, sous: false, actu: a.id || '', valider: 1, ouv: a.ouv || '', legende: a.leg || legendeVide(a.t), tags: a.tags || '#FRANorSeround', long: a.long || ''};
+  const P = {...projetVide('actu', a.t), modele: 'actu', serie: a.serie || 'Actu', style: 'choc', bande: a.bande || 'tension', volMusique: 60, sous: false, actu: a.id || '', valider: 1, ouv: a.ouv || '', legende: a.leg || legendeVide(a.t), tags: a.tags || '#FRANorSeround', long: a.long || ''};
   P.scenes = a.s.map(s => S(s.type, structuredClone(s))); poseCartes(P, a.id); poseBiblio(P); styleAuto(P); const fin = window.BOUCLES?.[a.id]; if (fin) boucle(P, fin); return P;
 }
 /* ph → photos de la bibliothèque : la première est la photo de la scène, les suivantes alternent avec elle */

@@ -256,7 +256,7 @@ Object.assign(STYLES, {
 for (const k in ESTH) STYLES[k].esth = true;
 /* image complète. Rend vrai quand les sous-titres sont déjà dans l'affiche */
 function dessineE(c, P, sc, i, u, g){
-  const st = ST.esth ? ST : STYLES.atlas, LM = (sc.medias || []).map(k => M_COURANT.get(k)).filter(k => k?.el), d = +sc.dur, sous = P.sous && sc.voix && sc.type !== 'fin', tx = texteE(sc, u, P) || {}, T = st.teintes[P.teinte || 0] || st.teintes[0];
+  const st = ST.esth ? ST : STYLES.atlas, LM = (sc.medias || []).map(k => M_COURANT.get(k)).filter(k => k?.el), d = +sc.dur, sous = P.sous && sc.voix && sc.type !== 'fin', tx = texteE(sc, u, P) || {}, T = P.palm && st.tr ? P.palm : st.teintes[P.teinte || 0] || st.teintes[0];
   let m = sc.type === 'voix' && !sc.media ? null : plan(P.style, sc, u, M_COURANT).m; if (LM.length) m = LM[sc.type === 'mur' ? Math.min(LM.length - 1, Math.floor(u / d * LM.length)) : Math.min(LM.length - 1, tx.n || 0)]; if (!m?.el) m = null;
   const x = {sc, t: u, d, i, g, T, m, fin: sc.type === 'fin', face: sc.type === 'clip' && !!m, u, ...tx, bas: sous && !tx.cap ? 1310 : 1470, st: sous}; if (i === 0 && x.u === u && !x.tm) x.u = u + .35; x.S = m && st.look && !x.fin ? sujetE(m, st.look) : null; if (x.S && !x.S.vif && st.etroit && x.S.b[2] * x.S.cv.width > (P.style === 'heros' ? 1.35 : 1.02) * x.S.b[3] * x.S.cv.height) x.S = null; /* un visage à l'écran : le texte passe dessous, jamais dessus */
   if (P.style === 'manifeste' && m?.sujet?.b && m.sujet.g === 'perso' && m.sujet.b[2] * m.w < 1.05 * m.sujet.b[3] * m.h && m.sujet.b[1] < .45) x.face = true;

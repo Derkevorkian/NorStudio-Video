@@ -67,7 +67,7 @@ function pageMoi(){
 async function lance(x){
   if (MOI.marche) return; MOI.marche = true; MOI.stop = false; pause(); const o = MOI.o; $('moiAv').hidden = false; $('moiStop').hidden = false; $('moiRes').hidden = true; $('moiAv').scrollIntoView({block: 'center'}); const dis = (t, k) => { $('moiTx').textContent = t; $('moiPr').value = k; };
   try {
-    const r = await monteAuto({...o, ...x, images: [], sous: x.texte?.trim() ? 'texte' : 'auto', cale: 1, style: 'mMix', rythme: x.genre === 'voix' ? 'normal' : o.rythme}, dis, () => MOI.stop), Q = r.P; dis('Je choisis les images…', .95);
+    const r = await monteAuto({...o, ...x, images: [], sous: x.texte?.trim() ? 'texte' : 'auto', cale: 1, style: 'mixte', rythme: x.genre === 'voix' ? 'normal' : o.rythme}, dis, () => MOI.stop), Q = r.P; dis('Je choisis les images…', .95);
     if (x.genre === 'voix'){ const mi = []; for (const f of o.images) try { mi.push((await importe(f)).id); } catch {} await illustreVoix(Q, mi); Q.titre = (Q.scenes[0]?.voix || 'Ma voix').split(/\s+/).slice(0, 7).join(' '); Q.bande = 'grave'; Q.volMusique = 45; Q.teinte = 0; } else if (o.archives) await archives(Q);
     MOI.der = {x, r}; await chargeMedias(Q); if (MOI.stop) throw new Error('stop'); dis('Je détoure la personne…', .98); await Promise.all(idsDe(Q).map(id => M.get(id)?.vif)); $('moiAv').hidden = true; MOI.P = Q; resultats(r);
   } catch (e){ if (e.message !== 'stop') console.error(e); dis(e.message === 'stop' ? 'Montage arrêté.' : /^[A-ZÀ-Ý]/.test(e.message) && !/Error|Failed/.test(e.message) ? e.message : 'Le montage n’a pas marché avec ce fichier.', 0); $('moiStop').hidden = true; }
