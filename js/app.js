@@ -117,8 +117,12 @@ async function lire(){
 $('lire').onclick = $('cv').onclick = lire;
 $('barre').oninput = e => { pause(); const t = +e.target.value; va(t); const {i} = ou(P, t); if (i !== cur){ cur = i; marque(); formScene(); } };
 $('zones').onchange = () => joue || peins();
-$('sous').onchange = e => { P.sous = e.target.checked; /* les sous-titres du discours demandent plus de temps que le texte à l'écran */
-  if (!P.voixOff) P.scenes.forEach(s => { if (s.mots) return; if (P.sous && s.voix && s.type !== 'fin' && conseil(s) > s.dur){ s.durSans ??= s.dur; s.dur = conseil(s); } else if (!P.sous && s.durSans){ s.dur = s.durSans; delete s.durSans; } }); modifie(true); };
+/* sous-titres : oui, mots forts seulement (style Discours), ou aucun */
+const etatSous = p => p.sous === false ? 'non' : p.forts && p.style === 'discours' ? 'forts' : 'oui';
+const boutonsSous = (p, fn) => el('div', {class: 'choixS', role: 'group', 'aria-label': 'Sous-titres'}, el('b', {}, 'Sous-titres'), el('div', {class: 'filtres'}, [['oui', 'Oui'], ...(p.style === 'discours' ? [['forts', 'Mots forts']] : []), ['non', 'Non']].map(([k, n]) => el('button', {'aria-pressed': etatSous(p) === k, onclick(){ fn(k); }}, n))));
+const peinsSous = () => $('sousT').replaceChildren(...(P.scenes.some(s => (s.voix || '').trim()) ? [boutonsSous(P, poseSousT)] : []));
+function poseSousT(v){ P.sous = v !== 'non'; P.forts = v === 'forts'; /* les sous-titres du discours demandent plus de temps que le texte à l'écran */
+  if (!P.voixOff) P.scenes.forEach(s => { if (s.mots) return; if (P.sous && s.voix && s.type !== 'fin' && conseil(s) > s.dur){ s.durSans ??= s.dur; s.dur = conseil(s); } else if (!P.sous && s.durSans){ s.dur = s.durSans; delete s.durSans; } }); modifie(true); }
 const debutDe = i => P.scenes.slice(0, i).reduce((s, x) => s + +x.dur, 0);
 /* instant où tous les textes de la scène sont apparus */
 const pose = (i, p = P) => p.scenes.slice(0, i).reduce((s, x) => s + +x.dur, 0) + p.scenes[i].dur * .72;
@@ -139,10 +143,20 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
 const VERSIONS = ['mixte', 'choc', 'mixteJ', 'affiche', 'typo', 'rouge', 'mixteR', 'discours', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'terrain', 'communique', 'flambeaux', 'appel', 'vif', 'soleil', 'defile', 'mMix', 'mEnq', 'mExp', 'mRec', 'mRep', 'atlas', 'edit', 'manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([P.st0 || (P.style0 ??= P.style || 'affiche'), ...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k] && !(k === 'mixteR' && P.st0 === 'rouge' && P.style !== k)).map(k => [k, STYLES[k]]);
+const FAVORIS = ['mixte', 'choc', 'mixteJ', 'rouge', 'mixteR', 'typo', 'tranchant', 'affiches'], PARLE = p => p.scenes.some(s => s.mots?.length || s.type === 'clip' && (s.voix || '').trim()); let TOUS = false, PARSCENE = false;
+/* huit styles suffisent d'habitude ; les autres attendent derrière un bouton */
+const montres = () => { const V = versions(); if (TOUS) return V; const F = new Set([P.st0, ...(PARLE(P) ? ['discours'] : []), ...FAVORIS].filter(Boolean)), L = V.filter(([k]) => F.has(k)).sort((a, b) => [...F].indexOf(a[0]) - [...F].indexOf(b[0])).slice(0, 8); if (!L.some(([k]) => k === (P.style || 'affiche'))) L.unshift([P.style, STYLES[P.style]]); return L; };
+$('tousStyles').onclick = () => { TOUS = !TOUS; styles(true); };
+/* un style choisi ici vaut pour toute la vidéo */
+function poseStyle(k){
+  const S0 = P.scenes.map(s => s.st), p = P, av = P.style; if (STYLES[k].mixte && !P.st0 && !STYLES[P.style]?.esth) P.st0 = P.style || 'affiche'; P.style = k; P.scenes.forEach(s => delete s.st); CACHE.clear(); styles(true); modifie(true);
+  if (S0.some(Boolean)) toast(`${STYLES[k].nom} posé sur toute la vidéo`, 'Annuler', () => { p.scenes.forEach((s, i) => { if (S0[i]) s.st = S0[i]; }); p.style = av; if (p === P){ CACHE.clear(); styles(true); modifie(true); } else garde(); });
+}
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
-  $('debutFin').replaceChildren(...(!P.scenes.some(s => s.audio || s.type === 'clip' && !s.muet) ? [el('button', {class: 'fort rec', onclick: direMoi}, P.voixOff ? 'Refaire ma voix' : 'Dire le texte moi-même')] : []), el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'), ...(STYLES[P.style]?.mix ? [el('button', {onclick(){ P.mel = (P.mel || 0) + 1; const S0 = P.scenes.map(s => s.st); P.scenes.forEach(s => delete s.st); CACHE.clear(); modifie(true); S0.some(Boolean) && toast('Nouveau mélange', 'Annuler', () => { P.scenes.forEach((s, i) => { if (S0[i]) s.st = S0[i]; }); P.mel--; modifie(true); }); }}, 'Mélanger autrement')] : []), ...(STYLES[P.style]?.teintes || []).map((x, k) => el('button', {'aria-pressed': (P.teinte || 0) === k, style: `border-left:18px solid ${x[0]}`, onclick(){ P.teinte = k; modifie(); }}, x[3])));
+  $('debutFin').replaceChildren(...(!P.scenes.some(s => s.audio || s.type === 'clip' && !s.muet) ? [el('button', {class: 'fort rec', onclick: direMoi}, P.voixOff ? 'Refaire ma voix' : 'Dire le texte moi-même')] : []), el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'));
+  $('couleurs').replaceChildren(...(STYLES[P.style]?.mix ? [el('button', {onclick(){ P.mel = (P.mel || 0) + 1; const S0 = P.scenes.map(s => s.st); P.scenes.forEach(s => delete s.st); CACHE.clear(); modifie(true); S0.some(Boolean) && toast('Nouveau mélange', 'Annuler', () => { P.scenes.forEach((s, i) => { if (S0[i]) s.st = S0[i]; }); P.mel--; modifie(true); }); }}, 'Mélanger autrement')] : []), ...(STYLES[P.style]?.teintes || []).map((x, k) => el('button', {'aria-pressed': (P.teinte || 0) === k, style: `border-left:18px solid ${x[0]}`, onclick(){ P.teinte = k; modifie(); }}, x[3])));
 }
 function poseMoi(m){ const d = Number.isFinite(m.el.duration) ? m.el.duration : 2; P.scenes.unshift(S('clip', {dur: clamp(Math.round(d * 10) / 10, 1, 4), titre: '', media: m.id, face: 1})); cur = 0; $('dlg').close(); modifie(true); toast('Ton début est posé. La suite n’a pas bougé.'); }
 function filmeMoi(){
@@ -157,9 +171,9 @@ function filmeMoi(){
   ouvreDlg('Commencer par moi', el('p', {}, 'Tu parles face caméra, puis les images arrivent. Cela marche avec toutes les vidéos.'), v, et, p1 && el('p', {class: 'aide'}, `Tu peux dire : « ${p1} »`), champ('Durée', du), el('div', {class: 'ligne'}, b, fichier('Importer une vidéo de moi', 'video/*', async f => { const m = await importe(f); if (m.kind !== 'video') throw new Error('Choisis une vidéo.'); poseMoi(m); }))); $('dlg').addEventListener('close', ferme, {once: true});
 }
 let tst; function styles(refait){
-  debutFin();
-  const B = $('styles'); if (refait || B.dataset.p !== P.id || !B.children.length) B.dataset.p = P.id, B.replaceChildren(...versions().map(([k, s]) => el('button', {class: 'vig', title: s.but, 'aria-pressed': (P.style || 'affiche') === k, onclick(){ if (STYLES[k].mixte && !P.st0 && !STYLES[P.style]?.esth) P.st0 = P.style || 'affiche'; P.style = k; CACHE.clear(); styles(true); modifie(true); }}, el('canvas', {width: 184, height: 328}), s.nom)));
-  clearTimeout(tst); tst = setTimeout(() => { const c = [...B.querySelectorAll('canvas')], i = Math.min(cur, P.scenes.length - 1); versions().forEach(([k], j) => c[j] && reduit(c[j], {...P, style: k}, pose(i))); }, 260);
+  debutFin(); peinsSous(); const B = $('styles'), L = montres(), cle = P.id + L.map(x => x[0]).join(); B.classList.toggle('tous', TOUS); $('tousStyles').textContent = TOUS ? 'Moins de styles' : `Tous les styles (${versions().length})`; $('tousStyles').setAttribute('aria-expanded', TOUS);
+  if (refait || B.dataset.p !== cle) B.dataset.p = cle, B.replaceChildren(...L.map(([k, s]) => el('button', {class: 'vig', title: s.but, 'aria-pressed': (P.style || 'affiche') === k, onclick(){ poseStyle(k); }}, el('canvas', {width: 184, height: 328}), s.nom)));
+  clearTimeout(tst); tst = setTimeout(() => { const c = [...B.querySelectorAll('canvas')], i = Math.min(cur, P.scenes.length - 1); L.forEach(([k], j) => c[j] && reduit(c[j], {...P, style: k}, pose(i))); }, 260);
 }
 
 /* ---------- éditeur de scène ---------- */
@@ -172,7 +186,7 @@ function fichier(txt, accept, fn, multiple){ return el('label', {class: 'btn'}, 
 let trT; function bandeTranches(s){
   const p = P, vu = styleDe(P, s), L = TRANCHES.filter(k => k !== 'd_donnees' || ['chiffre', 'date'].includes(s.type)), B = el('div', {class: 'bande'}, L.map(k => el('button', {class: 'vig', title: STYLES[k].but, 'aria-pressed': vu === k, onclick(){ s.st = k; CACHE.clear(); modifie(true); }}, el('canvas', {width: 184, height: 328}), STYLES[k].nom)));
   clearTimeout(trT); trT = setTimeout(() => { if (p !== P || !B.isConnected) return; const i = P.scenes.indexOf(s); if (i < 0) return; const C = [...B.querySelectorAll('canvas')], t = pose(i); let j = 0; const un = () => { if (p !== P || !B.isConnected || j >= L.length) return; reduit(C[j], {...P, scenes: P.scenes.map(z => z === s ? {...s, st: L[j]} : z)}, t); j++; setTimeout(un); }; un(); }, 420);
-  return el('div', {}, el('h3', {style: 'margin-bottom:8px'}, 'Style de cette scène'), B, s.st && el('div', {class: 'ligne'}, el('button', {onclick(){ delete s.st; CACHE.clear(); modifie(true); }}, 'Revenir au choix automatique')));
+  return el('div', {}, B, s.st && el('div', {class: 'ligne'}, el('button', {onclick(){ delete s.st; CACHE.clear(); modifie(true); }}, 'Revenir au choix automatique')));
 }
 function formScene(){
   const s = P.scenes[cur], ty = TYPES[s.type], m = s.media && M.get(s.media), n = P.scenes.length;
@@ -189,8 +203,9 @@ function formScene(){
       champ('Type', choix(Object.fromEntries(Object.entries(TYPES).filter(([k]) => k !== 'quiz' || s.type === k).map(([k, t]) => [k, t.nom])), s.type, v => { s.type = v; modifie(true); })),
       champ('Durée en secondes', el('input', {type: 'number', min: 1, max: 60, step: .5, value: s.dur, onchange(e){ s.dur = clamp(+e.target.value || 1, 1, 60); modifie(true); }})),
       champ('Fond sans photo', choix({noir: 'Noir', jaune: 'Accent (jaune)', blanc: 'Blanc', rouge: 'Alerte (rouge)'}, s.fond, v => { s.fond = v; modifie(); }))),
-    !['fin', 'carte'].includes(s.type) && bandeTranches(s),
-    P.style === 'discours' && s.type !== 'fin' && el('div', {class: 'deux'}, champ('Décor', choix({'': 'Automatique', ...MISES}, s.mise || '', v => { if (v) s.mise = v; else delete s.mise; modifie(); })), champ('Mot fort', el('input', {value: s.cle || '', placeholder: 'Choisi tout seul', oninput(e){ s.cle = e.target.value; modifie(); }}), 'Un mot que la personne dit dans cette scène.')),
+    !['fin', 'carte'].includes(s.type) && el('div', {}, el('button', {'aria-expanded': PARSCENE, onclick(){ PARSCENE = !PARSCENE; formScene(); }}, PARSCENE ? 'Fermer le style de cette scène' : 'Changer le style de cette scène')),
+    PARSCENE && P.style !== 'discours' && !['fin', 'carte'].includes(s.type) && bandeTranches(s),
+    PARSCENE && P.style === 'discours' && !['fin', 'carte'].includes(s.type) && el('div', {class: 'deux'}, champ('Décor', choix({'': 'Automatique', ...MISES}, s.mise || '', v => { if (v) s.mise = v; else delete s.mise; modifie(); })), champ('Mot fort', el('input', {value: s.cle || '', placeholder: 'Choisi tout seul', oninput(e){ s.cle = e.target.value; modifie(); }}), 'Un mot que la personne dit dans cette scène.')),
     ...ty.champs.map(([k, nom, genre, aide]) => champ(nom, genre === 'ligne' ? el('input', {value: s[k] || '', oninput(e){ s[k] = e.target.value; modifie(); }}) : el('textarea', {value: s[k] || '', rows: genre === 'liste' ? 5 : 2, oninput(e){ s[k] = e.target.value; modifie(); }}), aide)),
     ty.multi ? photosMulti() : el('div', {class: 'ligne'}, fichier(m ? 'Changer la photo ou le clip' : 'Photo ou clip', 'image/*,video/*', async f => poseMedia(await importe(f))), el('button', {onclick(){ cherchePhoto(poseMedia, s.q); }}, 'Mes images ou photo libre'), s.media && el('button', {onclick(){ delete s.media; modifie(true); }}, 'Retirer')),
     m && champ('Crédit photo, ajouté à la légende', el('input', {value: m.credit, oninput(e){ m.credit = e.target.value; compteLeg(); }, async onchange(){ const r = await idb('medias', 'readonly', t => t.get(m.id)); if (r) idb('medias', 'readwrite', t => t.put({...r, credit: m.credit}, m.id)); }})),
@@ -271,7 +286,7 @@ $('couv').onclick = async () => { pause(); const t = pose(0), x = plan(styleDe(P
 
 /* ---------- projets ---------- */
 async function ouvre(p){
-  pause(); if (!PL.includes(p)) PL.unshift(p); P = p; cur = 0; T = 0; store.set('courant', p.id); $('titre').value = p.titre; $('serie').value = p.serie || ''; $('sous').checked = p.sous !== false; $('legende').value = p.legende || ''; $('tags').value = p.tags || ''; compteLeg(); pretMP4?.remove();
+  pause(); if (!PL.includes(p)) PL.unshift(p); P = p; cur = 0; T = 0; PARSCENE = false; store.set('courant', p.id); $('titre').value = p.titre; $('serie').value = p.serie || ''; $('legende').value = p.legende || ''; $('tags').value = p.tags || ''; compteLeg(); pretMP4?.remove();
   listeProjets(); styles(true); bande(); formScene(); formSon(); controle(); va(pose(0)); garde();
   await chargeMedias(p); if (P === p){ vignettes(); formScene(); formSon(); controle(); va(pose(cur)); }
 }
@@ -359,7 +374,7 @@ function formDisc(){
     t && el('p', {class: 'aide num'}, `${n} mots, environ ${Math.round(n / 2.6)} secondes à voix haute.`),
     t && el('div', {class: 'ligne'}, el('button', {class: 'fort rec', onclick: enregistreVoix}, 'Enregistrer ma voix'), fichier('Importer ma voix', 'audio/*,video/*', async f => { const m = await importe(f); await caleVoix(P, m); modifie(true); formSon(); toast('Voix calée sur les scènes. Écoute, puis corrige si besoin.'); }), el('button', {onclick(){ copie(t, 'Discours copié'); }}, 'Copier le discours')),
     direLes(`${t} ${long}`),
-    P.voixOff && el('div', {class: 'ligne'}, el('span', {class: 'aide'}, 'Ta voix est posée sur la vidéo.'), el('button', {onclick(){ retireVoix(P); modifie(true); formSon(); $('sous').checked = P.sous; }}, 'Retirer ma voix')),
+    P.voixOff && el('div', {class: 'ligne'}, el('span', {class: 'aide'}, 'Ta voix est posée sur la vidéo.'), el('button', {onclick(){ retireVoix(P); modifie(true); formSon(); }}, 'Retirer ma voix')),
     src.length && liens(src),
     t && el('h3', {}, 'Version longue, pour un rassemblement'),
     long && el('p', {class: 'disc'}, long),
@@ -380,7 +395,7 @@ async function caleVoix(p, m, bornes){
   if (bornes?.length === L.length){ W = L.map((s, i) => { const a = i ? bornes[i - 1] : 0, b = i === L.length - 1 ? D : bornes[i], S = Q.map(([x, y]) => [Math.max(a, x), Math.min(b, y)]).filter(([x, y]) => y - x > .12); return repartit(s.voix, S.length ? S : [[a, Math.max(a + .5, b)]]); }); }
   else { const T = repartit(L.map(s => s.voix.trim()).join('\n'), Q); let k = 0; W = nb.map(n => T.slice(k, k += n)); }
   let debut = de; L.forEach((s, i) => { const w = W[i], suite = W[i + 1]?.[0]?.[0], f = suite != null ? Math.max(w.at(-1)[1], (w.at(-1)[1] + suite) / 2, suite - .25) : Math.min(D, w.at(-1)[1] + .35); s.durSans ??= s.dur; s.dur = Math.max(.8, Math.round((f - debut) * 1000) / 1000); s.mots = w.map(([a, b, x]) => [+(Math.max(0, a - debut)).toFixed(3), +(Math.max(.05, b - debut)).toFixed(3), x]); debut += s.dur; });
-  p.voixOff = m.id; p.voixDe = +de.toFixed(3); p.sous = true; if ($('sous') && p === P) $('sous').checked = true;
+  p.voixOff = m.id; p.voixDe = +de.toFixed(3); p.sous = true;
 }
 /* prompteur : une phrase à la fois, on touche « Suite » quand elle est dite */
 /* vidéo sans discours écrit : on dit ce qui s'affiche */
