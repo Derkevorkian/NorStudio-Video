@@ -124,7 +124,7 @@ Hrant Dink n’a pas été tué pour ce qu’il avait fait. Il a été tué pour
       {type: 'accroche', dur: 3, ph: 'manifparis manif', texte: 'Donner, oui. Défendre, oui. *Décider, non ?*', voix: 'On nous demande de donner. On nous demande de défendre l’Arménie. Mais pas de décider avec elle.'},
       {type: 'accroche', dur: 3, fond: 'jaune', texte: 'Une nation *ne s’arrête pas à une adresse*', voix: 'Une nation ne s’arrête pas à une adresse.'},
       {type: 'accroche', dur: 3, ph: 'drapeau marchela', texte: 'La diaspora *doit compter*', voix: 'Nous ne demandons pas un privilège. Nous demandons à compter.'},
-      {type: 'appel', dur: 3, ph: 'manifparis', titre: 'Tu votais en Arménie ? *Écris-nous.*', texte: 'Ton témoignage en message privé.', voix: 'Tu votais en Arménie ? Raconte en commentaire.'}, {type: 'fin', dur: 2.5}]}
+      {type: 'appel', dur: 3, ph: 'manifparis', titre: 'Tu votais en Arménie ? *Écris-nous.*', texte: 'Ton témoignage en message privé.', voix: 'Le droit de vote ne s’arrête pas à une frontière.'}, {type: 'fin', dur: 2.5}]}
 ]};
 
 /* ---------- une actu devient une vidéo ---------- */
