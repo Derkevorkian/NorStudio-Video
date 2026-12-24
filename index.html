@@ -204,12 +204,13 @@ dialog>div{padding:20px}
           <button id="export" class="fort"></button>
           <div id="avance" hidden><progress id="prog" max="1" value="0"></progress><div class="ligne"><span id="progTxt" class="num aide" aria-live="polite"></span><button id="stop">Arrêter</button></div></div>
           <button id="couv">Image de couverture (PNG)</button>
+          <button id="capcut">Continuer dans CapCut</button>
         </div>
         <div id="controle"></div>
       </div>
       <div class="pile">
         <div class="carte pile">
-          <div class="ligne"><button id="nouveau" class="fort">Nouvelle vidéo</button><button id="monter" class="fort">Monter une vidéo ou une voix</button></div>
+          <div class="ligne"><button id="nouveau" class="fort">Nouvelle vidéo</button><button id="monter" class="fort">Monter une vidéo ou une voix</button><button id="avecClaude" class="fort">Modifier avec Claude</button></div>
           <div class="ligne"><div style="flex:1 1 200px"><select id="projets" aria-label="Mes vidéos"></select></div><button id="dupli">Dupliquer</button><button id="suppr">Supprimer</button></div>
           <div class="deux"><div><label for="titre">Nom de la vidéo</label><input id="titre"></div><div><label for="serie">Série, affichée en haut de l’image</label><input id="serie"></div></div>
           <div><h3 style="margin-bottom:8px">Style</h3><div class="bande" id="styles"></div></div>
@@ -232,7 +233,7 @@ dialog>div{padding:20px}
     </div>
   </section>
   <section id="t-cal" role="tabpanel" class="pile" hidden>
-    <div class="ligne"><button id="moisP" aria-label="Mois précédent">←</button><h2 id="mois" style="min-width:8em;text-align:center"></h2><button id="moisS" aria-label="Mois suivant">→</button><button id="ajActu" class="fort">Ajouter une vidéo</button><button id="remplir">Refaire le mois</button><button id="ics">Exporter vers Google Agenda</button><label class="ryt">Rythme<select id="rythme"></select></label></div>
+    <div class="ligne"><button id="moisP" aria-label="Mois précédent">←</button><h2 id="mois" style="min-width:8em;text-align:center"></h2><button id="moisS" aria-label="Mois suivant">→</button><button id="ajActu" class="fort">Ajouter une vidéo</button><button id="moisClaude" class="fort">Créer un mois avec Claude</button><button id="remplir">Refaire le mois</button><button id="ics">Exporter vers Google Agenda</button><label class="ryt">Rythme<select id="rythme"></select></label></div>
     <div class="carte pile" id="nvMois" hidden></div>
     <div class="carte pile" id="faire" hidden></div>
     <div class="leg"><span style="--c:#c80000">Buzz</span><span style="--c:#fffa00">FRA</span><span style="--c:light-dark(#0c0c0c,#f4f4f0)">Politique, actu et fond</span><b class="num" id="compte" style="font-weight:600"></b><label class="case" style="min-height:0;font-weight:400"><input type="checkbox" id="idees">Montrer les autres dates</label></div>
@@ -267,6 +268,7 @@ dialog>div{padding:20px}
 <script src="js/son.js"></script>
 <script src="js/cartes.js"></script>
 <script src="js/tranches.js"></script>
+<script src="js/nouveaux.js"></script>
 <script src="js/themes.js"></script>
 <script src="js/actus.js"></script>
 <script src="js/sujets.js"></script>
@@ -274,5 +276,7 @@ dialog>div{padding:20px}
 <script src="js/montage.js"></script>
 <script src="js/moi.js"></script>
 <script src="js/app.js"></script>
+<script src="js/capcut.js"></script>
+<script src="js/claude.js"></script>
 </body>
 </html>

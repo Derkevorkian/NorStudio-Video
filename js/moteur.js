@@ -69,6 +69,7 @@ function compose(c, txt, font, max, min, w, h, lh, caps){
 /* couleur des mots clés : noire quand le fond est déjà rouge */
 let SURROUGE = false, TAGBAS = false, RANG = 0;
 const hlC = () => ST.hlClair || (ST.decor === 'soleil' ? teinteP()[0] : null), teinteCle = () => SURROUGE ? CH.couleurs.sombre : ST.accent || CH.couleurs.accent;
+const q0 = (l, m) => l.m.indexOf(m);
 function bloc(c, txt, o){
   if (!String(txt ?? '').trim()) return {y: o.ancre === 1 ? o.y + o.h : o.y, b: o.ancre === 1 ? o.y + o.h : o.y, h: 0};
   const titre = o.titre !== false, ech = titre ? ST.echelle || 1 : Math.max(.9, ST.echelle || 1), cen = o.centre ?? ST.centre, bul = ST.boite && !o.nu;
@@ -91,7 +92,9 @@ function bloc(c, txt, o){
       else if (m.hl && o.fondClair && !hlC()){ const ht = l.m.some(x => x.hl && /[ÀÂÄÉÈÊËÎÏÔÖÙÛÜ]/.test(x.t.toUpperCase())) ? 1.13 : .92; c.fillStyle = CH.couleurs.sombre; c.fillRect(lx + m.x - r.s * .08, by + dy - r.s * ht, (l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .16, r.s * (ht + .18)); c.fillStyle = CH.couleurs.accent; }
       else c.fillStyle = m.hl ? (o.fondClair && hlC() || teinteCle()) : o.color;
       if (ST.ombre && titre && !o.fondClair && !(SURROUGE && m.hl)){ c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = r.s * .16; c.shadowOffsetY = r.s * .05; }
-      c.fillText(m.t, lx + m.x, by + dy); c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0; if (choc) c.restore();
+      c.fillText(m.t, lx + m.x, by + dy); c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0;
+      if (ST.censure && titre && m.hl && o.t != null){ /* le mot fort est barré, puis la barre saute */ const q = expo((o.t - (o.t0 || 0) - i * pas - .55) / .3), hh = r.s * 1.02, sui = l.m[q0(l, m) + 1]?.hl ? l.m[q0(l, m) + 1].x - m.x : m.w; if (q < 1){ c.globalAlpha = 1; c.fillStyle = teinteCle(); c.fillRect(lx + m.x - r.s * .05 + (sui + r.s * .1) * q, by - r.s * .88, (sui + r.s * .1) * (1 - q), hh); } }
+      if (choc) c.restore();
     }
     if (o.barre > 0){ c.globalAlpha = 1; c.fillStyle = CH.couleurs.alerte; c.fillRect(lx, by - r.s * .42, l.w * outC(o.barre * r.L.length - j), 12); }
   });
@@ -226,7 +229,7 @@ const DESSIN = {
     const full = typo(sc.valeur), m = full.match(/\d[\d\u00a0]*/); let tx = full;
     if (m){ const esp = m[0].trim().includes('\u00a0'), n = Math.round(+m[0].replace(/\D/g, '') * outC(t / 1.2)); tx = full.replace(m[0].trimEnd(), esp ? n.toLocaleString('fr').replace(/\s/g, '\u00a0') : String(n)); }
     c.save(); let s = Math.min(460, (b.y - 60 - o.haut) * .8); c.font = fT(s); while (c.measureText(full.toLocaleUpperCase('fr')).width > SAFE.w && s > 80) c.font = fT(s -= 10);
-    c.fillStyle = o.clair ? CH.couleurs.sombre : CH.couleurs.accent; if (ST.accent) c.fillStyle = ST.accent; const lw = c.measureText(full.toLocaleUpperCase('fr')).width, lx = ST.centre ? 510 - lw / 2 : SAFE.x; if (ST.boite){ c.fillStyle = CH.couleurs.accent; c.beginPath(); c.roundRect(lx - 30, b.y - 50 - s * .88, lw + 60, s * 1.04, 28); c.fill(); c.fillStyle = '#000'; } c.fillText(tx.toLocaleUpperCase('fr'), lx, b.y - 50); c.restore();
+    c.fillStyle = o.clair ? CH.couleurs.sombre : CH.couleurs.accent; if (ST.accent) c.fillStyle = SURROUGE ? '#fff' : ST.accent; const lw = c.measureText(full.toLocaleUpperCase('fr')).width, lx = ST.centre ? 510 - lw / 2 : SAFE.x; if (ST.boite){ c.fillStyle = CH.couleurs.accent; c.beginPath(); c.roundRect(lx - 30, b.y - 50 - s * .88, lw + 60, s * 1.04, 28); c.fill(); c.fillStyle = '#000'; } c.fillText(tx.toLocaleUpperCase('fr'), lx, b.y - 50); c.restore();
     etiquette(c, sc.tag, SAFE.x, b.y - 50 - s * 1.02, t, o);
   },
   citation(c, sc, t, o){
@@ -325,8 +328,11 @@ function sousMots(c, sc, u){
   if (ST.sous !== 'simple' && !gros){ c.fillStyle = 'rgba(0,0,0,.82)'; c.fillRect(x - 28, -s - 8, w + 56, s * 1.5); }
   g.forEach((m, j) => { const on = u >= m[0] - .04 && u < (g[j + 1]?.[0] ?? m[1] + .5) - .04; if (gros || ST.sous === 'simple'){ c.lineJoin = 'round'; c.lineWidth = gros ? s * .2 : 8; c.strokeStyle = gros ? '#000' : 'rgba(0,0,0,.6)'; c.strokeText(T[j], x, 0); } c.fillStyle = on ? ST.accent || C.accent : '#fff'; c.fillText(T[j], x, 0); x += c.measureText(T[j]).width + sp; }); c.restore();
 }
+/* NU : la vidéo sans aucun texte ni en-tête, pour l'export CapCut */
+let NU = false;
+const sansTexte = sc => { const v = {tag: '', texte: '', nom: '', role: '', auteur: '', voix: '', mots: null}; if (sc.type === 'fin' || sc.type === 'carte') return sc; return {...sc, ...v, titre: '', date: '', type: ['clip', 'voix', 'diapo', 'mur', 'avantapres'].includes(sc.type) ? sc.type : 'accroche'}; };
 function dessine(c, P, t, M, apercu){
-  M_COURANT = M; SURROUGE = TAGBAS = false; const {i, a, u} = ou(P, t); let sc = P.scenes[i]; const sy = styleDe(P, sc); if (sy !== P.style) P = {...P, style: sy, melange: STYLES[P.style]?.mix ? 1 : 0, ...(STYLES[P.style]?.mixte ? palMixte(P) : {})}; P_COURANT = P; if (sc.cm && P.melange && P.style === 'atlas'){ sc = {...sc, texte: '', date: '', ...sc.cm, type: 'carte'}; } ST = STYLES[P.style] || STYLES.affiche || {}; sc._photo = sc._cadre = sc._bloc = sc._bas = false; RANG = i; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  M_COURANT = M; SURROUGE = TAGBAS = false; const {i, a, u} = ou(P, t); let sc = P.scenes[i]; const sy = styleDe(P, sc); if (sy !== P.style) P = {...P, style: sy, melange: STYLES[P.style]?.mix ? 1 : 0, ...(STYLES[P.style]?.mixte ? palMixte(P) : {})}; P_COURANT = P; if (sc.cm && P.melange && P.style === 'atlas'){ sc = {...sc, texte: '', date: '', ...sc.cm, type: 'carte'}; } if (NU && !STYLES[P.style]?.esth) sc = sansTexte(sc); ST = STYLES[P.style] || STYLES.affiche || {}; sc._photo = sc._cadre = sc._bloc = sc._bas = false; RANG = i; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   if (ST.esth || sc.type === 'carte'){ if (!dessineE(c, P, sc, i, u, t)){ const s0 = ST; ST = {...ST, sous: P.style === 'riso' || ST.boite ? 'boite' : 'simple', accent: '#ffe14a'}; sousTitre(c, sc, u); ST = s0; } if (P.brouillon){ c.save(); c.translate(510, 860); c.rotate(-.5); c.globalAlpha = .5; c.textAlign = 'center'; c.font = FA(230); c.fillStyle = '#ff0000'; c.fillText('BROUILLON', 0, 80); c.restore(); } c.restore(); return {i, a, u}; }
   if (ST.choc){ const e = Math.exp(-u * 9), z = 1.03 + .05 * e + .008 * frappe(t); c.save(); c.translate(W / 2 + Math.sin(u * 95 + i) * 13 * e, H / 2 + Math.cos(u * 83 + i * 2) * 15 * e); c.rotate(Math.sin(u * 60 + i) * .008 * e); c.scale(z, z); c.translate(-W / 2, -H / 2); } c.textAlign = 'left'; c.globalAlpha = 1;
   const clair = ST.pan ? fondBloc(c, sc, u, i, M, apercu) : DECORS[ST.decor]?.(c, sc, u, i, M, apercu) ?? fond(c, sc, u, i, M, apercu), aMedia = !!sc._photo, st = P.sous && sc.voix && sc.type !== 'fin';
@@ -335,10 +341,11 @@ function dessine(c, P, t, M, apercu){
   if (ST.grain ?? CH.grain) grain(c, t);
   if (ST.bandes){ c.fillStyle = '#000'; c.fillRect(0, 0, W, 150); c.fillRect(0, H - 150, W, 150); }
   const tb = ST.ligne && sc.tag && ['accroche', 'photo', 'fait', 'chiffre'].includes(sc.type), basT = o.bas; if (tb){ TAGBAS = true; o.bas -= 120; }
-  if (ST.mots && !['fin', 'clip', 'voix', 'quiz', 'mur', 'avantapres', 'liste', 'frise', 'versus', 'diapo'].includes(sc.type)) motsGeants(c, sc, u, i); else if (ST.chant && CHANTE.has(sc.type)) chante(c, sc, u, o); else DESSIN[sc.type]?.(c, sc, u, o);
+  if (NU && sc.type !== 'fin'); else if (ST.mots && !['fin', 'clip', 'voix', 'quiz', 'mur', 'avantapres', 'liste', 'frise', 'versus', 'diapo'].includes(sc.type)) motsGeants(c, sc, u, i); else if (ST.chant && CHANTE.has(sc.type)) chante(c, sc, u, o); else DESSIN[sc.type]?.(c, sc, u, o);
   TAGBAS = false; if (tb) sousLigne(c, sc.tag, basT - 92, u - .2, o.encre);
   if (ST.choc) c.restore();
   if (st) sousTitre(c, sc, u);
+  if (NU){ c.restore(); return {i, a, u}; }
   if (sc.type !== 'fin' && ST.entete === 'bande') bandeau(c, P, t, i, u);
   else if (sc.type !== 'fin' && ST.entete === 'coins') coins(c, ST.nsBlanc ? false : clair);
   else if (sc.type !== 'fin' && ST.entete !== false){
@@ -386,12 +393,13 @@ async function mixe(P, M){
 function caleVideo(m, s){
   return new Promise(ok => { const v = m.el, x = clamp(s + .012, 0, Math.max(0, (v.duration || 0) - .05)); if (Math.abs(v.currentTime - x) < .004 && v.readyState >= 2) return ok(); let f = false; const z = () => { if (!f){ f = true; v.removeEventListener('seeked', z); ok(); } }; v.addEventListener('seeked', z); v.currentTime = x; setTimeout(z, 3000); });
 }
-async function exporte(P, M, prog, stop){
+/* o : {de, a} pour une partie seulement, nu pour l'image sans texte ni son */
+async function exporte(P, M, prog, stop, o = {}){
   if (!window.VideoEncoder || !window.Mp4Muxer) throw new Error('nav');
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', {alpha: false}), N = Math.round(duree(P) * FPS);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', {alpha: false}), F0 = Math.round((o.de || 0) * FPS), N = Math.round((o.a ?? duree(P)) * FPS) - F0;
   let conf = null; for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']){ const k = {codec, width: W, height: H, bitrate: 9e6, framerate: FPS}; try { if ((await VideoEncoder.isConfigSupported(k)).supported){ conf = k; break; } } catch {} }
   if (!conf) throw new Error('codec');
-  const son = await mixe(P, M); let ac = null;
+  const son = o.a == null ? await mixe(P, M) : null; let ac = null;
   if (son && window.AudioEncoder) for (const [codec, nom] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]){ const k = {codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000}; try { if ((await AudioEncoder.isConfigSupported(k)).supported){ ac = {k, nom}; break; } } catch {} }
   if (son && !ac) throw new Error('son');
   const cible = new Mp4Muxer.ArrayBufferTarget(), mux = new Mp4Muxer.Muxer({target: cible, video: {codec: 'avc', width: W, height: H, frameRate: FPS}, ...(ac ? {audio: {codec: ac.nom, numberOfChannels: 2, sampleRate: 48000}} : {}), fastStart: 'in-memory'});
@@ -399,8 +407,8 @@ async function exporte(P, M, prog, stop){
   try {
     for (let f = 0; f < N; f++){
       if (err) throw err; if (stop()) throw new Error('stop');
-      const t = f / FPS, {i, u} = ou(P, t), x = plan(styleDe(P, P.scenes[i]), P.scenes[i], u, M); if (x.m?.kind === 'video') await caleVideo(x.m, x.s);
-      dessine(c, P, t, M, false); const vf = new VideoFrame(cv, {timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); enc.encode(vf, {keyFrame: f % 60 === 0}); vf.close();
+      const t = (F0 + f) / FPS, {i, u} = ou(P, t), x = plan(styleDe(P, P.scenes[i]), P.scenes[i], u, M); if (x.m?.kind === 'video') await caleVideo(x.m, x.s);
+      NU = !!o.nu; try { dessine(c, P, t, M, false); } finally { NU = false; } const vf = new VideoFrame(cv, {timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); enc.encode(vf, {keyFrame: f % 60 === 0}); vf.close();
       while (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 4));
       if (f % 6 === 0){ prog(f / N); await new Promise(r => setTimeout(r)); }
     }

@@ -163,6 +163,24 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - église arménienne Saint-Jean-Baptiste, Paris : Peter Potrowl, CC BY 3.0, Wikimedia Commons
 - rue de Bourj Hammoud, Beyrouth : clineclines, CC BY-SA 2.0, Wikimedia Commons
 - église arménienne d’Aïnjar, Liban : Bdx, CC BY-SA 4.0, Wikimedia Commons
+- Affiche rouge, propagande nazie contre le groupe Manouchian, 1944 : Anonyme, dessinateur, CC0, Wikimedia Commons
+- Tract de l’Affiche rouge, 1944 : Gouvernement de Vichy et autorités allemandes d'occupation 1, domaine public, Wikimedia Commons
+- Khtzkonk, monastère arménien, avant sa destruction : Auteur inconnu, domaine public, Wikimedia Commons
+- Khtzkonk aujourd’hui, église éventrée : Panegyrics of Granovetter, CC BY-SA 2.0, Wikimedia Commons
+- Khtzkonk aujourd’hui, seule église restante : Dominik Matus, CC BY-SA 4.0, Wikimedia Commons
+- Bakou vu du ciel, circuit de Formule 1 : Planet Labs, Inc., CC BY-SA 4.0, Wikimedia Commons
+- Timbre azerbaïdjanais du Grand Prix de Bakou : Post of Azerbaijan / Azermarka, domaine public, Wikimedia Commons
+- Garo Paylan, député arménien au Parlement turc : gulden kocoglu, CC BY-SA 4.0, Wikimedia Commons
+- Aurora Mardiganian vers 1919 : Arthur F. Rice, domaine public, Wikimedia Commons
+- Aurora Mardiganian, 1919 : Auteur inconnu, domaine public, Wikimedia Commons
+- Parlement de l’Artsakh, Stepanakert, 2015 : Govorkov, CC BY 2.0, Wikimedia Commons
+- Parlement de l’Artsakh, coupole, 2014 : Marcin Konsek, CC BY-SA 4.0, Wikimedia Commons
+- Drapeau de l’Artsakh sur un bâtiment public de Stepanakert : Adam Jones, CC BY-SA 2.0, Wikimedia Commons
+- Enfants réfugiés arméniens et grecs, Athènes, 1923 : Auteur inconnu, domaine public, Wikimedia Commons
+- Cour internationale de justice, La Haye : International Court of Justice, domaine public, Wikimedia Commons
+- Conseil constitutionnel, Paris, l’entrée : Jebulon, CC0, Wikimedia Commons
+- Conseil constitutionnel, salle des délibérés : Faqscl, CC BY-SA 4.0, Wikimedia Commons
+- Palais de Çankaya, passation entre Gül et Erdoğan, 2014 : Yıldız Yazıcıoğlu, domaine public, Wikimedia Commons
 
 ## Extraits vidéo
 

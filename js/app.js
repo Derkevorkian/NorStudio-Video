@@ -84,6 +84,9 @@ let PL = store.get('projets', []).filter(p => p?.scenes?.length), P, cur = 0, T 
 let PERSO = store.get('themes', []).map(t => MODELES[t.m] ? t : {...t, m: 'actu'}), PLAN = store.get('plan', null);
 /* un titre corrigé dans buzz.js se corrige aussi dans le calendrier déjà enregistré */
 PLAN?.forEach(p => { const b = p.b && BUZZ_DE(p.b); if (b && !p.pr) p.t = b.t; });
+/* vidéos écrites avec Claude et rangées ici : elles vivent à côté des vidéos prêtes */
+function chargeCrees(){ for (let i = BUZZ.length; i--;) if (BUZZ[i].cree != null) BUZZ.splice(i, 1); store.get('crees', []).forEach(b => { if (b?.s?.every(s => TYPES[s.type])){ BUZZ.push(b); if (b.bcl) window.BOUCLES[b.id] = b.bcl; } }); }
+chargeCrees();
 const tousThemes = () => [...PERSO, ...THEMES];
 Object.assign(CH, store.get('charte', {})); CH.couleurs = {...window.CHARTE_DEFAUT.couleurs, ...CH.couleurs};
 let ts; function garde(){ clearTimeout(ts); ts = setTimeout(gardeVite, 300); }
@@ -135,7 +138,7 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
-const VERSIONS = ['mixte', 'choc', 'mixteJ', 'affiche', 'typo', 'rouge', 'mixteR', 'terrain', 'communique', 'flambeaux', 'appel', 'vif', 'soleil', 'defile', 'mMix', 'mEnq', 'mExp', 'mRec', 'mRep', 'atlas', 'edit', 'manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([P.st0 || (P.style0 ??= P.style || 'affiche'), ...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k] && !(k === 'mixteR' && P.st0 === 'rouge' && P.style !== k)).map(k => [k, STYLES[k]]);
+const VERSIONS = ['mixte', 'choc', 'mixteJ', 'affiche', 'typo', 'rouge', 'mixteR', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'terrain', 'communique', 'flambeaux', 'appel', 'vif', 'soleil', 'defile', 'mMix', 'mEnq', 'mExp', 'mRec', 'mRep', 'atlas', 'edit', 'manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([P.st0 || (P.style0 ??= P.style || 'affiche'), ...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k] && !(k === 'mixteR' && P.st0 === 'rouge' && P.style !== k)).map(k => [k, STYLES[k]]);
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
@@ -430,6 +433,7 @@ function trouvees(){
 function actus(){
   trouvees(); $('majActu').textContent = `Faits relus le ${dateFr(window.ACTUS.maj)}. Le discours, les images et la musique sont déjà en place.`;
   $('actus').replaceChildren(...window.ACTUS.liste.map(a => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(a.s[0].texte))), el('h3', {}, typo(a.t)), el('p', {}, typo(a.r)), liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetActu(a)); onglet('video'); }}, 'Ouvrir la vidéo'), ...boutonsStyle(() => projetActu(a), a.id), el('button', {onclick(){ placeActu(a); }}, PLAN?.some(p => p.a === a.id && p.e !== 'ligne') ? 'Voir au calendrier' : a.quand ? `Prévoir pour le ${dateFr(a.quand).replace(/ \d{4}$/, '')}` : 'Mettre au calendrier')))));
+  const z = el('div'); cartesBuzz(z, BUZZ.filter(b => b.cree != null && b.cat === 'pol'), actus); $('actus').prepend(...z.children);
 }
 
 /* ---------- calendrier : une vidéo Buzz, une vidéo Politique, et on recommence chaque mois ---------- */
@@ -459,7 +463,7 @@ function tempsForts(m){
 const pres = (d, n, test) => PLAN.some(p => Math.abs(ecart(p.d, d)) <= n && test(p));
 function sujetBuzz(d, h){
   const j = b => b.j ? ((n => n < -180 ? n + 365 : n > 180 ? n - 365 : n)(ecart(d, `${d.slice(0, 4)}-${b.j}`))) : null; /* jours avant sa date */
-  const L = BUZZ.filter(b => b.libre && (h == null || !!b.h === h) && !pres(d, 105, p => p.b === b.id) && !(b.f && j(b) > 0 && j(b) < 75)); const us = id => PLAN.filter(p => p.b === id).length, note = b => us(b.id) * 100 - (b.j && Math.abs(j(b)) < 25 ? 50 : 0) + (b.j && j(b) >= 25 && j(b) < 110 ? 60 : 0) + (b.h ? BUZZ.indexOf(b) - 27.5 : BUZZ.indexOf(b)) + (b.bureau ? 6 : 0);
+  const L = BUZZ.filter(b => b.libre && (h == null || !!b.h === h) && !pres(d, 105, p => p.b === b.id) && !(b.f && j(b) > 0 && j(b) < 75)); const us = id => PLAN.filter(p => p.b === id).length, note = b => us(b.id) * 100 - (b.j && Math.abs(j(b)) < 25 ? 50 : 0) + (b.j && j(b) >= 25 && j(b) < 110 ? 60 : 0) + (b.h ? BUZZ.indexOf(b) - 50.5 : BUZZ.indexOf(b)) + (b.bureau ? 6 : 0);
   const b = L.sort((x, y) => note(x) - note(y))[0]; return b ? {k: 'buzz', b: b.id, t: b.t} : {k: 'buzz', t: VIDE.buzz};
 }
 function sujetPol(d, fond){
@@ -569,15 +573,15 @@ const projetBuzz = b => { const P = projetActu(b); P.serie = ''; P.buzz = b.id; 
 const boutonsStyle = (fait, id) => [['mixte', 'Version mixte'], ...(ORIGINE.choc.has(id) ? [['mixteR', 'Mixte rouge']] : [['choc', 'Version jaune']]), ['mixteJ', 'Mixte jaune']].map(([k, n]) => el('button', {async onclick(){ const p = fait(); p.style = k; await ouvre(p); onglet('video'); }}, n));
 const detailBuzz = b => el('dl', {class: 'det'}, [['Pourquoi ça fait réagir', b.r], ['Images à trouver ou à tourner', b.film], ['Dans les commentaires', b.mod]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, typo(v)))), el('div', {}, liens(b.src)));
 let filtreF = '';
-function buzz(){ $('reperes').replaceChildren(...REPERES.map(([n, t]) => el('li', {}, el('b', {class: 'num'}, n), ' ', t))); cartesBuzz($('buzz'), BUZZ.filter(b => !b.h), buzz); }
+function buzz(){ $('reperes').replaceChildren(...REPERES.map(([n, t]) => el('li', {}, el('b', {class: 'num'}, n), ' ', t))); cartesBuzz($('buzz'), [...BUZZ.filter(b => b.cree != null && !b.h && b.cat !== 'pol'), ...BUZZ.filter(b => b.cree == null && !b.h)], buzz); }
 function fra(){
   const L = BUZZ.filter(b => b.h); $('filtresF').replaceChildren(...Object.entries({'': 'Toutes', ...RAYONS_FRA}).map(([k, n]) => el('button', {'aria-pressed': k === filtreF, onclick(){ filtreF = k; fra(); }}, k ? `${n} (${L.filter(b => b.g === k).length})` : `Toutes (${L.length})`)));
   cartesBuzz($('fra'), L.filter(b => !filtreF || b.g === filtreF), fra);
 }
 function cartesBuzz(ou, L, refais){
-  ou.replaceChildren(...L.map(b => { const v = b.s.slice(0, 3).find(s => s.texte || s.valeur || s.titre), prevu = PLAN.find(p => p.b === b.id && p.e !== 'ligne' && p.d >= iso(auj()));
-    return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre))), el('h3', {}, typo(b.t)), el('p', {class: 'aide'}, [b.j && `À mettre en ligne le ${+b.j.slice(3)} ${MOIS[+b.j.slice(0, 2) - 1]}${b.libre ? ', ou quand tu veux' : ''}`, !b.j && 'À mettre en ligne quand tu veux', prevu && `prévue le ${jourCourt(prevu.d)}`].filter(Boolean).join(', ')), detailBuzz(b),
-      el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetBuzz(b)); onglet('video'); }}, 'Ouvrir la vidéo'), ...boutonsStyle(() => projetBuzz(b), b.id), el('button', {onclick(){ if (prevu){ moisVu = new Date(+prevu.d.slice(0, 4), +prevu.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(prevu); } const a = iso(auj()), y = +a.slice(0, 4), d = b.j ? (`${y}-${b.j}` >= a ? y : y + 1) + '-' + b.j : prochainLibre(); poseCal({d, cat: 'buzz', k: 'buzz', b: b.id, t: b.t}); refais(); }}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'))); }));
+  ou.replaceChildren(...L.map(b => { const v = b.s.find(s => s.texte || s.valeur || s.titre), prevu = PLAN.find(p => p.b === b.id && p.e !== 'ligne' && p.d >= iso(auj()));
+    return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre))), el('h3', {}, typo(b.t)), el('p', {class: 'aide'}, [b.j && `À mettre en ligne le ${+b.j.slice(3)} ${MOIS[+b.j.slice(0, 2) - 1]}${b.libre ? ', ou quand tu veux' : ''}`, !b.j && 'À mettre en ligne quand tu veux', prevu && `prévue le ${jourCourt(prevu.d)}`, b.cree != null && 'écrite avec Claude, à vérifier'].filter(Boolean).join(', ')), detailBuzz(b),
+      el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetBuzz(b)); onglet('video'); }}, 'Ouvrir la vidéo'), ...boutonsStyle(() => projetBuzz(b), b.id), el('button', {onclick(){ if (prevu){ moisVu = new Date(+prevu.d.slice(0, 4), +prevu.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(prevu); } const a = iso(auj()), y = +a.slice(0, 4), d = b.j ? (`${y}-${b.j}` >= a ? y : y + 1) + '-' + b.j : prochainLibre(); poseCal({d, cat: 'buzz', k: 'buzz', b: b.id, t: b.t}); refais(); }}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'), b.cree != null && el('button', {onclick(){ supprimeCree(b); }}, 'Supprimer'))); }));
 }
 $('prepFra').onclick = e => { const s = $('sujetFra').value.trim(); if (!s){ $('sujetFra').focus(); return toast('Écris d’abord ton sujet.'); } prepareVideo('Vidéo sur la FRA, son histoire ou ses militants. ' + s, e.target, true); };
 $('prepBuzz').onclick = e => { const s = $('sujetBuzz').value.trim(); if (!s){ $('sujetBuzz').focus(); return toast('Écris d’abord ton idée.'); } prepareVideo(s, e.target, true); };
@@ -616,9 +620,9 @@ function regles(){
   const notes = store.get('notes', {});
   $('regles').replaceChildren(...window.CHARTE_REGLES.map(r => el('div', {class: 'carte regle ' + r.etat}, el('h3', {}, r.t), el('ul', {}, r.l.map(x => el('li', {}, x))), r.etat === 'vide' && champ('À compléter', el('textarea', {value: notes[r.t] || '', oninput(e){ notes[r.t] = e.target.value; store.set('notes', notes); }})))));
 }
-const CLES = ['projets', 'plan', 'mois', 'themes', 'charte', 'notes'];
+const CLES = ['projets', 'plan', 'mois', 'themes', 'crees', 'charte', 'notes'];
 $('sauve').onclick = () => { gardeVite(); enregistre(`norstudio-video-${iso(auj())}.json`, new Blob([JSON.stringify({norstudioVideo: 1, ...Object.fromEntries(CLES.map(k => [k, store.get(k, null)]))})], {type: 'application/json'})); };
-$('ouvre').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.norstudioVideo) throw 0; const av = Object.fromEntries(CLES.map(k => [k, store.get(k, null)])); const met = o => { CLES.forEach(k => o[k] != null && store.set(k, o[k])); PL = store.get('projets', []).filter(p => p?.scenes?.length && p.scenes.every(s => TYPES[s.type])); PLAN = store.get('plan', []); PERSO = store.get('themes', []); CH = {...structuredClone(window.CHARTE_DEFAUT), ...store.get('charte', {})}; CACHE.clear(); cal(); themes(); reglages(); regles(); exemples(); ouvre(PL[0] || projetVide('actu')); }; met(j); toast('Sauvegarde ouverte', 'Annuler', () => met(av)); } catch { toast('Ce fichier n’est pas une sauvegarde de NorStudio Vidéo.'); } };
+$('ouvre').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.norstudioVideo) throw 0; const av = Object.fromEntries(CLES.map(k => [k, store.get(k, null)])); const met = o => { CLES.forEach(k => o[k] != null && store.set(k, o[k])); PL = store.get('projets', []).filter(p => p?.scenes?.length && p.scenes.every(s => TYPES[s.type])); PLAN = store.get('plan', []); PERSO = store.get('themes', []); chargeCrees(); CH = {...structuredClone(window.CHARTE_DEFAUT), ...store.get('charte', {})}; CACHE.clear(); cal(); themes(); reglages(); regles(); exemples(); ouvre(PL[0] || projetVide('actu')); }; met(j); toast('Sauvegarde ouverte', 'Annuler', () => met(av)); } catch { toast('Ce fichier n’est pas une sauvegarde de NorStudio Vidéo.'); } };
 
 /* ---------- démarrage ---------- */
 function onglet(t){ if (!$('t-' + t)) t = 'moi'; pause(); if (t === 'moi') pageMoi(); else { MOI.ferme?.(); MOI.fermeV?.(); } document.querySelectorAll('main>[role=tabpanel]').forEach(x => { x.hidden = x.id !== 't-' + t; }); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (t === 'themes' ? 'actu' : t))); store.set('onglet3', t); if (t === 'cal') cal(); if (t === 'buzz') buzz(); if (t === 'fra') fra(); if (t === 'actu') actus(); if (t === 'charte') exemples(); scrollTo(0, 0); }
