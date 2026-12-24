@@ -14,7 +14,7 @@ const policesE = () => Promise.race([Promise.all([FA(40), FS(40), FM(40), FP(40,
 /* photos de la bibliothèque qui ont un contour propre */
 const AVEC = new Set('assemblee bourbon stepanakert refugiee capitole aliyev aliyev2 vardanyan char2 clocher tehlirian talaat njdeh njdeh2 njdehprison papken garo aram fondateurs serob chardos aliyevotan erdogan2 ani ani2 affiche18 volontaire sevres aharonian vratsian katchaznouni khatissian kevork antranik yeprem mikaelian louise manouchian tatev2 parisarm anjar'.split(' '));
 /* le style de départ : des portraits quand il y a des visages, de longs plans quand il y a des foules */
-function styleAuto(p){ let h = 7; for (const x of String(p.buzz || p.actu || p.titre || '')) h = (h * 31 + x.charCodeAt(0)) >>> 0; const S = p.scenes.filter(s => s.type !== 'fin'), n = S.filter(s => AVEC.has(String(s.media || '').slice(3))).length / Math.max(1, S.length), L = n >= .3 ? ['heros', 'portail', 'degrade', 'une', 'rubans', 'heros'] : ['manifeste', 'riso', 'manifeste', 'portail', 'tapis', 'manifeste', 'une']; p.teinte = h % 7 < 4 ? 0 : h % 7 < 6 ? 1 : 2; return p.style = L[(h >>> 3) % L.length]; }
+function styleAuto(p){ let h = 7; for (const x of String(p.buzz || p.actu || p.titre || '')) h = (h * 31 + x.charCodeAt(0)) >>> 0; const S = p.scenes.filter(s => s.type !== 'fin'), n = S.filter(s => AVEC.has(String(s.media || '').slice(3))).length / Math.max(1, S.length), L = n >= .3 ? ['heros', 'portail', 'degrade', 'une', 'rubans', 'defile'] : ['manifeste', 'riso', 'defile', 'portail', 'tapis', 'manifeste', 'une']; p.teinte = h % 7 < 4 ? 0 : h % 7 < 6 ? 1 : 2; return p.style = L[(h >>> 3) % L.length]; }
 async function prepSujets(ids, refais){
   await policesE();
   await chargeLot('decoupes');
@@ -158,9 +158,18 @@ function basE(c, x, F, o){
 }
 const hautTitre = x => { const n = String(x.fixe || x.titre || '').replace(/\*/g, '').length; return n < 14 ? 330 : n < 30 ? 370 : n < 60 ? 470 : 590; };
 function finE(c, x, noir, hl){ const im = LOGO[noir ? 'noir' : 'blanc'], p = expo(x.u / .7), coul = noir ? '#141210' : CREME; if (im && CH.logo){ c.save(); c.globalAlpha = p; c.translate(540, 700); const s = .92 + .08 * p + .02 * x.t / x.d; c.scale(s, s); c.drawImage(im, -210, -210, 420, 420 * im.height / im.width); c.restore(); }
-  const r = titreE(c, 'NOR SEROUND', x.F || FA, {x: 110, y: 985, w: 800, h: 210, k: 1.3, coul, t: x.u - .12}); let y = r.b + 34; if (x.sous) y += petitE(c, x.sous, 110, y, 800, {s: 44, al: .5, coul, t: x.u - .3}) + 14; petitE(c, CH.compteInsta, 110, y, 800, {s: 42, g: 800, al: .5, coul: hl, t: x.u - .4}); }
+  const r = titreE(c, x.sig || 'NOR SEROUND', x.F || FA, {x: 110, y: 985, w: 800, h: 210, k: 1.3, coul, t: x.u - .12}); let y = r.b + 34; if (x.sous) y += petitE(c, x.sous, 110, y, 800, {s: 44, al: .5, coul, t: x.u - .3}) + 14; petitE(c, CH.compteInsta, 110, y, 800, {s: 42, g: 800, al: .5, coul: hl, t: x.u - .4}); }
 
 const ESTH = {
+  /* le fond noir où le nom arménien défile */
+  defile(c, x){
+    const A = x.T[0], v = 70; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); if (x.fin){ defile(c, FA(430), x.g, 0, '#fff', .34, v); return finE(c, {...x, sig: CH.signature}, false, A); }
+    const e = expo((x.t + (x.i ? 0 : .5)) / .7);
+    if (x.m && !x.S){ imgE(c, x, [0, 300, W, 900], {look: 'nb'}); fonduE(c, 560, 300, '#000000', 1); fonduE(c, 760, 1200, '#000000', 1); }
+    defile(c, FA(430), x.g, 0, '#fff', x.m && !x.S ? .38 : .34, v);
+    if (x.S){ const o = placeE(x.S, [-10, 330, W + 20, 1180], 1.12), z = 1 + .035 * x.t / x.d; c.save(); c.translate(540, 1510 + (1 - e) * 110); c.scale(z, z); c.translate(-540, -1510); c.shadowColor = '#000'; c.shadowBlur = 60; c.drawImage(x.S.cv, o.x, o.y, o.w, o.h); c.restore(); fonduE(c, x.bas - hautTitre(x) - 300, x.bas - 60, '#000000', 1); c.save(); c.beginPath(); c.rect(0, x.bas - 60, W, H); c.clip(); defile(c, FA(430), x.g, 0, '#fff', .34, v); c.restore(); }
+    basE(c, x.m ? x : {...x, bas: x.st && !x.tm ? 1230 : 1290}, FA, {h: x.m ? hautTitre(x) : Math.min(760, hautTitre(x) * 1.6), coul: '#fff', hl: A, k: 1.4, kMax: 2}); surE(c, x, '#fff');
+  },
   /* reel « We shall return » : une image sombre, longue, et les mots qui s'écrivent */
   manifeste(c, x){
     c.fillStyle = '#000'; c.fillRect(0, 0, W, H); if (x.m && !x.fin){ imgE(c, x, [0, 0, W, H], {look: 'sombre', cy: 45}); if (!x.face) fonduE(c, 1150, 150, '#000000', .86); fonduE(c, x.face ? 700 : 1250, x.face ? 1300 : H, '#000000', x.face ? .82 : .6); }
@@ -236,6 +245,7 @@ const ESTH = {
 const R1 = ['#c22a22', '#8f1f1a', '#ffb24a', 'Rouge'], B1 = ['#1f4fc4', '#142f7a', '#ffd23c', 'Bleu'], A1 = ['#dd7a14', '#8a4308', '#fff06a', 'Orange'];
 Object.assign(STYLES, {
   manifeste: {nom: 'Manifeste', but: 'Une image sombre et longue, les mots s’écrivent au rythme de la voix. Inspiré du reel « We shall return »', teintes: [['#ff4d3d', '#3a0d0a', '', 'Rouge'], ['#6fa8ff', '#0b1c46', '', 'Bleu'], ['#ffc046', '#3d2306', '', 'Orange']]},
+  defile: {nom: 'Lettres arméniennes', but: 'Fond noir, Հ.Յ.Դ. ՆՈՐ ՍԵՐՈՒՆԴ qui défile en lettres au trait', etroit: 1, look: 'nb', teintes: [['#fffa00', '', '', 'Jaune'], ['#ff3b30', '', '', 'Rouge'], ['#ff9d1c', '', '', 'Orange']]},
   heros: {nom: 'Portrait de héros', but: 'La personne détourée devant un bloc de couleur, le titre sur la poitrine', etroit: 1, look: 'doux', teintes: [R1, B1, A1]},
   degrade: {nom: 'Dégradé', etroit: 1, but: 'Dégradé granuleux, titre géant derrière la tête, échos de couleur', look: 'nb', teintes: [['#ff9a5c', '#ec4a3a', '#a80f3c', 'Corail', '#4d0828', '#ffe3b0'], ['#79b8ff', '#2459e8', '#14239a', 'Bleu', '#080d3d', '#ffe14a'], ['#ffcf5a', '#ef8a17', '#c93d0c', 'Abricot', '#4d1006', '#fff6c8']]},
   portail: {nom: 'Portail', but: 'Des portes d’église qui s’ouvrent vers la lumière, le sujet sur le seuil', look: 'nb', teintes: [['#c8331f', '#ffd9b0', '#2c0509', 'Rouge'], ['#2a5fd0', '#cfe2ff', '#060c26', 'Bleu'], ['#dd7a14', '#fff0c4', '#331303', 'Orange']]},
@@ -251,7 +261,7 @@ function dessineE(c, P, sc, i, u, g){
   let m = sc.type === 'voix' && !sc.media ? null : plan(P.style, sc, u, M_COURANT).m; if (LM.length) m = LM[sc.type === 'mur' ? Math.min(LM.length - 1, Math.floor(u / d * LM.length)) : Math.min(LM.length - 1, tx.n || 0)]; if (!m?.el) m = null;
   const x = {sc, t: u, d, i, g, T, m, fin: sc.type === 'fin', face: sc.type === 'clip' && !!m, u, ...tx, bas: sous && !tx.cap ? 1310 : 1470, st: sous}; if (i === 0 && x.u === u && !x.tm) x.u = u + .35; x.S = m && st.look && !x.fin ? sujetE(m, st.look) : null; if (x.S && !x.S.vif && st.etroit && x.S.b[2] * x.S.cv.width > (P.style === 'heros' ? 1.35 : 1.02) * x.S.b[3] * x.S.cv.height) x.S = null; /* un visage à l'écran : le texte passe dessous, jamais dessus */
   if (P.style === 'manifeste' && m?.sujet?.b && m.sujet.g === 'perso' && m.sujet.b[2] * m.w < 1.05 * m.sujet.b[3] * m.h && m.sujet.b[1] < .45) x.face = true;
-  if (P.style === 'rubans' && x.S && !sous) x.bas = 1590; c.save(); ESTH[P.style](c, x); c.restore();
+  if (P.style === 'rubans' && x.S && !sous) x.bas = 1590; c.save(); (x.fin ? ESTH.defile : ESTH[P.style])(c, x.fin && P.style !== 'defile' ? {...x, T: [CH.couleurs.accent || '#fffa00']} : x); c.restore();
   if (x.qui && u > .4 && u < 4.5){ c.save(); const p = expo((u - .4) / .5); c.globalAlpha = p * clamp((4.5 - u) * 3); const [qx, qy] = {une: [76, 630], tapis: [176, 200], rubans: [60, 350]}[P.style] || [60, 246]; c.fillStyle = T[0]; c.fillRect(qx, qy + 4, 8, 104 * p); petitE(c, x.qui[0], qx + 30, qy, 700, {s: 52, g: 800, max: 1, coul: CREME, ombre: 1, t: 9}); if (x.qui[1]) petitE(c, x.qui[1], qx + 30, qy + 62, 700, {s: 38, g: 600, max: 1, coul: CREME, ombre: 1, t: 9}); c.restore(); }
   sc._photo = !!m; return !!tx.cap || !sous;
 }

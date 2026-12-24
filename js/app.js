@@ -135,7 +135,7 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
-const VERSIONS = ['manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
+const VERSIONS = ['manifeste', 'defile', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans', 'choc', 'rouge', 'flambeaux', 'appel', 'vif', 'soleil'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;

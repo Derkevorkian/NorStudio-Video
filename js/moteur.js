@@ -190,9 +190,7 @@ function fond(c, sc, t, i, M, apercu){
   const clair = sc.fond === 'jaune' || sc.fond === 'blanc', base = {jaune: C.accent, blanc: C.clair, rouge: C.alerte}[sc.fond] || C.sombre, enc = clair ? C.sombre : C.clair;
   c.fillStyle = base; c.fillRect(0, 0, W, H);
   /* sans photo : grandes lignes de lettres qui défilent en filigrane */
-  c.save(); c.font = fT(430); c.globalAlpha = clair ? .16 : .2; c.strokeStyle = enc; c.lineWidth = 4;
-  const w = [CH.signatureHy, 'NOR SEROUND', CH.signatureHy];
-  w.forEach((s, j) => { const l = c.measureText(s + '   ').width, d = ((t * (ST.choc ? 260 : 46) + i * 300 + j * 500) % l), y = 560 + j * 600; for (let x = j % 2 ? d - l : -d; x < W; x += l) c.strokeText(s, x, y); }); c.restore();
+  defile(c, fT(430), t, i, enc, clair ? .16 : .2, ST.choc ? 260 : 46);
   if (apercu && (TYPES[sc.type].media || TYPES[sc.type].multi || TYPES[sc.type].photo || sc.veutPhoto)){
     const clip = TYPES[sc.type].media || TYPES[sc.type].multi || TYPES[sc.type].photo; c.save(); c.strokeStyle = c.fillStyle = enc; c.lineWidth = 5; c.setLineDash([20, 14]); c.textAlign = 'center'; c.font = fB(clip ? 44 : 30);
     if (clip){ c.strokeRect(150, 480, 720, 380); c.fillText(TYPES[sc.type].media ? 'Ton clip ici' : TYPES[sc.type].multi ? 'Tes photos ici' : 'Ta photo ici', 510, 660); c.font = fB(32, 600); c.fillText('Bouton sous l’aperçu de la scène', 510, 720); } else { c.lineWidth = 4; c.strokeRect(740, 258, 216, 72); c.fillText('+ photo', 848, 304); } c.restore();
@@ -284,6 +282,16 @@ const DESSIN = {
   }
 };
 function voile(c, f){ const g = c.createLinearGradient(0, 0, 0, H); [[0, .5], [.2, .12], [.45, .2], [.75, .8], [1, .92]].forEach(([p, a]) => g.addColorStop(p, `rgba(0,0,0,${a * f})`)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+/* une ligne de lettres au trait, dessinée une fois : contour extérieur seul, sans les traits qui se croisent dans les lettres arméniennes */
+const TRAITS = new Map();
+function ligneTrait(c, s, police, coul){
+  c.font = police; const l = c.measureText(s + '   ').width, k = [s, police, coul, Math.round(l)].join('¦'); let v = TRAITS.get(k); if (!v){ v = document.createElement('canvas'); v.width = Math.ceil(l) + 20; v.height = 640; const g = v.getContext('2d'); g.font = police; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = coul; g.strokeText(s, 10, 470); g.globalCompositeOperation = 'destination-out'; g.fillText(s, 10, 470); if (TRAITS.size > 12) TRAITS.clear(); TRAITS.set(k, v); } return {v, l};
+}
+/* « Հ.Յ.Դ. ՆՈՐ ՍԵՐՈՒՆԴ » en lettres au trait, trois lignes qui glissent en sens contraire */
+function defile(c, police, t, i, coul, force, vitesse){
+  c.save(); c.globalAlpha = force;
+  [CH.signatureHy, 'NOR SEROUND', CH.signatureHy].forEach((s, j) => { const {v, l} = ligneTrait(c, s, police, coul), d = ((t * vitesse + i * 300 + j * 500) % l), y = 560 + j * 600; for (let x = j % 2 ? d - l : -d; x < W; x += l) c.drawImage(v, x - 10, y - 470); }); c.restore();
+}
 let MINI = null; /* clip horizontal montré en entier, sur sa propre image floue */
 function entier(c, m){ MINI ??= document.createElement('canvas'); MINI.width = 108; MINI.height = 192; const g = MINI.getContext('2d'), s = Math.max(130 / m.w, 230 / m.h); g.filter = 'blur(7px)'; g.drawImage(m.el, (108 - m.w * s) / 2, (192 - m.h * s) / 2, m.w * s, m.h * s); c.imageSmoothingQuality = 'high'; c.drawImage(MINI, 0, 0, W, H); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, W, H); const z = Math.min(W / m.w, H / m.h), h = m.h * z; c.drawImage(m.el, (W - m.w * z) / 2, (H - h) * .42, m.w * z, h); }
 const lignes = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12);
