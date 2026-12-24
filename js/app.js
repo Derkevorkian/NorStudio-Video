@@ -134,11 +134,11 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
-const VERSIONS = ['choc', 'affiche', 'typo', 'flambeaux', 'appel', 'chant'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
+const VERSIONS = ['choc', 'affiche', 'typo', 'flambeaux', 'appel', 'chant', 'relief', 'flash', 'noir', 'vif', 'soleil', 'duo'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
-  $('debutFin').replaceChildren(el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'));
+  $('debutFin').replaceChildren(el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'), ...(STYLES[P.style]?.teintes || []).map((x, k) => el('button', {'aria-pressed': (P.teinte || 0) === k, style: `border-left:18px solid ${x[0]}`, onclick(){ P.teinte = k; modifie(); }}, x[3])));
 }
 function poseMoi(m){ const d = Number.isFinite(m.el.duration) ? m.el.duration : 2; P.scenes.unshift(S('clip', {dur: clamp(Math.round(d * 10) / 10, 1, 4), titre: '', media: m.id, face: 1})); cur = 0; $('dlg').close(); modifie(true); toast('Ton début est posé. La suite n’a pas bougé.'); }
 function filmeMoi(){

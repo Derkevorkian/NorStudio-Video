@@ -14,8 +14,15 @@ Object.assign(STYLES, {
   typo: {nom: 'Mots géants', but: 'Le texte remplit l’écran, mot après mot', mots: true, entete: false, transition: 'coupe', grain: true, sous: 'boite'},
   /* tirés des vidéos qui ont le mieux marché sur les comptes AYF, voir l'analyse du 24 décembre 2026 */
   flambeaux: {nom: 'Flambeaux', but: 'La nuit, le feu, des braises, peu de mots. D’après la marche d’Erevan, 601 000 vues', braises: true, milieu: true, titre: 'Archivo', poidsT: 900, large: 'expanded', centre: true, ombre: true, entete: 'coins', transition: 'fondu', traitement: 'aucun', fondNu: 'nuit', grain: true, sous: 'simple', voile: .7, accent: '#ffa630', echelle: .7},
-  appel: {nom: 'Appel à la rue', but: 'La foule en haut, un bloc rouge, bleu ou orange en bas. D’après les appels à marcher du 24 avril, 374 000 et 219 000 vues', pan: true, coupes: true, teinte: false, titre: 'Archivo', poidsT: 900, large: 'condensed', entete: 'coins', transition: 'coupe', traitement: 'aucun', grain: false, sous: 'contour', voile: 0, accent: '#ffd23f', echelle: 1.02},
-  chant: {nom: 'Chant', but: 'Le texte s’allume mot après mot, comme des paroles. D’après les chants de la Banque ottomane et de Kini Lits, 50 000 vues', chant: true, titre: 'Playfair Display', texte: 'EB Garamond', poidsT: 800, caps: false, centre: true, entete: false, transition: 'fondu', traitement: 'film', bandes: true, grain: true, voile: 1, accent: '#ffcf4d', fondNu: 'nuit', sous: 'simple', echelle: .86}
+  appel: {nom: 'Appel à la rue', but: 'La foule en haut, un bloc rouge, bleu ou orange en bas. D’après les appels à marcher du 24 avril, 374 000 et 219 000 vues', pan: true, nsBlanc: true, hlClair: '#0033a0', coupes: true, teinte: false, titre: 'Archivo', poidsT: 900, large: 'condensed', entete: 'coins', transition: 'coupe', traitement: 'aucun', grain: false, sous: 'contour', voile: 0, accent: '#ffd23f', echelle: 1.02},
+  chant: {nom: 'Chant', but: 'Le texte s’allume mot après mot, comme des paroles. D’après les chants de la Banque ottomane et de Kini Lits, 50 000 vues', chant: true, titre: 'Playfair Display', texte: 'EB Garamond', poidsT: 800, caps: false, centre: true, entete: false, transition: 'fondu', traitement: 'film', bandes: true, grain: true, voile: 1, accent: '#ffcf4d', fondNu: 'nuit', sous: 'simple', echelle: .86},
+  /* deuxième repérage : médias et créateurs arméniens. On reprend une idée de mise en page, jamais un logo ni une image */
+  relief: {nom: 'Relief', but: 'Lettres géantes en relief, un mot après l’autre. Idée vue sur la vidéo d’Ani de Zartonk, 576 000 vues', mots: true, relief: true, coupes: true, teinte: false, titre: 'Montserrat', entete: 'coins', transition: 'coupe', traitement: 'aucun', grain: false, sous: 'contour', voile: .3, accent: '#f5b400', echelle: .8},
+  flash: {nom: 'Flash info', but: 'Image, étiquette rouge, titre sur carte blanche. Format des médias arméniens, jusqu’à 1,8 million de vues', decor: 'flash', tagDecor: true, nsBlanc: true, coupes: true, teinte: false, titre: 'Archivo', poidsT: 800, large: 'condensed', caps: false, hlClair: '#d0142c', entete: 'coins', transition: 'coupe', traitement: 'aucun', grain: false, sous: 'contour', voile: 0, echelle: .86},
+  noir: {nom: 'Écran noir', but: 'Une fenêtre d’image sur fond noir, une phrase au-dessus. Idée vue chez Serj Tankian et Zartonk, 472 000 vues', decor: 'noir', titre: 'Archivo', poidsT: 500, ital: true, caps: false, centre: true, entete: false, transition: 'fondu', traitement: 'aucun', grain: true, sous: 'simple', voile: 0, accent: '#ffd76a', echelle: .62},
+  vif: {nom: 'Dégradé vif', but: 'Noir et blanc repeint en rouge, bleu ou orange, titre géant', decor: 'vif', teintes: [['#ff1f35', '#e0002a', '#2a0010', 'Rouge'], ['#2f6bff', '#1033e0', '#04083a', 'Bleu'], ['#ffb300', '#ff5a00', '#3a0a00', 'Orange']], titre: 'Anton', poidsT: 400, entete: 'coins', transition: 'coupe', traitement: 'nb', grain: true, sous: 'contour', voile: 0, accent: '#ffe14a', echelle: 1.15, coupes: true, teinte: false},
+  soleil: {nom: 'Soleil', but: 'Affiche crème, signe d’éternité arménien qui tourne autour de la photo', decor: 'soleil', teintes: [['#d3101b', '#d3101b', '#2a1410', 'Rouge'], ['#0b3aa8', '#0b3aa8', '#0a1436', 'Bleu'], ['#e07b00', '#e07b00', '#33200a', 'Orange']], titre: 'Anton', poidsT: 400, centre: true, entete: 'coins', transition: 'coupe', traitement: 'nb', grain: true, sous: 'contour', voile: 0, echelle: 1.12},
+  duo: {nom: 'Écran partagé', but: 'Deux images, une bande de texte au milieu. Idée vue chez Kooyrigs et EVN Report', decor: 'duo', nsBlanc: true, coupes: true, teinte: false, titre: 'Archivo', poidsT: 900, large: 'condensed', hlClair: '#d3101b', centre: true, entete: 'coins', transition: 'coupe', traitement: 'contraste', grain: false, sous: 'contour', voile: 0, echelle: .84}
 });
 
 /* ---------- fonds propres aux styles ---------- */
@@ -111,6 +118,62 @@ function chante(c, sc, t, o){
   c.restore(); const e = clamp(t / D); c.save(); c.fillStyle = ST.accent; c.fillRect(510 - 130, y0 + r.h + 56, 260 * e, 5); c.restore();
 }
 
+/* ---------- décors tirés du repérage Instagram du 24 décembre 2026, deuxième tour ---------- */
+const LARGES = new Set(['liste', 'frise', 'versus', 'chiffre', 'date', 'rdv', 'fait', 'citation', 'quiz']);
+const teinteP = () => (ST.teintes || [])[P_COURANT?.teinte || 0] || (ST.teintes || [])[0];
+const NB = 'grayscale(1) contrast(1.35) brightness(1.08)';
+/* l'image de la scène dans un rectangle, avec le même mouvement que partout ailleurs */
+function cadreImage(c, sc, t, i, M, [x, y, w, h], o = {}){
+  const pl = plan(P_COURANT?.style, sc, t, M), LM = (sc.medias || []).map(k => M.get(k)).filter(k => k?.el), kd = LM.length ? Math.min(LM.length - 1, Math.floor(t / (sc.dur / LM.length))) : 0, m = o.m || (sc.type === 'diapo' ? LM[kd] : pl.m); if (!m?.el) return false;
+  const s = m.kind === 'video' ? vue(m) : source(m); if (!s) return true; const el0 = pl.ouvre ? 0 : elan(sc, i, t) * .6, z = (o.z || 1) * (1.03 + .07 * t / sc.dur + el0 + (pl.rythme ? (pl.k % 2) * .16 + .05 * pl.v : 0)) * (m.kind === 'video' ? sc.zoom || 1 : 1), k = Math.max(w / s.w, h / s.h) * z;
+  c.save(); c.beginPath(); if (o.rond) c.arc(x + w / 2, y + h / 2, w / 2, 0, 7); else c.rect(x, y, w, h); c.clip(); if (o.filtre) c.filter = m.kind === 'video' || ST.traitement !== 'nb' ? o.filtre + (o.clair ? ' brightness(1.5)' : '') : o.clair ? 'brightness(1.55)' : 'none'; if (o.miroir){ c.translate(2 * x + w, 0); c.scale(-1, 1); }
+  c.drawImage(s.el, x + (w - s.w * k) * clamp((o.cx ?? sc.cx ?? 50) / 100 + main(t, i)), y + (h - s.h * k) * clamp((m.kind === 'video' && h < 1500 && sc.cy == null ? (/^ph:ns/.test(m.id) ? 74 : 46) : o.cy ?? sc.cy ?? 36) / 100), s.w * k, s.h * k); c.restore(); return true;
+}
+const aImage = sc => sc.media || sc.flash || (sc.medias || []).length;
+/* signe d'éternité arménien : huit branches courbes qui tournent */
+function eternite(c, x, y, R, a, coul){ c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = coul; for (let k = 0; k < 8; k++){ c.rotate(Math.PI / 4); c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(R * .62, -R * .2, R * .62, -R * .92, 0, -R); c.bezierCurveTo(R * .34, -R * .72, R * .26, -R * .3, 0, 0); c.fill(); } c.restore(); }
+const DECORS = {
+  /* carte d'info : image, étiquette rouge, titre sur blanc, bandeau qui défile */
+  flash(c, sc, t, i, M, ap){
+    if (['fin', 'mur', 'avantapres', 'voix', 'quiz'].includes(sc.type) || (sc.type === 'clip' && !sc.titre)) return null; const vu = aImage(sc), y = vu ? (['liste', 'frise', 'versus', 'rdv'].includes(sc.type) ? 560 : LARGES.has(sc.type) ? 740 : 960) : 460, p = outC(t / .25), yy = y + (1 - p) * 120;
+    c.fillStyle = '#121a36'; c.fillRect(0, 0, W, H); c.save(); c.globalAlpha = .5; c.fillStyle = '#1d2850'; c.beginPath(); c.moveTo(W, 0); c.lineTo(W, 520); c.lineTo(420, 0); c.fill(); c.restore(); if (vu) cadreImage(c, sc, t, i, M, [30, 0, W - 30, yy + 20]);
+    c.fillStyle = '#d0142c'; c.fillRect(0, 0, 30, H); c.fillStyle = '#fff'; c.fillRect(30, yy, W - 30, 1545 - yy); c.fillStyle = '#121a36'; c.fillRect(30, 1545, W - 30, H - 1545);
+    const tg = typo(sc.tag || P_COURANT?.serie || 'Nor Seround').toLocaleUpperCase('fr'); c.save(); c.font = '800 44px Archivo,"Noto Sans Armenian",Arial'; const w = Math.min(760, c.measureText(tg).width) + 90, e = outC((t - .1) / .25); c.beginPath(); c.rect(30, yy - 90, w * e, 90); c.clip(); c.fillStyle = '#d0142c'; c.beginPath(); c.moveTo(30, yy - 84); c.lineTo(30 + w - 34, yy - 84); c.lineTo(30 + w, yy); c.lineTo(30, yy); c.fill(); c.fillStyle = '#fff'; c.fillText(tg, 62, yy - 26, 760); c.restore();
+    c.save(); c.font = '700 38px Archivo,"Noto Sans Armenian",Arial'; c.fillStyle = '#fff'; const s = 'FRA NOR SEROUND     ՀՅԴ ՆՈՐ ՍԵՐՈՒՆԴ     ', l = c.measureText(s).width; for (let x = 30 - (t * 130 % l); x < W; x += l) c.fillText(s, x, 1612); c.fillStyle = '#d0142c'; c.fillRect(0, 0, 30, H); c.restore();
+    sc._photo = !!vu; sc._bloc = y - 14; return true;
+  },
+  /* fenêtre d'image sur écran noir, texte fin au-dessus */
+  noir(c, sc, t, i, M, ap){
+    if (['mur', 'avantapres', 'voix', 'quiz'].includes(sc.type)) return null; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); if (sc.type === 'fin') return false; const l = LARGES.has(sc.type), vu = aImage(sc), y = l ? 1050 : 700, h = l ? 480 : 640;
+    if (vu){ c.save(); c.globalAlpha = i ? clamp(t / .25) : 1; cadreImage(c, sc, t, i, M, [0, y, W, h], {cy: sc.cy ?? 30}); c.restore(); } else { c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(510 - 60, y, 120, 3); }
+    c.save(); c.globalAlpha = .6; c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'italic 400 34px Archivo,"Noto Sans Armenian",Arial'; if (vu && !(P_COURANT?.sous && sc.voix)) c.fillText('FRA Nor Seround', 540, y + h + 62); c.restore();
+    sc._photo = !!vu; sc._bloc = 200; sc._bas = y - 50; return false;
+  },
+  /* noir et blanc repeint d'une couleur vive */
+  vif(c, sc, t, i, M, ap){
+    if (['mur', 'avantapres', 'voix', 'quiz'].includes(sc.type)) return null; const [a, b, n] = teinteP(), vu = sc.type !== 'fin' && aImage(sc), g = c.createLinearGradient(W * (.2 + .2 * Math.sin(t)), 0, W, H); g.addColorStop(0, a); g.addColorStop(.75, b); g.addColorStop(1, n);
+    if (!vu){ c.fillStyle = g; c.fillRect(0, 0, W, H); } else { c.fillStyle = '#888'; c.fillRect(0, 0, W, H); cadreImage(c, sc, t, i, M, [0, 0, W, H], {filtre: NB, clair: 1, cy: sc.cy ?? 40}); c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'screen'; c.globalAlpha = .9; c.fillStyle = n; c.fillRect(0, 0, W, H); c.restore(); }
+    c.save(); const d = c.createLinearGradient(0, 850, 0, 1650); d.addColorStop(0, n + '00'); d.addColorStop(1, n + 'ee'); c.fillStyle = d; c.fillRect(0, 700, W, H); c.restore();
+    if (!vu && sc.type !== 'fin'){ c.save(); c.globalAlpha = .22; eternite(c, 760, 620, 620, t * .35, '#fff'); c.restore(); } sc._photo = !!vu; sc._bloc = 260; return false;
+  },
+  /* affiche crème, signe d'éternité et photo ronde */
+  soleil(c, sc, t, i, M, ap){
+    if (['mur', 'avantapres', 'voix', 'quiz'].includes(sc.type) || (sc.type === 'clip' && !sc.titre)) return null; const [a, , n] = teinteP(), vu = sc.type !== 'fin' && aImage(sc), l = LARGES.has(sc.type), R = l ? 205 : 325, y = l ? 480 : 600, e = outB((t + (i ? 0 : .2)) / .4);
+    c.fillStyle = '#f4ead3'; c.fillRect(0, 0, W, H); c.save(); c.globalAlpha = .07; for (let k = 0; k < 24; k += 2){ c.fillStyle = n; c.beginPath(); c.moveTo(540, y); c.arc(540, y, 2200, k * Math.PI / 12 + t * .06, (k + 1) * Math.PI / 12 + t * .06); c.fill(); } c.restore();
+    if (sc.type === 'fin'){ c.save(); c.globalAlpha = .16; eternite(c, 540, 760, 640, t * .4, a); c.restore(); return true; }
+    c.save(); c.translate(540, y); c.scale(e, e); c.translate(-540, -y); eternite(c, 540, y, R * 1.42, t * .5 + i, a); c.fillStyle = a; c.beginPath(); c.arc(540, y, R * 1.04, 0, 7); c.fill(); if (vu){ cadreImage(c, sc, t, i, M, [540 - R, y - R, 2 * R, 2 * R], {rond: 1, filtre: NB, cy: sc.cy ?? 34}); } else eternite(c, 540, y, R * .9, -t * .5, '#f4ead3'); c.restore();
+    c.fillStyle = a; c.fillRect(0, H - 60, W, 60); sc._photo = !!vu; sc._bloc = y + R * (l ? 1.42 : 1.36) - 30; return true;
+  },
+  /* deux images, une bande de texte au milieu */
+  duo(c, sc, t, i, M, ap){
+    if (['fin', 'mur', 'avantapres', 'voix', 'quiz'].includes(sc.type) || (sc.type === 'clip' && !sc.titre)) return null; const l = LARGES.has(sc.type), vu = aImage(sc), y = vu ? (l ? 430 : 700) : 0, b = vu ? (l ? 1420 : 1180) : H, p = i ? outC(t / .28) : 1, L = [sc.media, ...(sc.plans || [])].map(k => M.get(k)).filter(k => k?.el && k.kind !== 'video' && k.kind !== 'son'), k = Math.floor(t);
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H); if (vu){ c.save(); c.translate(-(1 - p) * W, 0); cadreImage(c, sc, t, i, M, [0, 0, W, y]); c.restore(); c.save(); c.translate((1 - p) * W, 0); const m2 = L.length > 1 ? L[(k + 1) % L.length] : null; cadreImage(c, sc, t, i, M, [0, b, W, H - b], m2 ? {m: m2} : {z: 1.55, miroir: 1, cx: 30, cy: 30}); c.restore(); }
+    const noir = i % 2; c.fillStyle = noir ? '#0a0a0a' : '#fff'; c.fillRect(0, y, W, b - y); if (vu){ c.fillStyle = noir ? CH.couleurs.accent : '#000'; c.fillRect(0, y, W * p, 10); c.fillRect(W * (1 - p), b - 10, W, 10); } sc._photo = !!vu; sc._bloc = vu ? y - 20 : 320; sc._bas = vu ? b - 46 : 1480; return !noir;
+  }
+};
+/* ---------- lettres en relief : face claire, bord noir, épaisseur de couleur ---------- */
+function relief(c, tx, x, y, s, fort){ c.save(); c.lineJoin = 'round'; const n = Math.max(4, Math.round(s * .075)), e = fort ? '#d3101b' : ST.accent; c.lineWidth = s * .1; c.strokeStyle = '#000'; c.strokeText(tx, x + n, y + n); c.fillStyle = e; for (let k = n; k > 0; k -= 2) c.fillText(tx, x + k, y + k); c.lineWidth = s * .05; c.strokeText(tx, x, y); c.fillStyle = fort ? '#ffd21f' : '#fff'; c.fillText(tx, x, y); c.restore(); }
+
 /* ---------- texte géant, groupe de mots après groupe de mots ---------- */
 function motsGeants(c, sc, t, i){
   const tx = ['tag', 'annees', 'valeur', 'date', 'titre', 'texte', 'auteur'].filter(k => sc[k]).map(k => k === 'annees' ? `Il y a *${sc[k]} ans*` : k === 'valeur' ? `*${sc[k]}*` : k === 'date' && sc.type === 'date' ? '' : sc[k]).join('\n'), tk = mots(tx), G = [];
@@ -119,8 +182,8 @@ function motsGeants(c, sc, t, i){
   const u = t - a, g = G[k], fort = g.m.some(m => m.hl), C = CH.couleurs, photo = sc._photo, fd = photo ? null : fort ? C.accent : (k + i) % 4 === 2 ? C.clair : C.sombre, enc = photo ? (fort ? C.accent : C.clair) : fd === C.sombre ? C.clair : C.sombre;
   if (fd){ c.fillStyle = fd; c.fillRect(0, 0, W, H); }
   /* un mot par ligne si les mots sont longs, chaque ligne remplit la largeur */
-  const L = g.m.length > 1 && g.m.map(m => m.t).join(' ').length <= 7 ? [g.m.map(m => m.t).join(' ')] : g.m.map(m => m.t), up = L.map(x => x.toLocaleUpperCase('fr')), sz = up.map(x => { c.font = fT(100); return Math.min(520, SAFE.w / c.measureText(x).width * 100); }), hh = sz.reduce((a, b) => a + b * 1.12, 0), r = Math.min(1, 1050 / hh), e = outB(u / .16);
-  c.save(); c.translate(510, 860); c.scale(.82 + .18 * e + u * .02, .82 + .18 * e + u * .02); c.fillStyle = enc; c.textAlign = 'center'; let y = -hh * r / 2; up.forEach((x, j) => { const s = sz[j] * r; c.font = fT(s); y += s * 1.12; c.fillText(x, 0, y - s * .17); }); c.restore();
+  const L = g.m.length > 1 && g.m.map(m => m.t).join(' ').length <= 7 ? [g.m.map(m => m.t).join(' ')] : g.m.map(m => m.t), up = L.map(x => x.toLocaleUpperCase('fr')), sz = up.map(x => { c.font = fT(100); return Math.min(ST.relief ? 330 : 520, SAFE.w / c.measureText(x).width * 100); }), hh = sz.reduce((a, b) => a + b * 1.12, 0), r = Math.min(1, 1050 / hh), e = outB(u / .16);
+  c.save(); c.translate(510, 860); c.scale(.82 + .18 * e + u * .02, .82 + .18 * e + u * .02); c.fillStyle = enc; c.textAlign = 'center'; let y = -hh * r / 2; up.forEach((x, j) => { const s = sz[j] * r; c.font = fT(s); y += s * 1.12; if (ST.relief) relief(c, x, 0, y - s * .17, s, g.m.some(m => m.hl)); else c.fillText(x, 0, y - s * .17); }); c.restore();
 }
 
 /* ---------- nouveaux types de scènes ---------- */

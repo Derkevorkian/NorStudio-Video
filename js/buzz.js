@@ -88,7 +88,7 @@ const BUZZ = [
     leg: 'Mai 1918. L’armée ottomane est aux portes d’Erevan. Soldats, volontaires et habitants tiennent à Sardarabad, à Bach-Abaran et à Gharakilissé.\n\nLe 28 mai, l’Arménie est indépendante.',
     s: [B('1918. Ils viennent *finir le travail*', 'orphelins portsaid', {dur: 2.4}), B('Trois ans *après le génocide*', 'portsaid', {dur: 1.8}), {type: 'lieu', dur: 2.2, titre: 'Sardarabad', date: 'mai 1918', ph: 'sardarapat2'}, B('Soldats. Paysans. *Tout le monde.*', 'armeesard armee1918', {dur: 2.2}), B('Ils *ne sont pas passés*', 'sardarapat', {dur: 2.8}), V_]},
 
-  {id: 'b-1988', j: '02-19', f: 1, libre: 1, st: 'rouge', bande: 'marche', t: '1988 : Erevan se lève', r: 'Des archives fortes, et un parallèle direct avec aujourd’hui.',
+  {id: 'b-1988', j: '02-19', f: 1, libre: 1, st: 'duo', bande: 'marche', t: '1988 : Erevan se lève', r: 'Des archives fortes, et un parallèle direct avec aujourd’hui.',
     film: 'Archives familiales de la place de l’Opéra. Demande aux anciens de ta section.', mod: 'Le nombre de manifestants varie selon les sources : évite d’en donner un.',
     src: [['Le mouvement d’Artsakh, 1988', 'https://en.wikipedia.org/wiki/Karabakh_movement'], ['Photos d’Erevan, été 1988, Wikimedia Commons', 'https://commons.wikimedia.org/wiki/Category:Yerevan_demonstrations_1988']], tags: '#1988 #Artsakh #Erevan #FRANorSeround',
     leg: 'Février 1988. Le soviet du Haut-Karabakh demande son rattachement à l’Arménie. À Erevan, les gens descendent dans la rue et n’en repartent plus.\n\nIls n’avaient ni téléphone ni réseaux. Ils avaient une cause.',
@@ -100,7 +100,7 @@ const BUZZ = [
     leg: 'Le 2 juin 1992, l’Artsakh adopte son drapeau. Le tricolore arménien, et un motif blanc en escalier.\n\nIl ne flotte plus à Stepanakert. Alors il flotte partout ailleurs.',
     s: [B('Ce drapeau ne flotte plus *chez lui*', 'filmartsakh', {dur: 2.4}), B('Alors on le porte *partout*', 'drapeau manif', {dur: 2}), {type: 'lieu', dur: 1.6, titre: 'Erevan', date: '', ph: 'filmdrapeaux'}, {type: 'lieu', dur: 1.6, titre: 'Londres', date: '', ph: 'manif'}, {type: 'lieu', dur: 1.6, titre: 'New York', date: '', ph: 'manifonu'}, B('Artsakh, *2 juin 1992*', 'filmartsakh drapeau', {dur: 2.6}), V_]},
 
-  {id: 'b-dachnaks', libre: 1, st: 'natif', bande: 'marche', t: 'C’est la faute des Dachnaks', r: 'Le même refrain, retourné avec humour, a fait 198 000 vues chez les étudiants ՀԵՄ.',
+  {id: 'b-dachnaks', libre: 1, st: 'relief', bande: 'marche', t: 'C’est la faute des Dachnaks', r: 'Le même refrain, retourné avec humour, a fait 198 000 vues chez les étudiants ՀԵՄ.',
     film: 'Face caméra, une personne par phrase, ton sec. Coupes rapides.', mod: 'À faire valider par le bureau avant tout : le ton engage l’organisation.', bureau: 1,
     src: [['Relevé sur Instagram, @arfhem', 'https://www.instagram.com/arfhem/reels/']], tags: '#FRANorSeround #Dachnak #Jeunesse',
     leg: 'On nous reproche beaucoup de choses. Certaines, on les assume.',
@@ -118,7 +118,7 @@ const BUZZ = [
     leg: 'La cathédrale de Stepanakert, consacrée en 2019, a été détruite au printemps 2026, selon Caucasus Heritage Watch.\n\nDes civils s’y étaient abrités pendant les attaques de 2020 et de 2023.',
     s: [B('Regarde-la *bien*', 'cathedrale', {dur: 2.2}), B('Consacrée en *2019*', 'cathedrale2 cathedrale', {dur: 1.8}), B('*Rasée* en 2026', '', {dur: 2.4, fond: 'rouge'}), B('Une église, ça ne tire *sur personne*', 'cathedrale2', {dur: 2.6}), B('Alors *pourquoi ?*', 'cathedrale', {dur: 2.2}), V_]},
 
-  {id: 'b-paix', libre: 1, st: 'communique', t: 'Signer la paix, garder les otages', r: 'Deux images qui ne vont pas ensemble : une poignée de main, une cellule.',
+  {id: 'b-paix', libre: 1, st: 'flash', t: 'Signer la paix, garder les otages', r: 'Deux images qui ne vont pas ensemble : une poignée de main, une cellule.',
     film: 'Portraits des détenus, diffusés par leurs familles, avec leur accord.', mod: 'On te dira « ce sont des criminels ». Réponds : l’Assemblée nationale a demandé leur libération, sans une voix contre.',
     src: [['Assemblée nationale, compte rendu du 3 février 2026', 'https://www.assemblee-nationale.fr/dyn/17/comptes-rendus/seance/session-ordinaire-de-2025-2026/deuxieme-seance-du-mardi-03-fevrier-2026'], ['ANC International, 29 octobre 2026', '']], tags: '#OtagesArmeniens #Bakou #Artsakh #FRANorSeround',
     leg: 'Washington, 8 août 2025 : une déclaration de paix, des sourires, des photos.\n\nFin octobre 2026, vingt Arméniens étaient toujours détenus à Bakou, avec des peines allant jusqu’à la perpétuité.\n\nUne paix qui garde des otages n’est pas une paix.',
@@ -160,7 +160,7 @@ const BUZZ = [
     leg: 'L’État turc nie toujours le génocide des Arméniens. La France l’a reconnu par la loi du 29 janvier 2001.\n\nReconnaissance, justice, réparations.',
     s: [B('Ankara dit que *rien n’a eu lieu*', '', {dur: 2.4, fond: 'noir'}), B('Alors où sont *nos villages ?*', 'ani akhtamar', {dur: 2.4}), B('Où sont *nos églises ?*', 'ani2 ani', {dur: 2}), B('Où sont *les nôtres ?*', 'rafle portsaid', {dur: 2.6}), B('On *n’oublie pas*', 'filmflamme filmbougies', {dur: 2.4}), V_]},
 
-  {id: 'b-enfants', libre: 1, st: 'choc', t: '30 000 enfants', r: 'Un visage d’enfant et un nombre. Personne ne peut défendre ça.',
+  {id: 'b-enfants', libre: 1, st: 'noir', t: '30 000 enfants', r: 'Un visage d’enfant et un nombre. Personne ne peut défendre ça.',
     film: 'Dessins d’enfants réfugiés, avec l’accord des parents. Jamais un visage sans autorisation.', mod: 'N’utilise pas ces images pour demander de l’argent dans la même vidéo.',
     src: [['HCR, réfugiés arrivés du 24 septembre au 4 octobre 2023', 'https://www.unhcr.org/am/en/news/refugees-find-safety-armenia-future-remains-uncertain']], tags: '#Artsakh #Refugies #FRANorSeround',
     leg: 'Du 24 septembre au 4 octobre 2023, 100 632 réfugiés d’Artsakh sont enregistrés en Arménie. 30 000 sont des enfants, selon le HCR.\n\nIls grandissent loin de chez eux. Ils ont le droit d’y retourner.',
@@ -203,7 +203,7 @@ const BUZZ = [
     leg: 'Van, avril 1915. Dans les villages autour, les massacres ont commencé. Les Arméniens de la ville comprennent ce qui les attend.\n\nIls s’organisent, tous partis réunis, avec Aram Manoukian, de la FRA, et Armenak Yekarian. Ils creusent des tranchées et fabriquent leurs munitions. Environ un mois plus tard, le siège est levé.\n\nIls n’ont pas attendu qu’on les sauve.',
     s: [B('Avril 1915. *Van est encerclée*', 'van1', {dur: 2.2, fixe: 1, cx: 48}), B('Tout le monde creuse *des tranchées*', 'van3', {dur: 2}), B('Ils fabriquent *leurs munitions*', 'aramvan', {dur: 2}), B('Un mois *sous le feu*', 'van van2', {dur: 2.2}), B('Et Van *a tenu*', 'van2', {dur: 2.4}), B('Aram Manoukian *les menait*', 'aram', {dur: 2.4, fixe: 1, cy: 20}), V_]},
 
-  {id: 'b-aram', h: 1, g: 'fig', j: '01-28', libre: 1, st: 'choc', t: 'Aram, le ministre aux vieilles chaussures', r: 'La comparaison avec les dirigeants d’aujourd’hui se fait toute seule.',
+  {id: 'b-aram', h: 1, g: 'fig', j: '01-28', libre: 1, st: 'soleil', t: 'Aram, le ministre aux vieilles chaussures', r: 'La comparaison avec les dirigeants d’aujourd’hui se fait toute seule.',
     film: 'La maison d’Aram à Erevan, ou sa plaque.', mod: 'La dernière phrase va lancer un débat sur le pouvoir actuel. Ne cite personne dans les réponses sans l’avis du bureau.',
     src: [['Aram Manoukian', 'https://en.wikipedia.org/wiki/Aram_Manukian']], tags: '#AramManoukian #Armenie #FRANorSeround',
     leg: 'Aram Manoukian organise la défense de Van en 1915, puis celle d’Erevan en mai 1918, au moment de Sardarabad. Beaucoup d’historiens voient en lui le fondateur de la première République d’Arménie.\n\nMinistre de l’Intérieur, il visite les camps de réfugiés et y attrape le typhus. Il vit pauvrement et donne ses médicaments. Il meurt en janvier 1919, à 39 ans.',
@@ -287,7 +287,7 @@ const BUZZ = [
     leg: 'Le 14 janvier 1933, la FRA d’Amérique décide d’unir ses groupes de jeunes. Le 16 juillet, quarante jeunes venus de neuf villes se réunissent à Boston.\n\nLes discours de Garéguine Njdeh donnent son élan au mouvement. Un an plus tard, quarante sections sont représentées au premier congrès de ce qui deviendra l’AYF.\n\nEn France, le Nor Seround naît en 1945.',
     s: [{type: 'lieu', dur: 2, titre: 'Boston', date: '16 juillet 1933', ph: 'njdehboston'}, {type: 'chiffre', dur: 2.2, valeur: '40', texte: 'jeunes dans une salle', fond: 'noir'}, B('Njdeh leur *parle*', 'njdehboston', {dur: 2.2}), {type: 'chiffre', dur: 2.2, valeur: '40', texte: 'sections, un an après', fond: 'jaune'}, B('En France, *le Nor Seround*', 'jeunesse', {dur: 2.2}), B('Partout, *la même flamme*', 'filmfeu2 filmtorche', {dur: 2.6}), V_]},
 
-  {id: 'b-tonage', h: 1, g: 'jeune', libre: 1, st: 'typo', t: 'Ils avaient ton âge', r: 'Les noms gravés dans nos chants étaient des gens de vingt ans. Aucun discours n’est nécessaire.',
+  {id: 'b-tonage', h: 1, g: 'jeune', libre: 1, st: 'vif', t: 'Ils avaient ton âge', r: 'Les noms gravés dans nos chants étaient des gens de vingt ans. Aucun discours n’est nécessaire.',
     film: 'Des portraits de vos militants, noir et blanc, même cadrage que les photos anciennes.', mod: 'On pourra te reprocher de donner des modèles armés. La vidéo parle de leur âge et de leur engagement, pas d’imiter leurs actes.',
     src: [['Papken Siuni', 'https://en.wikipedia.org/wiki/Papken_Siuni'], ['Armen Garo', 'https://en.wikipedia.org/wiki/Armen_Garo'], ['Soghomon Tehlirian', 'https://en.wikipedia.org/wiki/Soghomon_Tehlirian']], tags: '#Jeunesse #Engagement #FRA #FRANorSeround',
     leg: 'Papken Siuni a 23 ans en 1896 quand il meurt à la Banque ottomane. Armen Garo en a 24 ce jour-là ; vingt-deux ans plus tard, il est ambassadeur de la République d’Arménie aux États-Unis. Soghomon Tehlirian a 24 ans quand il est jugé à Berlin.\n\nIls ne se croyaient pas trop jeunes.\n\nAujourd’hui, le combat passe par les mots, la rue, les urnes et la mémoire. Il a toujours besoin de gens de vingt ans.',

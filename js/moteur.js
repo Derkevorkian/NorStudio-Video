@@ -68,7 +68,7 @@ function compose(c, txt, font, max, min, w, h, lh, caps){
 /* bloc de texte animé mot à mot ; ancre : 0 haut, .5 milieu, 1 bas de la boîte. Rend le haut et le bas occupés */
 /* couleur des mots clés : noire quand le fond est déjà rouge */
 let SURROUGE = false, TAGBAS = false, RANG = 0;
-const teinteCle = () => SURROUGE ? CH.couleurs.sombre : ST.accent || CH.couleurs.accent;
+const hlC = () => ST.hlClair || (ST.decor === 'soleil' ? teinteP()[0] : null), teinteCle = () => SURROUGE ? CH.couleurs.sombre : ST.accent || CH.couleurs.accent;
 function bloc(c, txt, o){
   if (!String(txt ?? '').trim()) return {y: o.ancre === 1 ? o.y + o.h : o.y, b: o.ancre === 1 ? o.y + o.h : o.y, h: 0};
   const titre = o.titre !== false, ech = titre ? ST.echelle || 1 : Math.max(.9, ST.echelle || 1), cen = o.centre ?? ST.centre, bul = ST.boite && !o.nu;
@@ -88,8 +88,8 @@ function bloc(c, txt, o){
       else if (m.hl && ST.ruban && titre){ /* bandeau rouge, puis texte jaune, en alternance */
         if ((grp + RANG) % 2 === 0 || o.fondClair){ c.fillStyle = SURROUGE ? CH.couleurs.sombre : ST.rouge; const s = r.s; c.fillRect(lx + m.x - s * .12, by - s * .87, ((l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + s * .24) * outC(p), s * 1.04); c.fillStyle = '#fff'; } else c.fillStyle = CH.couleurs.accent; }
       else if (m.hl && ST.marqueur){ c.fillStyle = CH.couleurs.accent; c.fillRect(lx + m.x - r.s * .06, by + dy - r.s * .62, ((l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .12) * outC(p), r.s * .74); c.fillStyle = CH.couleurs.sombre; }
-      else if (m.hl && o.fondClair && !ST.pan){ const ht = l.m.some(x => x.hl && /[ÀÂÄÉÈÊËÎÏÔÖÙÛÜ]/.test(x.t.toUpperCase())) ? 1.13 : .92; c.fillStyle = CH.couleurs.sombre; c.fillRect(lx + m.x - r.s * .08, by + dy - r.s * ht, (l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .16, r.s * (ht + .18)); c.fillStyle = CH.couleurs.accent; }
-      else c.fillStyle = m.hl ? (ST.pan && o.fondClair ? '#0033a0' : teinteCle()) : o.color;
+      else if (m.hl && o.fondClair && !hlC()){ const ht = l.m.some(x => x.hl && /[ÀÂÄÉÈÊËÎÏÔÖÙÛÜ]/.test(x.t.toUpperCase())) ? 1.13 : .92; c.fillStyle = CH.couleurs.sombre; c.fillRect(lx + m.x - r.s * .08, by + dy - r.s * ht, (l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .16, r.s * (ht + .18)); c.fillStyle = CH.couleurs.accent; }
+      else c.fillStyle = m.hl ? (o.fondClair && hlC() || teinteCle()) : o.color;
       if (ST.ombre && titre && !o.fondClair && !(SURROUGE && m.hl)){ c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = r.s * .16; c.shadowOffsetY = r.s * .05; }
       c.fillText(m.t, lx + m.x, by + dy); c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0; if (choc) c.restore();
     }
@@ -99,7 +99,7 @@ function bloc(c, txt, o){
   c.restore(); return {y: y0, b: y0 + r.h, h: r.h, s: r.s, w: r.w};
 }
 function etiquette(c, txt, x, bas, t, sc){
-  if (TAGBAS || !String(txt || '').trim()) return bas;
+  if (TAGBAS || ST.tagDecor || !String(txt || '').trim()) return bas;
   if (ST.ligne){ espace(c, txt, x, bas - 18, 40, clamp(t / .3), sc.encre || '#fff'); return bas - 70; }
   const p = outC(t / .3), s = 38; c.save(); c.font = ST.tag ? `400 44px "${ST.tag}","Noto Sans Armenian",cursive` : fB(s, 800); const s2 = typo(txt), w = Math.min(c.measureText(s2).width, SAFE.w - 48) + 48, h = 66; if (ST.centre) x = 510 - w / 2;
   if (ST.entete === false && ST.accent){ c.globalAlpha = p; c.fillStyle = ST.accent; c.textAlign = 'center'; c.font = fB(46); c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 14; c.fillText(s2, 510, bas - 20, SAFE.w); c.restore(); return bas - h - 10; }
@@ -179,7 +179,7 @@ function fond(c, sc, t, i, M, apercu){
     if (pl.rythme && sc.type !== 'diapo') fondChoc(c, sc, pl, i);
     else if (m.kind === 'video'){ const x = vue(m); if (x){ c.save(); c.filter = FILTRES[ST.traitement === 'contraste' ? '' : ST.traitement] || 'none'; if (sc.entier) entier(c, m); else couvre(c, x.el, x.w, x.h, (sc.zoom || 1) * (1 + .025 * p), fx, fy); c.restore(); } if (ST.panneau && sc.type !== 'clip') panneau(c, i, t); }
     else { const cv = traite(m), q = nd ? ud / (sc.dur / nd) : p, pop = nd && sc.type === 'diapo' ? .08 * (1 - outC(ud / .25)) : 0; couvre(c, cv, cv.width, cv.height, ((i + kd) % 2 ? 1.16 - .1 * q : 1.04 + (ouvre && !sc.fixe ? .2 : .1) * q) + pop + el0, clamp(fx + (q - .5) * .06), fy); if (ST.panneau) panneau(c, i, t); }
-    sc._photo = true; if (ST.mots){ voile(c, 1); return false; } if (ST.voile != null){ if (sc.type !== 'clip') voile(c, ST.voile); return false; }
+    sc._photo = true; if (ST.mots){ voile(c, ST.voile ?? 1); return false; } if (ST.voile != null){ if (sc.type !== 'clip') voile(c, ST.voile); return false; }
     if (sc.type !== 'clip'){
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.2, 'rgba(0,0,0,.12)'); g.addColorStop(.42, 'rgba(0,0,0,.18)'); g.addColorStop(.72, 'rgba(0,0,0,.84)'); g.addColorStop(1, 'rgba(0,0,0,.94)');
       c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -318,10 +318,10 @@ function sousMots(c, sc, u){
   g.forEach((m, j) => { const on = u >= m[0] - .04 && u < (g[j + 1]?.[0] ?? m[1] + .5) - .04; if (gros || ST.sous === 'simple'){ c.lineJoin = 'round'; c.lineWidth = gros ? s * .2 : 8; c.strokeStyle = gros ? '#000' : 'rgba(0,0,0,.6)'; c.strokeText(T[j], x, 0); } c.fillStyle = on ? ST.accent || C.accent : '#fff'; c.fillText(T[j], x, 0); x += c.measureText(T[j]).width + sp; }); c.restore();
 }
 function dessine(c, P, t, M, apercu){
-  ST = STYLES[P.style] || STYLES.affiche || {}; M_COURANT = M; P_COURANT = P; SURROUGE = TAGBAS = false; const {i, a, u} = ou(P, t), sc = P.scenes[i]; sc._photo = sc._cadre = sc._bloc = false; RANG = i; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  ST = STYLES[P.style] || STYLES.affiche || {}; M_COURANT = M; P_COURANT = P; SURROUGE = TAGBAS = false; const {i, a, u} = ou(P, t), sc = P.scenes[i]; sc._photo = sc._cadre = sc._bloc = sc._bas = false; RANG = i; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   if (ST.choc){ const e = Math.exp(-u * 9), z = 1.03 + .05 * e + .008 * frappe(t); c.save(); c.translate(W / 2 + Math.sin(u * 95 + i) * 13 * e, H / 2 + Math.cos(u * 83 + i * 2) * 15 * e); c.rotate(Math.sin(u * 60 + i) * .008 * e); c.scale(z, z); c.translate(-W / 2, -H / 2); } c.textAlign = 'left'; c.globalAlpha = 1;
-  const clair = ST.pan ? fondBloc(c, sc, u, i, M, apercu) : fond(c, sc, u, i, M, apercu), aMedia = !!sc._photo, st = P.sous && sc.voix && sc.type !== 'fin';
-  const o = {clair, media: aMedia, encre: clair ? CH.couleurs.sombre : CH.couleurs.clair, alerte: sc.alerte && !clair, haut: sc.type === 'fin' ? SAFE.y : sc._bloc ? sc._bloc + 60 : sc._cadre ? 425 + sc._cadre : ST.entete === false ? 300 : ST.choc ? 330 : 380, bas: st ? 1335 : 1480};
+  const clair = ST.pan ? fondBloc(c, sc, u, i, M, apercu) : DECORS[ST.decor]?.(c, sc, u, i, M, apercu) ?? fond(c, sc, u, i, M, apercu), aMedia = !!sc._photo, st = P.sous && sc.voix && sc.type !== 'fin';
+  const o = {clair, media: aMedia, encre: clair ? CH.couleurs.sombre : CH.couleurs.clair, alerte: sc.alerte && !clair, haut: sc.type === 'fin' ? SAFE.y : sc._bloc ? sc._bloc + 60 : sc._cadre ? 425 + sc._cadre : ST.entete === false ? 300 : ST.choc ? 330 : 380, bas: sc._bas || (st ? 1335 : 1480)};
   if (ST.braises && sc.type !== 'clip') braises(c, t);
   if (ST.grain ?? CH.grain) grain(c, t);
   if (ST.bandes){ c.fillStyle = '#000'; c.fillRect(0, 0, W, 150); c.fillRect(0, H - 150, W, 150); }
@@ -331,7 +331,7 @@ function dessine(c, P, t, M, apercu){
   if (ST.choc) c.restore();
   if (st) sousTitre(c, sc, u);
   if (sc.type !== 'fin' && ST.entete === 'bande') bandeau(c, P, t, i, u);
-  else if (sc.type !== 'fin' && ST.entete === 'coins') coins(c, clair);
+  else if (sc.type !== 'fin' && ST.entete === 'coins') coins(c, ST.nsBlanc ? false : clair);
   else if (sc.type !== 'fin' && ST.entete !== false){
     if (CH.barre && P.scenes.length > 9){ c.fillStyle = o.encre; c.globalAlpha = .28; c.fillRect(SAFE.x, SAFE.y, SAFE.w, 7); c.globalAlpha = 1; c.fillStyle = clair ? CH.couleurs.sombre : SURROUGE ? '#fff' : ST.panneau ? ST.accent : CH.couleurs.accent; c.fillRect(SAFE.x, SAFE.y, SAFE.w * t / duree(P), 7); }
     else if (CH.barre){ const n = P.scenes.length, g = 8, w = (SAFE.w - g * (n - 1)) / n; for (let j = 0; j < n; j++){ c.fillStyle = o.encre; c.globalAlpha = .28; c.fillRect(SAFE.x + j * (w + g), SAFE.y, w, 7); c.globalAlpha = 1; c.fillStyle = clair ? CH.couleurs.sombre : SURROUGE ? '#fff' : ST.panneau ? ST.accent : CH.couleurs.accent; c.fillRect(SAFE.x + j * (w + g), SAFE.y, w * (j < i ? 1 : j > i ? 0 : u / sc.dur), 7); } }
