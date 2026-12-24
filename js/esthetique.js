@@ -263,5 +263,5 @@ function dessineE(c, P, sc, i, u, g){
   if (P.style === 'atlas') x.L = lieuDe(P, i); if (x.m && sc.flash === m.id && sc.media && sc.media !== m.id && ST.tr){ const q = M_COURANT.get(sc.media); if (q?.el && q.kind !== 'video') x.propre = q; } if (x.m) x.autres = (sc.plans || []).map(k => M_COURANT.get(k)).filter(k => k?.el); if (P.style === 'rubans' && x.S && !sous) x.bas = 1590; c.save(); (x.fin ? ESTH.defile : sc.type === 'carte' ? ESTH.atlas : ESTH[P.style])(c, x.fin && P.style !== 'defile' ? {...x, T: [CH.couleurs.accent || '#fffa00']} : x); c.restore();
   if (P.melange && !NU) passage(c, i, u, T, g);
   if (x.qui && u > .4 && u < 4.5){ c.save(); const p = expo((u - .4) / .5); c.globalAlpha = p * clamp((4.5 - u) * 3); const [qx, qy] = {une: [76, 630], tapis: [176, 200], rubans: [60, 350]}[P.style] || [60, 246]; c.fillStyle = T[0]; c.fillRect(qx, qy + 4, 8, 104 * p); petitE(c, x.qui[0], qx + 30, qy, 700, {s: 52, g: 800, max: 1, coul: CREME, ombre: 1, t: 9}); if (x.qui[1]) petitE(c, x.qui[1], qx + 30, qy + 62, 700, {s: 38, g: 600, max: 1, coul: CREME, ombre: 1, t: 9}); c.restore(); }
-  sc._photo = !!m; return !!tx.cap || !sous;
+  sc._photo = !!m; return P.style === 'discours' || !!tx.cap || !sous;
 }

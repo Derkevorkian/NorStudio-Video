@@ -98,7 +98,7 @@ async function monteAuto(o, prog, stop){
   if (!o.silences) S = [[0, D]];
   else if (mots) for (const w of mots){ const c = w[0] + .04; if (S.some(s => c >= s[0] && c <= s[1])) continue; const s = S.map(s => [s, Math.min(Math.abs(s[0] - c), Math.abs(s[1] - c))]).sort((a, b) => a[1] - b[1])[0]; if (s[1] < .5){ s[0][0] = Math.min(s[0][0], w[0]); s[0][1] = Math.max(s[0][1], Math.min(w[1], w[0] + .6)); } }
   S = S.map(([a, b]) => [Math.max(0, a), Math.min(D, b)]).filter(([a, b]) => b - a > .2).sort((a, b) => a[0] - b[0]); for (let i = 1; i < S.length; i++) if (S[i][0] < S[i - 1][1]) S[i][0] = S[i - 1][1];
-  const plans = decoupe(S.filter(([a, b]) => b - a > .2), mots, RYTHMES[o.rythme]?.[0] || 4.2);
+  const plans = decoupe(S.filter(([a, b]) => b - a > .2), mots, o.maxi || RYTHMES[o.rythme]?.[0] || 4.2);
   /* volume de la voix ramené à un niveau régulier */
   let e = 0, n = 0, pic = .01; for (const [a, b] of S) for (let i = Math.floor(a * 16000); i < b * 16000 && i < pcm.length; i += 3){ const v = pcm[i]; e += v * v; n++; if (Math.abs(v) > pic) pic = Math.abs(v); } const vol = clamp(Math.min(.13 / Math.sqrt(e / Math.max(1, n) || 1), .98 / pic), .3, 6);
   const N = plans.length, video = m.kind === 'video', pris = new Set(); /* images d'illustration, jamais sur le premier plan ni deux fois de suite pour une vidéo */

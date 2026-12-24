@@ -2,11 +2,11 @@
    Trois usages, un seul format : modifier la vidéo ouverte, créer les vidéos d'un mois, partager un mois avec les autres. */
 Object.entries(window.BIBLIO).forEach(([k, x]) => { if (x[1]) PHOTOS_NOMS[k] ??= x[1]; });
 const TYPES_C = [...TYPES_IA.filter(t => t !== 'fin'), 'lieu', 'date', 'fin'];
-const STYLES_C = ['choc', 'rouge', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'typo', 'flambeaux', 'appel', 'mixte', 'mixteJ', 'mixteR'].filter(k => STYLES[k]);
+const STYLES_C = ['choc', 'discours', 'rouge', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'typo', 'flambeaux', 'appel', 'mixte', 'mixteJ', 'mixteR'].filter(k => STYLES[k]);
 const phDe = s => [s.media, ...(s.plans || [])].filter(k => /^ph:/.test(k || '')).map(k => k.slice(3)).join(' ');
 const srcDe = L => (Array.isArray(L) ? L : []).map(x => Array.isArray(x) ? {nom: x[0], url: x[1] || ''} : x);
 /* une vidéo de l'appli → le format échangé avec Claude */
-const sceneTexte = (s, n) => { const o = n ? {n, type: s.type} : {type: s.type}; o.dur = +(+s.dur - (s.flash && !s.boucle ? OUV : 0)).toFixed(1); if (s.fond && s.fond !== 'noir') o.fond = s.fond; TYPES[s.type].champs.forEach(([k]) => { if (s[k]) o[k] = s[k]; }); if (s.voix) o.voix = s.voix; const ph = s.ph || phDe(s); if (ph) o.ph = ph; else if (s.media) o.image = 'image choisie par la personne, à garder'; return o; };
+const sceneTexte = (s, n) => { const o = n ? {n, type: s.type} : {type: s.type}; o.dur = +(+s.dur - (s.flash && !s.boucle ? OUV : 0)).toFixed(1); if (s.fond && s.fond !== 'noir') o.fond = s.fond; TYPES[s.type].champs.forEach(([k]) => { if (s[k]) o[k] = s[k]; }); if (s.voix) o.voix = s.voix; if (s.mise) o.mise = s.mise; if (s.cle) o.cle = s.cle; const ph = s.ph || phDe(s); if (ph) o.ph = ph; else if (s.media) o.image = 'image choisie par la personne, à garder'; return o; };
 const videoTexte = P => ({titre: P.titre, style: P.style, legende: P.legende || '', tags: P.tags || '', src: srcDe(P.src), boucle: P.scenes.find(s => s.boucle)?.texte || '', scenes: P.scenes.map((s, i) => s.boucle ? null : sceneTexte(s, i + 1)).filter(Boolean)});
 const ficheTexte = b => ({cat: b.cat || (b.h ? 'fra' : 'buzz'), jour: b.j || '', titre: b.t, pourquoi: b.r || '', images: b.film || '', commentaires: b.mod || '', style: STYLES_C.includes(b.ns || '') ? b.ns : 'choc', legende: b.leg, tags: b.tags, src: srcDe(b.src), boucle: window.BOUCLES[b.id] || '', scenes: b.s.map(s => sceneTexte(s))});
 
@@ -19,6 +19,8 @@ ${TYPES_C.map(k => `- "${k}" (${TYPES[k].nom}) : ${TYPES[k].champs.map(c => c[0]
 
 STYLES
 ${STYLES_C.map(k => `- "${k}" (${STYLES[k].nom}) : ${STYLES[k].but}`).join('\n')}
+
+LE STYLE "discours" suit la voix mot à mot. "mise" est le décor de la scène, "cle" le mot fort, qui doit être dit dans "voix" (ou écrit dans "texte"). Deux scènes de suite n'ont jamais le même décor. Décors : ${Object.entries(MISES).map(([k, n]) => `"${k}" (${n})`).join(', ')}. "carre", "plein" et "objet" montrent la photo de "ph". Une scène "clip" montre la vraie personne qui parle : ne change ni ses mots, ni sa durée, ni l'ordre de ses phrases.
 
 PHOTOS : "ph" contient une à trois clés de cette liste, séparées par des espaces, seulement si la photo montre vraiment le sujet. Sinon laisse "ph" vide et mets dans "q" deux à quatre mots en anglais pour chercher une photo libre.
 ${Object.entries(PHOTOS_NOMS).map(([k, n]) => `${k} (${n})`).join(', ')}`;
@@ -101,9 +103,9 @@ ${['b-marche', 'b-f1', 'b-impot', 'b-dink', 'b-njdeh'].map(k => BUZZ_DE(k)).filt
 const txC = v => nomArm(Array.isArray(v) ? v.join('\n') : v == null ? '' : String(v)), srcC = L => srcDe(L).map(x => [txC(x?.nom || x?.url).slice(0, 120), /^https?:\/\//.test(x?.url || '') ? String(x.url) : '']).filter(x => x[0]);
 const phC = v => txC(v).split(/[\s,]+/).filter(k => PHOTOS_NOMS[k]).slice(0, 3).join(' ');
 function sceneC(s, avant){
-  if (!s || !TYPES[s.type] || !avant && !TYPES_C.includes(s.type)) return null; const o = avant ? {...structuredClone(avant), type: s.type} : {type: s.type}; o.dur = clamp(+s.dur || TYPES[s.type].dur, 1.2, 14);
-  o.fond = ['noir', 'jaune', 'blanc', 'rouge'].includes(s.fond) ? s.fond : 'noir'; TYPES[s.type].champs.forEach(([k]) => { if (s[k] != null) o[k] = txC(s[k]); else if (avant) delete o[k]; }); if (s.voix != null) o.voix = txC(s.voix); if (s.alerte === true) o.alerte = true; if (s.q) o.q = txC(s.q).split('\n')[0].slice(0, 80);
-  const ph = phC(s.ph); if (!avant) o.ph = ph; else if (ph !== phDe(avant) && (ph || s.ph === '')){ ['media', 'plans', 'departs', 'cx', 'cy', 'fixe', 'zoom', 'auto', 'debut', 'cm'].forEach(k => delete o[k]); o.ph = ph; } return o;
+  if (!s || !TYPES[s.type] || !avant && !TYPES_C.includes(s.type)) return null; const o = avant ? {...structuredClone(avant), type: s.type} : {type: s.type}; o.dur = avant?.mots ? avant.dur : clamp(+s.dur || TYPES[s.type].dur, 1.2, 14); if (s.mise !== undefined || avant){ if (MISES[s.mise]) o.mise = s.mise; else delete o.mise; } if (s.cle != null) o.cle = txC(s.cle).slice(0, 40);
+  o.fond = ['noir', 'jaune', 'blanc', 'rouge'].includes(s.fond) ? s.fond : 'noir'; TYPES[s.type].champs.forEach(([k]) => { if (s[k] != null) o[k] = txC(s[k]); else if (avant) delete o[k]; }); if (s.voix != null) o.voix = txC(s.voix); if (avant?.mots && o.voix.trim() !== avant.voix.trim()) o.mots = o.voix.trim() ? repartit(o.voix, [[avant.mots[0][0], avant.mots.at(-1)[1]]]) : []; if (s.alerte === true) o.alerte = true; if (s.q) o.q = txC(s.q).split('\n')[0].slice(0, 80);
+  const ph = phC(s.ph); if (!avant) o.ph = ph; else if (avant.type === 'clip' || avant.audio){ if (ph !== phDe(avant) && s.ph != null) o.plans = ph ? ph.split(' ').map(k => 'ph:' + k) : []; } else if (ph !== phDe(avant) && (ph || s.ph === '')){ ['media', 'plans', 'departs', 'cx', 'cy', 'fixe', 'zoom', 'auto', 'debut', 'cm'].forEach(k => delete o[k]); o.ph = ph; } return o;
 }
 /* modifie la vidéo ouverte ; rend de quoi revenir en arrière */
 function appliqueModif(P, j){
@@ -137,7 +139,7 @@ function fenetreClaude(titre, haut, consigne, lit, plusBas){
     champ('3. Réponse de Claude', z, 'N’importe quel compte Claude marche. L’appli n’est reliée à aucun compte.'), el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick(){ recoit(z.value); }}, 'Appliquer la réponse'), ...(plusBas ? plusBas(recoit) : [])), e, el('details', {ontoggle(ev){ if (ev.target.open) c.value = consigne(); }}, el('summary', {style: 'cursor:pointer;min-height:32px'}, 'Voir la consigne'), c));
 }
 $('avecClaude').onclick = () => {
-  const p = P, q = el('textarea', {rows: 3, placeholder: 'Exemple : rends le début plus fort et enlève la scène 4'}), IDEES = ['Début plus fort', 'Plus court', 'Ajoute une voix off', 'Autre style', 'Vérifie les faits et les sources', 'Traduis en arménien occidental'];
+  const p = P, q = el('textarea', {rows: 3, placeholder: 'Exemple : rends le début plus fort et enlève la scène 4'}), IDEES = ['Début plus fort', 'Plus court', 'Ajoute une voix off', 'Autre style', 'Vérifie les faits et les sources', 'Traduis en arménien occidental']; if (p.style === 'discours') IDEES.unshift('Choisis le mot fort, le décor et l’archive de chaque scène, comme un monteur');
   fenetreClaude('Modifier avec Claude', [champ('Ce que tu veux changer', q), el('div', {class: 'filtres'}, IDEES.map(x => el('button', {onclick(){ q.value = [q.value.trim(), x].filter(Boolean).join('. '); q.focus(); }}, x)))], () => consigneModif(p, q.value.trim()), j => { const f = appliqueModif(p, j); ouvre(p).then(async () => { if (aIllustrer(p).length) try { await illustre(p); if (P === p) modifie(true); } catch {} }); toast('Vidéo modifiée. Relis les faits et les sources.', 'Annuler', () => { f(); ouvre(p); }); });
 };
 function moisClaude(){
