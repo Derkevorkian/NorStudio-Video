@@ -7,7 +7,6 @@ window.LEXIQUE = [
   ['Chouchi', 'Շուշի', 'Chou-chi', ['Choucha', 'Shusha', 'Shushi']],
   ['Stepanakert', 'Ստեփանակերտ', 'Sdé-pa-na-guerd', ['Khankendi', 'Xankəndi']],
   ['Berdzor', 'Բերձոր', 'Pertsor', ['Latchine', 'Lachin']],
-  ['Bolis', 'Պոլիս', 'Bo-lis', ['Istanbul', 'Constantinople']],
   ['Djougha', 'Ջուղա', 'Tchou-gha', ['Djoulfa', 'Julfa', 'Jugha']],
   ['Nakhitchevan', 'Նախիջեւան', 'Na-khi-tché-van', ['Naxçıvan', 'Nakhchivan']],
   ['Siounik', 'Սիւնիք', 'Siu-nik', ['Syunik', 'corridor de Zanguezour', 'corridor de Zanguézour']],
@@ -35,5 +34,5 @@ window.LEXIQUE = [
 ];
 /* les noms du lexique présents dans un texte */
 window.nomsDans = t => window.LEXIQUE.filter(([n]) => new RegExp(`(^|[^\\p{L}])${n}s?(?![\\p{L}])`, 'u').test(t || ''));
-/* un nom étranger écrit seul. « Bolis (Istanbul) » passe : le nom arménien est là, et le nom officiel d'une institution aussi. */
+/* un nom étranger écrit seul. « Djougha (Djoulfa) » passe : le nom arménien est là, et le nom officiel d'une institution aussi. */
 window.nomsEtrangers = t => { t = String(t || '').replace(/(République|soviet|Soviet) du Haut-Karaba[gk]h/g, ''); return window.LEXIQUE.flatMap(([n, , , E]) => t.toLowerCase().includes(n.toLowerCase()) ? [] : E.filter(e => new RegExp(`(^|[^\\p{L}])${e}s?(?![\\p{L}])`, 'iu').test(t)).slice(0, 1).map(e => [e, n])); };

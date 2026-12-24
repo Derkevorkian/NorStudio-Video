@@ -88,8 +88,8 @@ function bloc(c, txt, o){
       else if (m.hl && ST.ruban && titre){ /* bandeau rouge, puis texte jaune, en alternance */
         if ((grp + RANG) % 2 === 0 || o.fondClair){ c.fillStyle = SURROUGE ? CH.couleurs.sombre : ST.rouge; const s = r.s; c.fillRect(lx + m.x - s * .12, by - s * .87, ((l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + s * .24) * outC(p), s * 1.04); c.fillStyle = '#fff'; } else c.fillStyle = CH.couleurs.accent; }
       else if (m.hl && ST.marqueur){ c.fillStyle = CH.couleurs.accent; c.fillRect(lx + m.x - r.s * .06, by + dy - r.s * .62, ((l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .12) * outC(p), r.s * .74); c.fillStyle = CH.couleurs.sombre; }
-      else if (m.hl && o.fondClair){ const ht = l.m.some(x => x.hl && /[ÀÂÄÉÈÊËÎÏÔÖÙÛÜ]/.test(x.t.toUpperCase())) ? 1.13 : .92; c.fillStyle = CH.couleurs.sombre; c.fillRect(lx + m.x - r.s * .08, by + dy - r.s * ht, (l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .16, r.s * (ht + .18)); c.fillStyle = CH.couleurs.accent; }
-      else c.fillStyle = m.hl ? teinteCle() : o.color;
+      else if (m.hl && o.fondClair && !ST.pan){ const ht = l.m.some(x => x.hl && /[ÀÂÄÉÈÊËÎÏÔÖÙÛÜ]/.test(x.t.toUpperCase())) ? 1.13 : .92; c.fillStyle = CH.couleurs.sombre; c.fillRect(lx + m.x - r.s * .08, by + dy - r.s * ht, (l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .16, r.s * (ht + .18)); c.fillStyle = CH.couleurs.accent; }
+      else c.fillStyle = m.hl ? (ST.pan && o.fondClair ? '#0033a0' : teinteCle()) : o.color;
       if (ST.ombre && titre && !o.fondClair && !(SURROUGE && m.hl)){ c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = r.s * .16; c.shadowOffsetY = r.s * .05; }
       c.fillText(m.t, lx + m.x, by + dy); c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0; if (choc) c.restore();
     }
@@ -121,8 +121,11 @@ function sousLigne(c, txt, y, t, coul, w = 720){ const p = outC(t / .5); c.save(
 /* ---------- plans : ce que la scène montre à l'instant u ----------
    Dans les styles rythmés, l'image change chaque seconde : autre photo, autre vidéo, ou autre moment de la même vidéo.
    Rend le fichier m et, pour une vidéo, l'instant s à montrer. Lecture, export et dessin passent tous par ici. */
+/* ouverture : les 7 premiers dixièmes montrent toujours une vidéo, puis la photo arrive avec un coup de zoom */
+const OUV = .7, elan = (sc, i, t) => i === 0 && !sc.boucle ? (sc.fixe ? .14 : .5) * Math.exp(-Math.max(0, t - (sc.flash ? OUV : 0)) * 4.5) : sc.boucle ? .3 * clamp(t / sc.dur) ** 3 : 0, main = (t, k) => Math.sin(t * 1.7 + k) * .012 + Math.sin(t * 4.3 + k * 2) * .005;
 const PAS = 1, alterne = st => !!(st?.choc || st?.coupes);
 function plan(style, sc, u, M){
+  const fl = sc.flash && M.get(sc.flash); if (fl?.kind === 'video' && fl.el){ if (u < OUV) return {m: fl, s: Math.min((+sc.flashDe || 0) + u, Math.max(0, (fl.el.duration || 9) - .06)), k: 0, v: u, n: 1, ouvre: true}; u -= OUV; }
   const base = sc.media && M.get(sc.media), st = STYLES[style] || {}, d0 = base?.kind === 'video' ? base.el.duration || 0 : 0, suite = (d, dep, t) => d > 1.2 ? (dep + t) % (d - .1) : Math.min(t, d);
   const simple = {m: base, s: sc.auto ? suite(d0, +sc.debut || 0, u) : (+sc.debut || 0) + u, k: 0, v: u, n: 1};
   if (!base?.el || !alterne(st) || ['clip', 'voix'].includes(sc.type) || TYPES[sc.type].multi) return simple;
@@ -172,10 +175,10 @@ function fond(c, sc, t, i, M, apercu){
   }
   if (m?.el){
     c.fillStyle = C.sombre; c.fillRect(0, 0, W, H);
-    const fx = (sc.cx ?? 50) / 100, fy = (sc.cy ?? 40) / 100;
+    const ouvre = (i === 0 || sc.boucle) && !pl.ouvre, el0 = ouvre ? elan(sc, i, t) : 0, bouge = ouvre && !sc.fixe ? 1 : 0, fx = clamp((sc.cx ?? 50) / 100 + bouge * main(t, 0) * 2), fy = clamp((sc.cy ?? 40) / 100 + bouge * main(t, 2));
     if (pl.rythme && sc.type !== 'diapo') fondChoc(c, sc, pl, i);
     else if (m.kind === 'video'){ const x = vue(m); if (x){ c.save(); c.filter = FILTRES[ST.traitement === 'contraste' ? '' : ST.traitement] || 'none'; if (sc.entier) entier(c, m); else couvre(c, x.el, x.w, x.h, (sc.zoom || 1) * (1 + .025 * p), fx, fy); c.restore(); } if (ST.panneau && sc.type !== 'clip') panneau(c, i, t); }
-    else { const cv = traite(m), q = nd ? ud / (sc.dur / nd) : p, pop = nd && sc.type === 'diapo' ? .08 * (1 - outC(ud / .25)) : 0; couvre(c, cv, cv.width, cv.height, ((i + kd) % 2 ? 1.16 - .1 * q : 1.04 + .1 * q) + pop, clamp(fx + (q - .5) * .06), fy); if (ST.panneau) panneau(c, i, t); }
+    else { const cv = traite(m), q = nd ? ud / (sc.dur / nd) : p, pop = nd && sc.type === 'diapo' ? .08 * (1 - outC(ud / .25)) : 0; couvre(c, cv, cv.width, cv.height, ((i + kd) % 2 ? 1.16 - .1 * q : 1.04 + (ouvre && !sc.fixe ? .2 : .1) * q) + pop + el0, clamp(fx + (q - .5) * .06), fy); if (ST.panneau) panneau(c, i, t); }
     sc._photo = true; if (ST.mots){ voile(c, 1); return false; } if (ST.voile != null){ if (sc.type !== 'clip') voile(c, ST.voile); return false; }
     if (sc.type !== 'clip'){
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.2, 'rgba(0,0,0,.12)'); g.addColorStop(.42, 'rgba(0,0,0,.18)'); g.addColorStop(.72, 'rgba(0,0,0,.84)'); g.addColorStop(1, 'rgba(0,0,0,.94)');
@@ -201,7 +204,7 @@ function fond(c, sc, t, i, M, apercu){
 const DESSIN = {
   accroche(c, sc, t, o){
     const z = 1 + .035 * t / sc.dur; c.save(); c.translate(510, 900); c.scale(z, z); c.translate(-510, -900);
-    const b = bloc(c, sc.texte, {x: SAFE.x, y: o.haut + (sc.tag ? 100 : 0), w: SAFE.w, h: o.bas - o.haut - (sc.tag ? 160 : 60), max: 190, min: 70, ancre: o.media ? 1 : .55, color: o.encre, fondClair: o.clair, t: t + .28});
+    const b = bloc(c, sc.texte, {x: SAFE.x, y: o.haut + (sc.tag ? 100 : 0), w: SAFE.w, h: o.bas - o.haut - (sc.tag ? 160 : 60), max: 190, min: 70, ancre: ST.milieu ? .6 : o.media ? 1 : .55, color: o.encre, fondClair: o.clair, t: t + .28});
     etiquette(c, sc.tag, SAFE.x, b.y - 14, t + .2, o); c.restore();
   },
   date(c, sc, t, o){
@@ -315,14 +318,15 @@ function sousMots(c, sc, u){
   g.forEach((m, j) => { const on = u >= m[0] - .04 && u < (g[j + 1]?.[0] ?? m[1] + .5) - .04; if (gros || ST.sous === 'simple'){ c.lineJoin = 'round'; c.lineWidth = gros ? s * .2 : 8; c.strokeStyle = gros ? '#000' : 'rgba(0,0,0,.6)'; c.strokeText(T[j], x, 0); } c.fillStyle = on ? ST.accent || C.accent : '#fff'; c.fillText(T[j], x, 0); x += c.measureText(T[j]).width + sp; }); c.restore();
 }
 function dessine(c, P, t, M, apercu){
-  ST = STYLES[P.style] || STYLES.affiche || {}; M_COURANT = M; P_COURANT = P; SURROUGE = TAGBAS = false; const {i, a, u} = ou(P, t), sc = P.scenes[i]; sc._photo = sc._cadre = false; RANG = i; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  ST = STYLES[P.style] || STYLES.affiche || {}; M_COURANT = M; P_COURANT = P; SURROUGE = TAGBAS = false; const {i, a, u} = ou(P, t), sc = P.scenes[i]; sc._photo = sc._cadre = sc._bloc = false; RANG = i; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   if (ST.choc){ const e = Math.exp(-u * 9), z = 1.03 + .05 * e + .008 * frappe(t); c.save(); c.translate(W / 2 + Math.sin(u * 95 + i) * 13 * e, H / 2 + Math.cos(u * 83 + i * 2) * 15 * e); c.rotate(Math.sin(u * 60 + i) * .008 * e); c.scale(z, z); c.translate(-W / 2, -H / 2); } c.textAlign = 'left'; c.globalAlpha = 1;
-  const clair = fond(c, sc, u, i, M, apercu), aMedia = !!sc._photo, st = P.sous && sc.voix && sc.type !== 'fin';
-  const o = {clair, media: aMedia, encre: clair ? CH.couleurs.sombre : CH.couleurs.clair, alerte: sc.alerte && !clair, haut: sc.type === 'fin' ? SAFE.y : sc._cadre ? 425 + sc._cadre : ST.entete === false ? 300 : ST.choc ? 330 : 380, bas: st ? 1335 : 1480};
+  const clair = ST.pan ? fondBloc(c, sc, u, i, M, apercu) : fond(c, sc, u, i, M, apercu), aMedia = !!sc._photo, st = P.sous && sc.voix && sc.type !== 'fin';
+  const o = {clair, media: aMedia, encre: clair ? CH.couleurs.sombre : CH.couleurs.clair, alerte: sc.alerte && !clair, haut: sc.type === 'fin' ? SAFE.y : sc._bloc ? sc._bloc + 60 : sc._cadre ? 425 + sc._cadre : ST.entete === false ? 300 : ST.choc ? 330 : 380, bas: st ? 1335 : 1480};
+  if (ST.braises && sc.type !== 'clip') braises(c, t);
   if (ST.grain ?? CH.grain) grain(c, t);
   if (ST.bandes){ c.fillStyle = '#000'; c.fillRect(0, 0, W, 150); c.fillRect(0, H - 150, W, 150); }
   const tb = ST.ligne && sc.tag && ['accroche', 'photo', 'fait', 'chiffre'].includes(sc.type), basT = o.bas; if (tb){ TAGBAS = true; o.bas -= 120; }
-  if (ST.mots && !['fin', 'clip', 'voix', 'quiz', 'mur', 'avantapres', 'liste', 'frise', 'versus', 'diapo'].includes(sc.type)) motsGeants(c, sc, u, i); else DESSIN[sc.type]?.(c, sc, u, o);
+  if (ST.mots && !['fin', 'clip', 'voix', 'quiz', 'mur', 'avantapres', 'liste', 'frise', 'versus', 'diapo'].includes(sc.type)) motsGeants(c, sc, u, i); else if (ST.chant && CHANTE.has(sc.type)) chante(c, sc, u, o); else DESSIN[sc.type]?.(c, sc, u, o);
   TAGBAS = false; if (tb) sousLigne(c, sc.tag, basT - 92, u - .2, o.encre);
   if (ST.choc) c.restore();
   if (st) sousTitre(c, sc, u);
@@ -358,9 +362,9 @@ async function mixe(P, M){
   for (const s of P.scenes){ const m = s.media && M.get(s.media); if (m?.kind === 'video' && !s.muet && !m.buf && m.sonDe){ m.buf = await m.sonDe(); m.sonDe = null; } }
   const D = duree(P), R = 48000, off = new OfflineAudioContext(2, Math.max(1, Math.ceil(D * R)), R); let n = 0;
   const pose = (buf, at, from, dur, vol, boucle, fondu, doux) => { const s = off.createBufferSource(), g = off.createGain(); s.buffer = buf; s.loop = boucle; g.gain.value = vol; if (fondu && dur > 2){ g.gain.setValueAtTime(vol, Math.max(0, at + dur - 1.2)); g.gain.linearRampToValueAtTime(0, at + dur); } else if (doux && dur > .05){ g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .012); g.gain.setValueAtTime(vol, at + dur - .012); g.gain.linearRampToValueAtTime(0, at + dur); } s.connect(g).connect(off.destination); s.start(at, from, dur); n++; };
-  const mu = M.get(P.musique), vo = M.get(P.voixOff); if (mu?.buf) pose(mu.buf, 0, 0, D, (P.volMusique ?? 18) / 100, true, true);
+  const mu = M.get(P.musique), vo = M.get(P.voixOff); if (mu?.buf) pose(mu.buf, 0, 0, D, (P.volMusique ?? 18) / 100, true, !P.scenes.at(-1)?.boucle);
   const parle = !!vo?.buf || P.scenes.some(s => s.audio || (!s.muet && M.get(s.media)?.kind === 'video' && M.get(s.media).buf));
-  if (!mu?.buf && BANDES[P.bande]){ const b = await bandeSon(P); pose(b, 0, 0, D, (P.volMusique ?? 60) / 100 * (parle ? .32 : 1), false, true); }
+  if (!mu?.buf && BANDES[P.bande]){ const b = await bandeSon(P); pose(b, 0, 0, D, (P.volMusique ?? 60) / 100 * (parle ? .32 : 1), false, !P.scenes.at(-1)?.boucle); }
   if (vo?.buf){ const de = clamp(+P.voixDe || 0, 0, vo.buf.duration - .05); pose(vo.buf, 0, de, Math.min(D, vo.buf.duration - de), (P.volVoix ?? 100) / 100); }
   const file = [], ajoute = (buf, at, f, dur, vol) => { const l = file.at(-1); if (l && l.buf === buf && l.vol === vol && Math.abs(l.at + l.dur - at) < .005 && Math.abs(l.f + l.dur - f) < .005) l.dur += dur; else file.push({buf, at, f, dur, vol}); };
   let a = 0; for (const sc of P.scenes){ const m = sc.media && M.get(sc.media); if (m?.kind === 'video' && m.buf && !sc.muet){ const f = +sc.debut || 0; if (f < m.buf.duration) ajoute(m.buf, a, f, Math.min(+sc.dur, m.buf.duration - f), sc.vol ?? 1); }

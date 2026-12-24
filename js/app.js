@@ -30,15 +30,16 @@ async function importe(blob, o = {}){ const id = uid(), m = await ouvreMedia(id,
 /* bibliothèque de photos : un gros fichier, chargé la première fois qu'une vidéo en a besoin */
 const LOTS = {}, chargeLot = f => LOTS[f] ??= new Promise(ok => { const s = el('script', {src: `js/${f}.js`}); s.onload = () => ok(1); s.onerror = () => { delete LOTS[f]; ok(0); }; document.head.append(s); });
 /* trois lots : on ne charge que celui de l'image demandée. BIBLIO donne le lot des images ajoutées ; les autres sont dans photos.js */
-const bibliotheque = async () => { await Promise.all(['photos', 'photos2', 'clips'].map(chargeLot)); return {...window.CLIPS, ...window.PHOTOS2, ...window.PHOTOS}; };
-async function photoBiblio(k){ const id = 'ph:' + k; if (M.has(id)) return M.get(id); const lot = window.BIBLIO[k]?.[0] || 'photos'; await chargeLot(lot); const x = window[{photos: 'PHOTOS', photos2: 'PHOTOS2', clips: 'CLIPS'}[lot]]?.[k]; if (!x) return null; const b = atob(x.d.slice(x.d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return ouvreMedia(id, new Blob([u], {type: x.d.slice(5, x.d.indexOf(';'))}), {nom: x.n, credit: x.c, leger: 1}); }
-const idsDe = p => [...p.scenes.flatMap(s => [s.media, s.audio, ...(s.medias || []), ...(s.plans || [])]), p.musique, p.voixOff].filter(Boolean);
+const bibliotheque = async () => { await Promise.all(['photos', 'photos2', 'clips', 'clipsns'].map(chargeLot)); return {...window.CLIPSNS, ...window.CLIPS, ...window.PHOTOS2, ...window.PHOTOS}; };
+async function photoBiblio(k){ const id = 'ph:' + k; if (M.has(id)) return M.get(id); const lot = window.BIBLIO[k]?.[0] || 'photos'; await chargeLot(lot); const x = window[{photos: 'PHOTOS', photos2: 'PHOTOS2', clips: 'CLIPS', clipsns: 'CLIPSNS'}[lot]]?.[k]; if (!x) return null; const b = atob(x.d.slice(x.d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return ouvreMedia(id, new Blob([u], {type: x.d.slice(5, x.d.indexOf(';'))}), {nom: x.n, credit: x.c, leger: 1}); }
+const idsDe = p => [...p.scenes.flatMap(s => [s.media, s.flash, s.audio, ...(s.medias || []), ...(s.plans || [])]), p.musique, p.voixOff].filter(Boolean);
 async function chargeMedias(p){ for (const id of idsDe(p)) if (!M.has(id) && id.startsWith('ph:')) await photoBiblio(id.slice(3)).catch(() => {}); else if (!M.has(id)){ const r = await idb('medias', 'readonly', s => s.get(id)); if (r?.blob) await ouvreMedia(id, r.blob, r).catch(() => {}); } }
 
 /* ---------- mes photos et vidéos : gardées sur l'appareil, mises toutes seules dans les nouvelles vidéos ---------- */
 /* x = {id, r: rayon, n: nom, c: crédit, l: 'Ville, date', v: 1 si vidéo, d: durée} */
 let MIENNES = store.get('miennes', []);
-const RAYONS = {mob: ['Mobilisations, militants', ['manif', 'drapeau', 'jeunesse', 'manifparis', 'marchela', 'filmfeu1', 'filmfeu2', 'filmtorche', 'filmhaut1', 'filmhaut2', 'filmtambour', 'filmdrapeaux', 'filmplace']], mem: ['24 avril, mémoire', ['memorial', 'flamme', 'file24', 'procession', 'manifparis', 'marchela', 'filmflamme', 'filmlanternes', 'filmbougies', 'filmmemorial']], autre: ['Autre : je choisis moi-même', []]};
+const RAYONS = {mob: ['Mobilisations, militants', ['nsparis1', 'nsparis2', 'nsparis3', 'nsparis4', 'nsparis5', 'nslyon1', 'nslyon2', 'nslyon3', 'nsmarseille1', 'nsmarseille2', 'nsalfo1', 'nsalfo2', 'nsalfo3', 'nstorche', 'manif', 'drapeau', 'jeunesse', 'manifparis', 'marchela', 'filmfeu1', 'filmfeu2', 'filmtorche', 'filmhaut1', 'filmhaut2', 'filmtambour', 'filmdrapeaux', 'filmplace']], mem: ['24 avril, mémoire', ['memorial', 'flamme', 'file24', 'procession', 'manifparis', 'marchela', 'filmflamme', 'filmlanternes', 'filmbougies', 'filmmemorial']], autre: ['Autre : je choisis moi-même', []]};
+window.mesVideos = () => MIENNES.filter(x => x.v && x.r !== 'autre' && x.d > .8);
 /* chaque emploi d'une même vidéo montre un autre moment */
 function moments(){ const ou = {}; return (id, dur) => { const x = MIENNES.find(m => m.id === id), libre = Math.max(0, (x?.d || 0) - dur), p = ou[id] ?? 0; ou[id] = p + Math.max(dur, 2.3); return libre ? +(p % libre).toFixed(2) : 0; }; }
 function poseMienne(s, id, moment){ s.media = id; delete s.auto; if (MIENNES.find(m => m.id === id)?.v){ s.debut = moment(id, +s.dur); s.muet = true; s.auto = 1; } return s; }
@@ -132,9 +133,27 @@ function choisis(i){ pause(); cur = clamp(i, 0, P.scenes.length - 1); marque(); 
 function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle(); if (tout){ bande(); formScene(); } if (!joue) va(pose(cur)); }
 
 /* ---------- styles ---------- */
-/* trois versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
-const VERSIONS = ['choc', 'affiche', 'typo'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
+/* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
+const VERSIONS = ['choc', 'affiche', 'typo', 'flambeaux', 'appel', 'chant'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
+/* début face caméra, fin en boucle */
+function debutFin(){
+  const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
+  $('debutFin').replaceChildren(el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'));
+}
+function poseMoi(m){ const d = Number.isFinite(m.el.duration) ? m.el.duration : 2; P.scenes.unshift(S('clip', {dur: clamp(Math.round(d * 10) / 10, 1, 4), titre: '', media: m.id, face: 1})); cur = 0; $('dlg').close(); modifie(true); toast('Ton début est posé. La suite n’a pas bougé.'); }
+function filmeMoi(){
+  let flux, R0; const p1 = (P.scenes[0].texte || P.scenes[0].titre || '').replace(/\*/g, ''), v = el('video', {muted: true, autoplay: true, playsInline: true, style: 'width:min(190px,42vw);aspect-ratio:9/16;object-fit:cover;background:#000;transform:scaleX(-1);display:block'}), et = el('p', {class: 'prompt', 'aria-live': 'polite'}, 'Regarde l’objectif. Une seule phrase.'); v.muted = true;
+  const ferme = () => { try { if (R0?.state === 'recording'){ R0.onstop = null; R0.stop(); } } catch {} flux?.getTracks().forEach(t => t.stop()); flux = null; };
+  const b = el('button', {class: 'fort', async onclick(){
+    b.disabled = true; try { flux ??= await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 1080}, height: {ideal: 1920}}, audio: true}); v.srcObject = flux; await v.play().catch(() => {}); } catch { b.disabled = false; et.textContent = 'La caméra est refusée ici. Filme-toi avec ton téléphone, puis importe la vidéo.'; return; }
+    for (const n of [3, 2, 1]){ et.textContent = String(n); await new Promise(r => setTimeout(r, 700)); if (!flux) return; }
+    const K = [], ty = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(x => MediaRecorder.isTypeSupported(x)); R0 = new MediaRecorder(flux, {...(ty ? {mimeType: ty} : {}), videoBitsPerSecond: 8e6}); R0.ondataavailable = e => e.data.size && K.push(e.data); et.textContent = 'Parle'; R0.start(); await new Promise(r => setTimeout(r, +du.value * 1000 + 150)); if (!flux) return; await new Promise(ok => { R0.onstop = ok; R0.stop(); }); ferme(); et.textContent = 'Je pose ta vidéo…';
+    try { const m = await importe(new Blob(K, {type: (R0.mimeType || 'video/webm').split(';')[0]}), {nom: 'Moi, face caméra'}); if (!Number.isFinite(m.el.duration)) await new Promise(ok => { m.el.ondurationchange = () => Number.isFinite(m.el.duration) && ok(); m.el.currentTime = 1e7; setTimeout(ok, 2500); }); m.el.currentTime = 0; poseMoi(m); } catch (e){ et.textContent = e.message || 'La vidéo n’a pas marché. Réessaie.'; b.disabled = false; }
+  }}, 'Me filmer'), du = choix({2: '2 secondes', 3: '3 secondes'}, 2, () => {});
+  ouvreDlg('Commencer par moi', el('p', {}, 'Tu parles face caméra, puis les images arrivent. Cela marche avec toutes les vidéos.'), v, et, p1 && el('p', {class: 'aide'}, `Tu peux dire : « ${p1} »`), champ('Durée', du), el('div', {class: 'ligne'}, b, fichier('Importer une vidéo de moi', 'video/*', async f => { const m = await importe(f); if (m.kind !== 'video') throw new Error('Choisis une vidéo.'); poseMoi(m); }))); $('dlg').addEventListener('close', ferme, {once: true});
+}
 let tst; function styles(refait){
+  debutFin();
   const B = $('styles'); if (refait || B.dataset.p !== P.id || !B.children.length) B.dataset.p = P.id, B.replaceChildren(...versions().map(([k, s]) => el('button', {class: 'vig', title: s.but, 'aria-pressed': (P.style || 'affiche') === k, onclick(){ P.style = k; CACHE.clear(); styles(true); modifie(); }}, el('canvas', {width: 184, height: 328}), s.nom)));
   clearTimeout(tst); tst = setTimeout(() => { const c = [...B.querySelectorAll('canvas')], i = Math.min(cur, P.scenes.length - 1); versions().forEach(([k], j) => c[j] && reduit(c[j], {...P, style: k}, pose(i))); }, 260);
 }
@@ -170,6 +189,7 @@ function formScene(){
     m?.kind === 'video' && el('div', {class: 'deux'}, champ('Zoom', glisse(s.zoom || 1, 1, 2, v => { s.zoom = v; modifie(); }, .02)), el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.entier, onchange(e){ s.entier = e.target.checked; modifie(); }}), 'Montrer le clip entier, fond flou')),
     m?.kind === 'video' && P.scenes.filter(x => x.media === s.media).length > 1 && el('div', {}, el('button', {onclick(){ P.scenes.forEach(x => { if (x.media === s.media){ x.cx = s.cx; x.cy = s.cy; x.entier = s.entier; } }); modifie(); toast('Cadrage appliqué à tous les plans'); }}, 'Même cadrage sur tous les plans de cette vidéo')),
     champ('Texte dit, affiché en sous-titres', el('textarea', {value: s.voix || '', rows: 3, oninput(e){ s.voix = e.target.value; recale(s); modifie(); }}), s.type === 'fin' ? 'Pas de sous-titres sur la signature.' : null),
+    s.flash && el('div', {}, el('button', {onclick(){ s.dur = Math.max(1, +(s.dur - OUV).toFixed(2)); delete s.flash; delete s.flashDe; modifie(true); }}, 'Retirer la vidéo d’ouverture (0,7 s)')),
     el('div', {}, el('button', {onclick(){ s.dur = conseil(s); modifie(true); }}, 'Caler la durée sur le texte'))].filter(Boolean));
 }
 /* sous-titres corrigés à la main : on garde les temps si le nombre de mots n'a pas changé */

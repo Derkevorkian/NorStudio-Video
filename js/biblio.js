@@ -1,5 +1,61 @@
-/* Où se trouve chaque image ajoutée : photos2.js ou clips.js, et ce qu’elle montre. Petit fichier, toujours chargé. */
+/* Où se trouve chaque image ajoutée : photos2.js, clips.js ou clipsns.js, et ce qu’elle montre. Petit fichier, toujours chargé. */
 window.BIBLIO = {
+ "nsparis1": [
+  "clipsns",
+  "vidéo : drapeaux et fumigènes, marche de Paris, 24 avril 2026"
+ ],
+ "nsparis2": [
+  "clipsns",
+  "vidéo : tête de cortège, marche de Paris, 24 avril 2026"
+ ],
+ "nsparis3": [
+  "clipsns",
+  "vidéo : un drapeau arménien levé, Paris, 24 avril 2026"
+ ],
+ "nsparis4": [
+  "clipsns",
+  "vidéo : grands drapeaux au-dessus de la foule, Paris, 24 avril 2026"
+ ],
+ "nsparis5": [
+  "clipsns",
+  "vidéo : une avenue pleine de monde, Paris, 24 avril 2026"
+ ],
+ "nslyon1": [
+  "clipsns",
+  "vidéo : drapeaux dans le ciel, Lyon, 24 avril 2026"
+ ],
+ "nslyon2": [
+  "clipsns",
+  "vidéo : forêt de drapeaux arméniens, Lyon, 24 avril 2026"
+ ],
+ "nslyon3": [
+  "clipsns",
+  "vidéo : cortège sur les quais, Lyon, 24 avril 2026"
+ ],
+ "nsmarseille1": [
+  "clipsns",
+  "vidéo : militant au mégaphone, Marseille, 24 avril 2026"
+ ],
+ "nsmarseille2": [
+  "clipsns",
+  "vidéo : grand drapeau déployé, Marseille, 24 avril 2026"
+ ],
+ "nstorche": [
+  "clipsns",
+  "vidéo : une torche dans la nuit, veillée de Lyon, 23 avril 2026"
+ ],
+ "nsalfo1": [
+  "clipsns",
+  "vidéo : jeunes du Nor Seround avec des torches, Alfortville, 23 avril 2026"
+ ],
+ "nsalfo2": [
+  "clipsns",
+  "vidéo : cortège et drapeaux, Alfortville, 23 avril 2026"
+ ],
+ "nsalfo3": [
+  "clipsns",
+  "vidéo : drapeaux de la veillée, Alfortville, 23 avril 2026"
+ ],
  "filmfeu1": [
   "clips",
   "vidéo : torches levées, marche du 23 avril"
@@ -110,15 +166,15 @@ window.BIBLIO = {
  ],
  "bolis": [
   "photos2",
-  "Bolis (Istanbul), tour de Galata"
+  "Istanbul, tour de Galata"
  ],
  "bolis1900": [
   "photos2",
-  "quais de Galata, Bolis, vers 1900"
+  "quais de Galata, Constantinople, vers 1900"
  ],
  "eglisebolis": [
   "photos2",
-  "église arménienne à Bolis"
+  "église arménienne à Istanbul"
  ],
  "ani": [
   "photos2",

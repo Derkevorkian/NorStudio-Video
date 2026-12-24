@@ -11,7 +11,11 @@ Object.assign(STYLES, {
   terrain: {nom: 'Terrain', but: 'Comme nos vidéos du 24 avril : nom de la ville en grand, trait fin, date dessous', coupes: true, teinte: false, titre: 'Archivo', poidsT: 900, large: 'expanded', ligne: true, ombre: true, entete: 'coins', transition: 'coupe', traitement: 'aucun', grain: false, sous: 'contour', voile: .6, accent: '#ffb21a', echelle: .8},
   communique: {nom: 'Communiqué', but: 'Titre penché, bandeau rouge puis mots jaunes, trait rouge dessous', coupes: true, teinte: false, titre: 'Archivo', poidsT: 900, large: 'condensed', ital: true, ruban: true, trait: 'droit', rouge: '#d3101b', ombre: true, transition: 'choc', traitement: 'contraste', fondNu: 'encre', sous: 'contour', voile: 1.08, echelle: 1.05},
   rouge: {nom: 'Rouge et noir', but: 'Noir et blanc, panneau rouge, coup de pinceau. Le plus combatif', coupes: true, teinte: false, panneau: true, decale: true, trait: 'pinceau', rouge: '#e4202b', accent: '#ff4b50', ombre: true, transition: 'choc', traitement: 'nb', fondNu: 'ararat', sous: 'contour', voile: 1.05, echelle: .98},
-  typo: {nom: 'Mots géants', but: 'Le texte remplit l’écran, mot après mot', mots: true, entete: false, transition: 'coupe', grain: true, sous: 'boite'}
+  typo: {nom: 'Mots géants', but: 'Le texte remplit l’écran, mot après mot', mots: true, entete: false, transition: 'coupe', grain: true, sous: 'boite'},
+  /* tirés des vidéos qui ont le mieux marché sur les comptes AYF, voir l'analyse du 24 décembre 2026 */
+  flambeaux: {nom: 'Flambeaux', but: 'La nuit, le feu, des braises, peu de mots. D’après la marche d’Erevan, 601 000 vues', braises: true, milieu: true, titre: 'Archivo', poidsT: 900, large: 'expanded', centre: true, ombre: true, entete: 'coins', transition: 'fondu', traitement: 'aucun', fondNu: 'nuit', grain: true, sous: 'simple', voile: .7, accent: '#ffa630', echelle: .7},
+  appel: {nom: 'Appel à la rue', but: 'La foule en haut, un bloc rouge, bleu ou orange en bas. D’après les appels à marcher du 24 avril, 374 000 et 219 000 vues', pan: true, coupes: true, teinte: false, titre: 'Archivo', poidsT: 900, large: 'condensed', entete: 'coins', transition: 'coupe', traitement: 'aucun', grain: false, sous: 'contour', voile: 0, accent: '#ffd23f', echelle: 1.02},
+  chant: {nom: 'Chant', but: 'Le texte s’allume mot après mot, comme des paroles. D’après les chants de la Banque ottomane et de Kini Lits, 50 000 vues', chant: true, titre: 'Playfair Display', texte: 'EB Garamond', poidsT: 800, caps: false, centre: true, entete: false, transition: 'fondu', traitement: 'film', bandes: true, grain: true, voile: 1, accent: '#ffcf4d', fondNu: 'nuit', sous: 'simple', echelle: .86}
 });
 
 /* ---------- fonds propres aux styles ---------- */
@@ -40,7 +44,7 @@ const TEMPS = .5, frappe = (t, v = 9) => Math.exp(-(t % TEMPS) * v);
 function fondChoc(c, sc, pl, i){
   const {m, k, v, n: nb} = pl, n = nb > 1 ? Math.floor(k / nb) + i + k : k + i, film = m.kind === 'video', x = film ? vue(m) : source(m), sens = n % 2 ? 1 : -1;
   const [z0, dx0, dy0] = (film ? [[1.02, 0, 0], [1.26, -.12, .04], [1.1, .1, -.03], [1.36, .03, .08]] : [[1.06, 0, 0], [1.42, -.22, .06], [1.18, .2, -.05], [1.6, .05, .12]])[nb > 1 ? n % 3 : k ? 1 + (n % 3) : 0], tenu = sc.fixe ? .12 : 1, z = 1 + (z0 - 1) * (sc.fixe ? .4 : 1), dx = dx0 * tenu, dy = dy0 * tenu, fx = clamp((sc.cx ?? 50) / 100 + dx + sens * .05 * (v - .5)), fy = clamp((sc.cy ?? 40) / 100 + dy);
-  if (x){ c.save(); if (film && ST.traitement !== 'contraste') c.filter = FILTRES[ST.traitement] || 'none'; couvre(c, x.el, x.w, x.h, z * (film ? sc.zoom || 1 : 1) + .06 * v + .16 * Math.exp(-v * 11), fx, fy); c.restore(); }
+  if (x){ c.save(); if (film && ST.traitement !== 'contraste') c.filter = FILTRES[ST.traitement] || 'none'; couvre(c, x.el, x.w, x.h, z * (film ? sc.zoom || 1 : 1) + .06 * v + .16 * Math.exp(-v * 11) + (!pl.ouvre && !k ? elan(sc, i, v + (sc.flash ? OUV : 0)) : 0), fx, fy); c.restore(); }
   if (ST.panneau) panneau(c, i + k, v);
   if (ST.teinte !== false && (i * 3 + k) % 5 === 3){ c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#777'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = CH.couleurs.accent; c.fillRect(0, 0, W, H); c.restore(); }
 }
@@ -78,6 +82,33 @@ function coupeChoc(c, k, avant, n){
   else if (n % 3 === 1){ const d = Math.round(W * .8 * k * k) * (avant ? -1 : 1); if (d){ c.drawImage(cv, d, 0); c.drawImage(cv, d + (d < 0 ? W : -W), 0); for (let j = 1; j <= 4; j++){ c.globalAlpha = .3; c.drawImage(cv, j * 46 * k, 0); } } }
   else { let z = Math.floor(k * 9) * 7919 + n * 131 + 17; const r = () => (z = z * 16807 % 2147483647) / 2147483647; for (let j = 0; j < 14 && k > .08; j++){ const y = Math.floor(r() * H), h = 24 + Math.floor(r() * 150), d = (r() - .5) * 420 * k; c.drawImage(cv, 0, y, W, Math.min(h, H - y), d, y, W, Math.min(h, H - y)); } }
   if (!avant && n % 2 === 0){ c.globalAlpha = .55 * k; c.fillStyle = CH.couleurs.clair; c.fillRect(0, 0, W, H); } c.restore();
+}
+
+/* ---------- style Flambeaux : lueur qui tremble et braises qui montent ---------- */
+const BRAISES = Array.from({length: 46}, (_, k) => { const r = n => { const x = Math.sin(k * 127.1 + n * 311.7) * 43758.5; return x - Math.floor(x); }; return {x: r(1), v: .5 + r(2), p: r(3), r: 2 + 6 * r(4) ** 2, o: r(5) * 6}; });
+function braises(c, t){
+  c.save(); const vif = .8 + .12 * Math.sin(t * 9) + .08 * Math.sin(t * 23); let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5a4a66'); g.addColorStop(.55, '#c79a78'); g.addColorStop(1, '#ffc27a'); c.globalCompositeOperation = 'multiply'; c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalCompositeOperation = 'screen'; g = c.createRadialGradient(540, H + 120, 60, 540, H + 120, 1150); g.addColorStop(0, `rgba(255,120,20,${.62 * vif})`); g.addColorStop(.5, `rgba(200,60,10,${.24 * vif})`); g.addColorStop(1, 'rgba(120,20,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (const b of BRAISES){ const h = (b.p + t * b.v * .16) % 1, y = H * (1.03 - h * 1.05), x = b.x * W + Math.sin(t * b.v * 2 + b.o) * 46 * h, a = Math.min(1, h * 8) * (1 - h) * (.6 + .4 * Math.sin(t * 13 + b.o)); c.globalAlpha = clamp(a); c.fillStyle = b.r > 5 ? '#ffd27a' : '#ff8a2a'; c.shadowColor = '#ff6a00'; c.shadowBlur = 16; c.beginPath(); c.ellipse(x, y, b.r, b.r * 1.7, Math.sin(t + b.o), 0, 7); c.fill(); }
+  c.restore();
+}
+/* ---------- style Appel à la rue : l'image en haut, un bloc aux couleurs du drapeau en bas ---------- */
+const BLOCS = {accroche: 930, photo: 930, appel: 830, lieu: 1040, clip: 1000, fait: 700, citation: 700, chiffre: 740, date: 640, rdv: 640, diapo: 900, liste: 420, frise: 420, versus: 420, quiz: 420}, TRIO = ['#d90012', '#0033a0', '#f2a800'];
+function fondBloc(c, sc, t, i, M, apercu){
+  const vu = sc.media || sc.flash || (sc.medias || []).length, y = BLOCS[sc.type]; if (!y || (sc.type === 'clip' && !sc.titre)) return fond(c, sc, t, i, M, apercu);
+  const k = i % 3, haut = vu ? y : 0, p = outC(t / .28), pente = i % 2 ? 70 : -70, bas = haut + (1 - p) * 260;
+  if (vu){ c.save(); c.beginPath(); c.rect(0, 0, W, Math.min(H, bas + 90)); c.clip(); const film = plan(P_COURANT?.style, sc, t, M).m?.kind === 'video'; c.translate(0, -(H - haut) * (film ? .72 : .24)); fond(c, sc, t, i, M, apercu); c.restore(); }
+  const bande = (dy, coul) => { c.fillStyle = coul; c.beginPath(); c.moveTo(0, vu ? bas + dy + pente / 2 : 0); c.lineTo(W, vu ? bas + dy - pente / 2 : 0); c.lineTo(W, H); c.lineTo(0, H); c.fill(); };
+  c.save(); if (vu){ bande(-44, TRIO[(k + 1) % 3]); bande(-22, TRIO[(k + 2) % 3]); } bande(0, TRIO[k]); c.globalAlpha = .13; c.strokeStyle = '#fff'; c.lineWidth = 4; c.font = fT(330); c.save(); c.beginPath(); c.rect(0, haut + 60, W, H); c.clip(); const s = 'ՆՈՐ ՍԵՐՈՒՆԴ   ', l = c.measureText(s).width; for (let x = -((t * 120) % l); x < W; x += l) c.strokeText(s, x, H - 60); c.restore(); c.restore();
+  sc._photo = !!vu; sc._bloc = vu ? haut : 320; return k === 2;
+}
+/* ---------- style Chant : les paroles s'allument mot après mot ---------- */
+const CHANTE = new Set(['accroche', 'photo', 'appel', 'lieu', 'fait', 'citation']);
+function chante(c, sc, t, o){
+  const tx = ['tag', 'titre', 'date', 'texte', 'auteur'].filter(k => sc[k]).map(k => sc[k]).join('\n'); if (!tx) return; const r = compose(c, tx, fT, 128, 50, SAFE.w, 760, 1.32, false), tk = r.L.flatMap(l => l.m), tot = tk.reduce((a, m) => a + m.t.length + 2, 0), D = Math.max(.5, sc.dur * .72), y0 = 1000 - r.h / 2; let a = 0;
+  c.save(); c.globalAlpha = clamp(t / .2); c.shadowColor = 'rgba(0,0,0,.85)'; c.shadowBlur = 26; c.font = fT(r.s);
+  r.L.forEach((l, j) => { const x0 = 510 - l.w / 2, y = y0 + j * r.lh + r.s; for (const m of l.m){ const d = (m.t.length + 2) / tot * D, q = clamp((t - a + .05) / Math.max(.12, d)); a += d; c.fillStyle = 'rgba(255,255,255,.34)'; c.fillText(m.t, x0 + m.x, y); if (q > 0){ c.save(); c.shadowBlur = 0; c.beginPath(); c.rect(x0 + m.x - 8, y - r.s * 1.2, (m.w + 16) * q, r.s * 1.7); c.clip(); c.fillStyle = m.hl ? ST.accent : '#fff'; c.fillText(m.t, x0 + m.x, y); c.restore(); } } });
+  c.restore(); const e = clamp(t / D); c.save(); c.fillStyle = ST.accent; c.fillRect(510 - 130, y0 + r.h + 56, 260 * e, 5); c.restore();
 }
 
 /* ---------- texte géant, groupe de mots après groupe de mots ---------- */

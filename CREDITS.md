@@ -7,9 +7,9 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - hémicycle de l’Assemblée nationale en séance : Ministère de l’Enseignement supérieur, CC BY-SA 2.0, Wikimedia Commons
 - salle d’audience de la Cour européenne des droits de l’homme : Adrian Grycuk, CC BY-SA 3.0 pl, Wikimedia Commons
 - bancs des juges de la Cour européenne des droits de l’homme : Adrian Grycuk, CC BY-SA 3.0 pl, Wikimedia Commons
-- foule aux obsèques de Hrant Dink, Bolis, 2007 : Kerem Özcan et Diliff, Copyrighted free use, Wikimedia Commons
+- foule aux obsèques de Hrant Dink, Istanbul, 2007 : Kerem Özcan et Diliff, Copyrighted free use, Wikimedia Commons
 - lieu de l’assassinat de Hrant Dink, devant Agos : Janbazian, CC BY-SA 4.0, Wikimedia Commons
-- pierre commémorative de Hrant Dink à Bolis : Jwslubbock, CC BY-SA 4.0, Wikimedia Commons
+- pierre commémorative de Hrant Dink à Istanbul : Jwslubbock, CC BY-SA 4.0, Wikimedia Commons
 - marche pour Hrant Dink à Vanadzor, 2007 : Psalm Tours, CC BY-SA 3.0, Wikimedia Commons
 - cathédrale de Stepanakert en 2019, rasée en 2026 : Nathan868, CC BY-SA 4.0, Wikimedia Commons
 - cathédrale de Stepanakert vue de la rue, 2018 : Yerevantsi, CC BY-SA 4.0, Wikimedia Commons
@@ -64,12 +64,12 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - procès de Soghomon Tehlirian, Berlin, juin 1921 : Auteur inconnu, domaine public, Wikimedia Commons
 - titre du New York Times sur le procès de Berlin, 1921 : New York Times, domaine public, Wikimedia Commons
 - Talaat Pacha : Neue Photographische Gesellschaft Berlin, domaine public, Wikimedia Commons
-- cour martiale ottomane, Bolis, 1919 : Tasvir-i Efkâr, avril 1919, domaine public, Wikimedia Commons
+- cour martiale ottomane, Constantinople, 1919 : Tasvir-i Efkâr, avril 1919, domaine public, Wikimedia Commons
 - Garéguine Njdeh : Auteur inconnu, domaine public, Wikimedia Commons
 - Garéguine Njdeh jeune, en fédaï : Auteur inconnu, domaine public, Wikimedia Commons
 - Njdeh en discours aux États-Unis, 1933 : Auteur inconnu, domaine public, Wikimedia Commons
 - Njdeh, photo de la prison de Vladimir : Auteur inconnu, domaine public, Wikimedia Commons
-- la Banque ottomane, Bolis : Auteur inconnu, domaine public, Wikimedia Commons
+- la Banque ottomane, Constantinople : Auteur inconnu, domaine public, Wikimedia Commons
 - les militants de la Banque ottomane exilés à Marseille, 1896 : M. J. Fabre, 1896, domaine public, Wikimedia Commons
 - Papken Siuni : Auteur inconnu, domaine public, Wikimedia Commons
 - Armen Garo : Auteur inconnu, domaine public, Wikimedia Commons
@@ -99,9 +99,9 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - Recep Tayyip Erdoğan : Cabinet du Premier ministre du Japon, CC BY 4.0, Wikimedia Commons
 - Recep Tayyip Erdoğan, 2015 : AMISOM Public Information, CC0, Wikimedia Commons
 - Parlement turc à Ankara : Clemens Holzmeister, CC BY-SA 3.0, Wikimedia Commons
-- Bolis (Istanbul), tour de Galata : Alexxx Malev, CC BY-SA 3.0, Wikimedia Commons
-- quais de Galata, Bolis, vers 1900 : Auteur inconnu, domaine public, Wikimedia Commons
-- église arménienne à Bolis : Edal Anton Lefterov, CC BY-SA 3.0, Wikimedia Commons
+- Istanbul, tour de Galata : Alexxx Malev, CC BY-SA 3.0, Wikimedia Commons
+- quais de Galata, Constantinople, vers 1900 : Auteur inconnu, domaine public, Wikimedia Commons
+- église arménienne à Istanbul : Edal Anton Lefterov, CC BY-SA 3.0, Wikimedia Commons
 - cathédrale d’Ani en ruine : Hansm, CC BY-SA 3.0, Wikimedia Commons
 - église d’Ani coupée en deux : Ggia, CC BY-SA 3.0, Wikimedia Commons
 - église d’Akhtamar, lac de Van : gozturk, CC BY 3.0, Wikimedia Commons
@@ -166,8 +166,22 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 
 ## Extraits vidéo
 
-Coupés en vertical, sans le son.
+Coupés en vertical, sans le son. Les extraits du Nor Seround viennent de ses propres publications Instagram et lui appartiennent.
 
+- drapeaux et fumigènes, marche de Paris, 24 avril 2026 : Nor Seround, @franorseround
+- tête de cortège, marche de Paris, 24 avril 2026 : Nor Seround, @franorseround
+- un drapeau arménien levé, Paris, 24 avril 2026 : Nor Seround, @franorseround
+- grands drapeaux au-dessus de la foule, Paris, 24 avril 2026 : Nor Seround, @franorseround
+- une avenue pleine de monde, Paris, 24 avril 2026 : Nor Seround, @franorseround
+- drapeaux dans le ciel, Lyon, 24 avril 2026 : Nor Seround, @franorseround
+- forêt de drapeaux arméniens, Lyon, 24 avril 2026 : Nor Seround, @franorseround
+- cortège sur les quais, Lyon, 24 avril 2026 : Nor Seround, @franorseround
+- militant au mégaphone, Marseille, 24 avril 2026 : Nor Seround, @franorseround
+- grand drapeau déployé, Marseille, 24 avril 2026 : Nor Seround, @franorseround
+- une torche dans la nuit, veillée de Lyon, 23 avril 2026 : Nor Seround, @norseroundlyon
+- jeunes du Nor Seround avec des torches, Alfortville, 23 avril 2026 : Nor Seround, @norseroundalfortville
+- cortège et drapeaux, Alfortville, 23 avril 2026 : Nor Seround, @norseroundalfortville
+- drapeaux de la veillée, Alfortville, 23 avril 2026 : Nor Seround, @norseroundalfortville
 - torches levées, marche du 23 avril : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
 - cortège aux flambeaux, Erevan : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
 - une torche au-dessus de la foule : papierfilm, « KINO-CHRONICLE #067 », CC BY 4.0, Internet Archive, extrait recadré
