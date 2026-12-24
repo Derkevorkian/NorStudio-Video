@@ -135,7 +135,7 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
-const VERSIONS = ['manifeste', 'defile', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans', 'choc', 'rouge', 'flambeaux', 'appel', 'vif', 'soleil'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
+const VERSIONS = ['atlas', 'edit', 'manifeste', 'defile', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans', 'choc', 'rouge', 'flambeaux', 'appel', 'vif', 'soleil'], versions = () => [...new Set([...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k]).map(k => [k, STYLES[k]]);
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
@@ -306,7 +306,7 @@ $('illustrer').onclick = async () => { const p = P; $('illustrer').disabled = tr
 
 /* ---------- montage automatique ---------- */
 function montageDlg(){
-  const o = {sous: 'auto', modele: 'rapide', langue: 'french', rythme: 'normal', style: 'manifeste', silences: true, images: []}; let marche = false, stop = false;
+  const o = {sous: 'auto', modele: 'rapide', langue: 'french', rythme: 'normal', style: 'atlas', silences: true, images: []}; let marche = false, stop = false;
   const info = el('p', {class: 'aide'}, 'Vidéo ou enregistrement vocal : MP4, MOV, MP3, M4A, WAV.'), infoI = el('span', {class: 'aide'}), av = el('div', {hidden: true, class: 'pile'}), pr = el('progress', {max: 1, value: 0}), pt = el('span', {class: 'aide', 'aria-live': 'polite'}), txt = el('textarea', {rows: 4, oninput(e){ o.texte = e.target.value; }}), bTxt = champ('Ce que dit la personne', txt); bTxt.hidden = true;
   const bMod = el('div', {class: 'deux'}, champ('Langue parlée', choix({french: 'Français', armenian: 'Arménien (essai)', english: 'Anglais'}, o.langue, v => { o.langue = v; })), champ('Reconnaissance vocale', choix(Object.fromEntries(Object.entries(OREILLES).map(([k, v]) => [k, v[1]])), o.modele, v => { o.modele = v; })));
   const go = el('button', {class: 'fort', disabled: true, onclick: async () => {

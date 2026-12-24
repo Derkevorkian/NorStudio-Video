@@ -13,11 +13,9 @@ document.fonts.addEventListener('loadingdone', () => { COMPO.clear(); CACHE.clea
 const policesE = () => Promise.race([Promise.all([FA(40), FS(40), FM(40), FP(40, 800)].flatMap(f => [document.fonts.load(f, 'Aé'), document.fonts.load(f, 'Ա')])), new Promise(r => setTimeout(r, 4000))]).catch(() => {});
 /* photos de la bibliothèque qui ont un contour propre */
 const AVEC = new Set('assemblee bourbon stepanakert refugiee capitole aliyev aliyev2 vardanyan char2 clocher tehlirian talaat njdeh njdeh2 njdehprison papken garo aram fondateurs serob chardos aliyevotan erdogan2 ani ani2 affiche18 volontaire sevres aharonian vratsian katchaznouni khatissian kevork antranik yeprem mikaelian louise manouchian tatev2 parisarm anjar'.split(' '));
-/* le style de départ : des portraits quand il y a des visages, de longs plans quand il y a des foules */
-function styleAuto(p){ let h = 7; for (const x of String(p.buzz || p.actu || p.titre || '')) h = (h * 31 + x.charCodeAt(0)) >>> 0; const S = p.scenes.filter(s => s.type !== 'fin'), n = S.filter(s => AVEC.has(String(s.media || '').slice(3))).length / Math.max(1, S.length), L = n >= .3 ? ['heros', 'portail', 'degrade', 'une', 'rubans', 'defile'] : ['manifeste', 'riso', 'defile', 'portail', 'tapis', 'manifeste', 'une']; p.teinte = h % 7 < 4 ? 0 : h % 7 < 6 ? 1 : 2; return p.style = L[(h >>> 3) % L.length]; }
 async function prepSujets(ids, refais){
   await policesE();
-  await chargeLot('decoupes');
+  await Promise.all([chargeLot('decoupes'), prepCartes()]);
   for (const id of ids){ const m = M.get(id); if (!m?.el || m.kind === 'son' || m.sujet !== undefined) continue; m.sujet = null;
     if (id.startsWith('ph:')){ const D = m.kind === 'photo' && window.DECOUPES?.[id.slice(3)]; if (D){ const i = new Image(); i.src = D.d; try { await i.decode(); m.sujet = {mask: i, b: D.b, g: D.g}; } catch {} } }
     else if (m.kind === 'photo') makeCut(m.el, 'auto').then(r => { if (r){ m.sujet = {mask: r.mask, b: [r.box.x, r.box.y, r.box.w, r.box.h], g: r.kind}; refais?.(); } }).catch(() => {});
@@ -112,6 +110,7 @@ function motsParlés(sc, t){
 function texteE(sc, t, P){
   const L = lignes(sc.items), d = +sc.dur, tour = (n, f) => { const e = d / Math.max(1, n), k = Math.min(n - 1, Math.floor(t / e)); return {...f(k), u: t - k * e, n: k}; };
   switch (sc.type){
+    case 'carte': return {sur: sc.date, titre: sc.titre, sous: sc.texte};
     case 'fait': return {sur: sc.tag, titre: sc.titre, sous: sc.texte};
     case 'chiffre': { if (!String(sc.valeur || '').trim()) return {sur: sc.tag, titre: sc.texte}; const f = typo(sc.valeur), m = f.match(/\d[\d\u00a0]*/); let v = f; if (m && +m[0].replace(/\D/g, '') > 9){ const e = m[0].trim().includes('\u00a0'), n = Math.round(+m[0].replace(/\D/g, '') * expo(t / .9)); v = f.replace(m[0].trimEnd(), e ? n.toLocaleString('fr').replace(/\s/g, '\u00a0') : String(n)); } return {sur: sc.tag, titre: `*${v}*`, fixe: `*${f}*`, sous: sc.texte, chiffre: 1}; }
     case 'date': return {sur: sc.date, titre: `*${sc.annees} ans*`, sous: sc.texte, chiffre: 1};
@@ -257,11 +256,11 @@ Object.assign(STYLES, {
 for (const k in ESTH) STYLES[k].esth = true;
 /* image complète. Rend vrai quand les sous-titres sont déjà dans l'affiche */
 function dessineE(c, P, sc, i, u, g){
-  const st = ST, LM = (sc.medias || []).map(k => M_COURANT.get(k)).filter(k => k?.el), d = +sc.dur, sous = P.sous && sc.voix && sc.type !== 'fin', tx = texteE(sc, u, P) || {}, T = st.teintes[P.teinte || 0] || st.teintes[0];
+  const st = ST.esth ? ST : STYLES.atlas, LM = (sc.medias || []).map(k => M_COURANT.get(k)).filter(k => k?.el), d = +sc.dur, sous = P.sous && sc.voix && sc.type !== 'fin', tx = texteE(sc, u, P) || {}, T = st.teintes[P.teinte || 0] || st.teintes[0];
   let m = sc.type === 'voix' && !sc.media ? null : plan(P.style, sc, u, M_COURANT).m; if (LM.length) m = LM[sc.type === 'mur' ? Math.min(LM.length - 1, Math.floor(u / d * LM.length)) : Math.min(LM.length - 1, tx.n || 0)]; if (!m?.el) m = null;
   const x = {sc, t: u, d, i, g, T, m, fin: sc.type === 'fin', face: sc.type === 'clip' && !!m, u, ...tx, bas: sous && !tx.cap ? 1310 : 1470, st: sous}; if (i === 0 && x.u === u && !x.tm) x.u = u + .35; x.S = m && st.look && !x.fin ? sujetE(m, st.look) : null; if (x.S && !x.S.vif && st.etroit && x.S.b[2] * x.S.cv.width > (P.style === 'heros' ? 1.35 : 1.02) * x.S.b[3] * x.S.cv.height) x.S = null; /* un visage à l'écran : le texte passe dessous, jamais dessus */
   if (P.style === 'manifeste' && m?.sujet?.b && m.sujet.g === 'perso' && m.sujet.b[2] * m.w < 1.05 * m.sujet.b[3] * m.h && m.sujet.b[1] < .45) x.face = true;
-  if (P.style === 'rubans' && x.S && !sous) x.bas = 1590; c.save(); (x.fin ? ESTH.defile : ESTH[P.style])(c, x.fin && P.style !== 'defile' ? {...x, T: [CH.couleurs.accent || '#fffa00']} : x); c.restore();
+  if (P.style === 'atlas') x.L = lieuDe(P, i); if (x.m) x.autres = (sc.plans || []).map(k => M_COURANT.get(k)).filter(k => k?.el); if (P.style === 'rubans' && x.S && !sous) x.bas = 1590; c.save(); (x.fin ? ESTH.defile : sc.type === 'carte' ? ESTH.atlas : ESTH[P.style])(c, x.fin && P.style !== 'defile' ? {...x, T: [CH.couleurs.accent || '#fffa00']} : x); c.restore();
   if (x.qui && u > .4 && u < 4.5){ c.save(); const p = expo((u - .4) / .5); c.globalAlpha = p * clamp((4.5 - u) * 3); const [qx, qy] = {une: [76, 630], tapis: [176, 200], rubans: [60, 350]}[P.style] || [60, 246]; c.fillStyle = T[0]; c.fillRect(qx, qy + 4, 8, 104 * p); petitE(c, x.qui[0], qx + 30, qy, 700, {s: 52, g: 800, max: 1, coul: CREME, ombre: 1, t: 9}); if (x.qui[1]) petitE(c, x.qui[1], qx + 30, qy + 62, 700, {s: 38, g: 600, max: 1, coul: CREME, ombre: 1, t: 9}); c.restore(); }
   sc._photo = !!m; return !!tx.cap || !sous;
 }

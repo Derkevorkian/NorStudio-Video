@@ -1,6 +1,6 @@
 /* BANDE-SON créée par l'application : percussions et basse calculées sur l'appareil, calées sur les coupes de la vidéo.
    Aucun enregistrement extérieur, donc aucun droit d'auteur à demander. 120 battements par minute, comme le style Choc. */
-const BANDES = {tension: 'Tension (actu, dénonciation)', marche: 'Marche (mobilisation)', grave: 'Grave (mémoire)'};
+const BANDES = {tension: 'Tension (actu, dénonciation)', marche: 'Marche (mobilisation)', grave: 'Grave (mémoire)', enquete: 'Enquête (documentaire)'};
 let SON = null; /* dernière bande-son calculée, gardée tant que les coupes ne changent pas */
 function bandeSon(P){ const k = JSON.stringify([P.bande, P.scenes.map(s => [+s.dur, s.type, s.fond])]); if (SON?.k !== k){ const b = composeSon(P); SON = {k, b}; b.catch(() => { SON = null; }); } return SON.b; }
 async function composeSon(P){
@@ -17,10 +17,13 @@ async function composeSon(P){
   /* où tombent les coupes, et où la vidéo respire */
   const C = []; let a = 0; for (const s of P.scenes){ C.push({a, b: a + +s.dur, s}); a += +s.dur; } const en = t => C.find(x => t < x.b - .001) || C.at(-1), fin = C.at(-1).a, genre = BANDES[P.bande] ? P.bande : 'tension', T = .5;
   C.forEach((x, i) => { choc(x.a, i && x.s.type !== 'chiffre' && x.s.fond === 'noir' ? .62 : 1); if (i){ const w = Math.min(.45, (x.a - C[i - 1].a) * .4); sec(x.a - w * .6, w * .6, .12, 'bandpass', 900, 1, 4200); } if (x.s.type === 'chiffre' || x.s.fond === 'jaune') monte(Math.max(0, x.a - 1), Math.min(1, x.a), .34); });
+  /* la plongée sur la carte : un souffle qui descend, des crans de cadran, puis l'arrivée */
+  for (const x of C) if (x.s.type === 'lieu' || x.s.type === 'carte'){ const dz = Math.min(1.7, (x.b - x.a) * .6); sec(x.a, dz, .34, 'bandpass', 2600, .9, 260); for (let k = 0; k < 9; k++) sec(x.a + dz * (k / 9) ** .7, .025, .2, 'highpass', 3800); choc(x.a + dz * .8, .8); }
   const RE = 73.42, N = [0, 0, 3, 0, 1, 0, -2, 0], M1 = [12, 15, 13, 12, 7, 8, 7, 3], hz = n => RE * 2 ** (n / 12);
   for (let k = 0, t = 0; t < Math.min(D, fin + .01); k++, t = k * T / 2){ /* doubles pas : quatre par seconde */
     const x = en(t), i = C.indexOf(x), jaune = x.s.fond === 'jaune', q = k % 4, m = Math.floor(k / 8) % N.length, plein = i > 0;
     if (genre === 'grave'){ if (k % 8 === 0){ peau(t, 58, .8); peau(t + .24, 52, .45); } if (k % 16 === 0){ filtre(t, hz(N[m]), 3.9, .2, 'sawtooth', 420); filtre(t, hz(N[m] + 7), 3.9, .12, 'triangle', 700); } if (k % 8 === 4) filtre(t, hz(M1[m] + 12), 1.8, .16, 'triangle', 1800); continue; }
+    if (genre === 'enquete'){ sec(t, .02, q % 2 ? .1 : .2, 'highpass', 5200); if (k % 4 === 0){ ton(t, 62, 40, .34, .8); ton(t + .2, 56, 38, .28, .45); } if (k % 16 === 0){ filtre(t, hz(N[m]), 4.1, .22, 'sawtooth', 380); filtre(t, hz(N[m] + 7), 4.1, .12, 'sawtooth', 520); } if (plein && k % 4 === 2) filtre(t, hz(M1[(k >> 2) % 8] + 24), 1.5, .17, 'triangle', 2600); if (plein && k % 16 >= 12) char(t + T / 4, .5); if (k % 32 === 28) monte(t, 2 * T, .16); continue; }
     if (jaune){ if (q === 0) filtre(t, hz(N[m]), .4, .25, 'sawtooth', 500); char(t, .6); continue; } /* respiration avant la revendication */
     if (genre === 'marche'){ if (k % 2 === 0) grosse(t, plein ? .85 : .5); if (plein){ if (q === 2) claque(t, .8); if (k % 8 > 4){ sec(t, .07, .22, 'bandpass', 2100, .8); sec(t + .125, .06, .16, 'bandpass', 2100, .8); } if (k % 8 === 7) peau(t, 95, .8); if (k % 16 === 0) [0, 7, 12, 15].forEach(n => filtre(t, hz(N[m] + n + 12), .8, .1, 'sawtooth', 1500)); } filtre(t, hz(N[m]), .2, .26, 'sawtooth', 620); continue; }
     if (k % 2 === 0) grosse(t, plein ? .95 : .45); char(t, k % 2 ? 1 : .5); if (plein){ char(t + T / 4, .45); if (q === 2) claque(t, .75); if (k % 8 === 7) peau(t, 82, .9); if (k % 16 === 13){ peau(t, 110, .7); peau(t + .125, 95, .7); } filtre(t, hz(M1[(k + m) % 8] + 12), .17, .075, 'square', 2400); }

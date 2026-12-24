@@ -129,8 +129,8 @@ Hrant Dink n’a pas été tué pour ce qu’il avait fait. Il a été tué pour
 
 /* ---------- une actu devient une vidéo ---------- */
 function projetActu(a){
-  const P = {...projetVide('actu', a.t), modele: 'actu', serie: a.serie || 'Actu', style: 'manifeste', bande: a.bande || 'tension', volMusique: 60, sous: false, actu: a.id || '', valider: 1, ouv: a.ouv || '', legende: a.leg || legendeVide(a.t), tags: a.tags || '#FRANorSeround', long: a.long || ''};
-  P.scenes = a.s.map(s => S(s.type, structuredClone(s))); poseBiblio(P); styleAuto(P); if (P.style === 'manifeste') P.bande = 'grave'; const fin = window.BOUCLES?.[a.id]; if (fin) boucle(P, fin); return P;
+  const P = {...projetVide('actu', a.t), modele: 'actu', serie: a.serie || 'Actu', style: 'atlas', bande: a.bande || 'tension', volMusique: 60, sous: false, actu: a.id || '', valider: 1, ouv: a.ouv || '', legende: a.leg || legendeVide(a.t), tags: a.tags || '#FRANorSeround', long: a.long || ''};
+  P.scenes = a.s.map(s => S(s.type, structuredClone(s))); poseCartes(P, a.id); poseBiblio(P); styleAuto(P); const fin = window.BOUCLES?.[a.id]; if (fin) boucle(P, fin); return P;
 }
 /* ph → photos de la bibliothèque : la première est la photo de la scène, les suivantes alternent avec elle */
 /* ouverture : jamais une photo fixe. On choisit un extrait qui bouge, en rapport avec le sujet, toujours le même pour une vidéo donnée. */
