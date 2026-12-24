@@ -7,6 +7,10 @@ Object.assign(STYLES, {
   cinema: {nom: 'Cinéma', but: 'Photo plein écran, texte fin, rythme lent', titre: 'EB Garamond', texte: 'EB Garamond', caps: false, centre: true, entete: false, transition: 'fondu', traitement: 'film', bandes: true, voile: .85, accent: '#f3d98b', fondNu: 'nuit', sous: 'simple', echelle: .92},
   archives: {nom: 'Archives', but: 'Papier, photo noir et blanc, surligneur', titre: 'Playfair Display', texte: 'Special Elite', poids: 400, caps: false, marqueur: true, papier: true, cadre: 'tirage', transition: 'fondu', traitement: 'nb', echelle: .82, sous: 'boite'},
   collage: {nom: 'Collage', but: 'Photos scotchées sur fond de couleur', cadre: 'scotch', penche: true, transition: 'coupe', traitement: 'contraste', sous: 'contour', echelle: .9, tag: 'Permanent Marker'},
+  /* inspirés de vidéos vues sur Instagram le 24 décembre 2026 : les nôtres du 24 avril, puis des codes courants dans le mouvement */
+  terrain: {nom: 'Terrain', but: 'Comme nos vidéos du 24 avril : nom de la ville en grand, trait fin, date dessous', coupes: true, teinte: false, titre: 'Archivo', poidsT: 900, large: 'expanded', ligne: true, ombre: true, entete: 'coins', transition: 'coupe', traitement: 'aucun', grain: false, sous: 'contour', voile: .6, accent: '#ffb21a', echelle: .8},
+  communique: {nom: 'Communiqué', but: 'Titre penché, bandeau rouge puis mots jaunes, trait rouge dessous', coupes: true, teinte: false, titre: 'Archivo', poidsT: 900, large: 'condensed', ital: true, ruban: true, trait: 'droit', rouge: '#d3101b', ombre: true, transition: 'choc', traitement: 'contraste', fondNu: 'encre', sous: 'contour', voile: 1.08, echelle: 1.05},
+  rouge: {nom: 'Rouge et noir', but: 'Noir et blanc, panneau rouge, coup de pinceau. Le plus combatif', coupes: true, teinte: false, panneau: true, decale: true, trait: 'pinceau', rouge: '#e4202b', accent: '#ff4b50', ombre: true, transition: 'choc', traitement: 'nb', fondNu: 'ararat', sous: 'contour', voile: 1.05, echelle: .98},
   typo: {nom: 'Mots géants', but: 'Le texte remplit l’écran, mot après mot', mots: true, entete: false, transition: 'coupe', grain: true, sous: 'boite'}
 });
 
@@ -33,12 +37,33 @@ function objetPhoto(c, m, x, y, w, h, rot, p, genre, sc, zoom = 1){
 /* ---------- style Choc : tout tombe sur un temps, 120 battements par minute ---------- */
 const TEMPS = .5, frappe = (t, v = 9) => Math.exp(-(t % TEMPS) * v);
 /* la photo change de cadrage, ou de photo, toutes les secondes */
-function fondChoc(c, sc, t, i, M){
-  const L = [sc.media, ...(sc.plans || [])].map(x => M.get(x)).filter(x => x?.kind === 'photo'), k = Math.floor((t + .001) / (2 * TEMPS)), v = t - k * 2 * TEMPS, m = L[k % L.length], n = L.length > 1 ? Math.floor(k / L.length) + i + k : k + i;
-  const [z, dx, dy] = [[1.06, 0, 0], [1.42, -.22, .06], [1.18, .2, -.05], [1.6, .05, .12]][L.length > 1 ? n % 3 : k ? 1 + (n % 3) : 0], cv = traite(m), sens = n % 2 ? 1 : -1, fx = clamp((sc.cx ?? 50) / 100 + dx + sens * .05 * (v - .5)), fy = clamp((sc.cy ?? 40) / 100 + dy);
-  couvre(c, cv, cv.width, cv.height, z + .06 * v + .16 * Math.exp(-v * 11), fx, fy);
-  if ((i * 3 + k) % 5 === 3){ c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#777'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = CH.couleurs.accent; c.fillRect(0, 0, W, H); c.restore(); }
+function fondChoc(c, sc, pl, i){
+  const {m, k, v, n: nb} = pl, n = nb > 1 ? Math.floor(k / nb) + i + k : k + i, film = m.kind === 'video', x = film ? vue(m) : source(m), sens = n % 2 ? 1 : -1;
+  const [z, dx, dy] = (film ? [[1.02, 0, 0], [1.26, -.12, .04], [1.1, .1, -.03], [1.36, .03, .08]] : [[1.06, 0, 0], [1.42, -.22, .06], [1.18, .2, -.05], [1.6, .05, .12]])[nb > 1 ? n % 3 : k ? 1 + (n % 3) : 0], fx = clamp((sc.cx ?? 50) / 100 + dx + sens * .05 * (v - .5)), fy = clamp((sc.cy ?? 40) / 100 + dy);
+  if (x){ c.save(); if (film && ST.traitement !== 'contraste') c.filter = FILTRES[ST.traitement] || 'none'; couvre(c, x.el, x.w, x.h, z * (film ? sc.zoom || 1 : 1) + .06 * v + .16 * Math.exp(-v * 11), fx, fy); c.restore(); }
+  if (ST.panneau) panneau(c, i + k, v);
+  if (ST.teinte !== false && (i * 3 + k) % 5 === 3){ c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#777'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = CH.couleurs.accent; c.fillRect(0, 0, W, H); c.restore(); }
 }
+/* ---------- décors des styles Terrain, Communiqué, Rouge et noir ---------- */
+/* panneau rouge qui glisse sur la photo noir et blanc */
+function panneau(c, n, v){ const e = outC(v / .3), w = [430, 330, 1080, 560][n % 4], g = n % 2; c.save(); c.globalCompositeOperation = 'multiply'; const d = c.createLinearGradient(0, 300, 0, 1050); d.addColorStop(0, ST.rouge); d.addColorStop(1, '#4a070b'); c.fillStyle = d; if (w === W) c.fillRect(0, 0, W, H * .5 * e); else c.fillRect(g ? 0 : W - w * e, 0, w * e, H); c.restore(); }
+/* trois coups de pinceau secs */
+function pinceau(c, x, y, w, p){ for (const [dx, dy, l, h, q] of [[0, 0, 1, 15, 0], [.12, 20, .8, 9, .15], [.05, -9, .55, 5, .3]]){ const e = clamp((p - q) / (1 - q)); if (e <= 0) continue; const a = x + w * dx, L = w * l * e; c.beginPath(); c.moveTo(a, y + dy + 8); c.quadraticCurveTo(a + L * .5, y + dy - 14, a + L, y + dy - 18); c.quadraticCurveTo(a + L * .55, y + dy + h - 8, a + 14, y + dy + 8 + h); c.fill(); } }
+/* l'Ararat vu d'Erevan : le petit sommet à gauche, le grand à droite */
+let ARARAT = null;
+function ararat(c, t, i, rouge, bas){
+  if (!ARARAT){ ARARAT = document.createElement('canvas'); ARARAT.width = 1200; ARARAT.height = 700; const g = ARARAT.getContext('2d'); let z = 23; const r = () => (z = z * 16807 % 2147483647) / 2147483647;
+    const mont = (L, coul, neige) => { g.save(); g.beginPath(); g.moveTo(L[0][0], 700); L.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(L.at(-1)[0], 700); g.closePath(); g.clip(); g.fillStyle = coul; g.fillRect(0, 0, 1200, 700); const s = L.reduce((a, b) => b[1] < a[1] ? b : a);
+      for (let k = 0; k < 900; k++){ const y = s[1] + Math.pow(r(), 1.5) * (700 - s[1]), x = s[0] + (r() - .5) * 2.2 * (y - s[1] + 20), l = 12 + r() * 60, d = x < s[0] ? -1 : 1; g.strokeStyle = r() < neige * (1 - (y - s[1]) / 420) ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.5)'; g.lineWidth = 1 + r() * 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + d * l * .55, y + l); g.stroke(); } g.restore(); };
+    mont([[0, 560], [90, 480], [170, 400], [215, 350], [245, 340], [290, 385], [380, 470], [500, 545], [620, 600]], '#c81e28', .12);
+    mont([[330, 600], [450, 520], [560, 415], [640, 300], [700, 205], [742, 160], [790, 150], [840, 178], [900, 250], [1000, 370], [1110, 470], [1200, 530]], '#6d7078', .75); }
+  c.fillStyle = rouge ? '#d01822' : '#0b0d13'; c.fillRect(0, 0, W, H); c.save(); const z = 1.12 + .03 * t, w = 1200 * z, x = (W - w) * (.35 + .3 * (i % 2)) - t * 6; if (rouge){ c.globalCompositeOperation = 'multiply'; c.globalAlpha = .55; } else c.globalAlpha = .9; c.drawImage(ARARAT, x, bas ? 1180 : 420, w, 700 * z); c.restore(); if (bas) return;
+  const g = c.createLinearGradient(0, 900, 0, 1260), f = rouge ? '208,24,34' : '11,13,19'; g.addColorStop(0, `rgba(${f},0)`); g.addColorStop(1, `rgba(${f},1)`); c.fillStyle = g; c.fillRect(0, 900, W, H - 900);
+}
+/* fond sans photo du style Communiqué : bleu nuit, bandes rouges qui glissent */
+function encre(c, t, i, rouge){ const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, rouge ? '#e01924' : '#26304a'); g.addColorStop(1, rouge ? '#8d0a12' : '#080b14'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, H / 2); c.rotate(-.32); c.globalAlpha = rouge ? .16 : .5; c.fillStyle = rouge ? '#000' : ST.rouge; const d = (t * 90 + i * 210) % 1500; c.fillRect(-1400 + d, -760, 900, 26); c.fillRect(900 - d, -640, 700, 12); c.fillRect(-900 + d * .6, 820, 1100, 18); c.restore(); }
+/* NS à gauche, logo officiel en couleur à droite, comme sur nos vidéos */
+function coins(c, clair){ c.save(); c.globalAlpha = .92; c.fillStyle = clair ? CH.couleurs.sombre : '#fff'; c.font = '400 76px "Bebas Neue",Impact,sans-serif'; c.fillText('NS', SAFE.x, 296); c.restore(); const im = LOGO.couleur || LOGO[clair ? 'noir' : 'blanc']; if (im && CH.logo) c.drawImage(im, 846, 222, 114, 114 * im.height / im.width); }
 /* bandeau qui défile, avec le logo noir posé dessus */
 function bandeau(c, P, t, i, u){
   const C = CH.couleurs, y = 220, h = 66, im = LOGO.noir, s = [P.serie, P.scenes.find(x => x.tag)?.tag, CH.signature].filter(Boolean).map(x => typo(x).toLocaleUpperCase('fr')), tx = [...new Set(s)].join('   /   ') + '   /   '; c.save();
@@ -69,6 +94,7 @@ function motsGeants(c, sc, t, i){
 
 /* ---------- nouveaux types de scènes ---------- */
 Object.assign(TYPES, {
+  lieu: {nom: 'Ville et date', dur: 2, photo: true, champs: [['titre', 'Ville ou lieu', 'ligne'], ['date', 'Date', 'ligne']]},
   photo: {nom: 'Photo plein écran', dur: 4, photo: true, champs: [['tag', 'Étiquette', 'ligne'], ['texte', 'Texte (facultatif)', 'texte']]},
   diapo: {nom: 'Diaporama', dur: 10, multi: [2, 12], champs: [['titre', 'Titre qui reste (facultatif)', 'texte'], ['items', 'Une ligne de texte par photo', 'liste']]},
   mur: {nom: 'Mur de photos', dur: 5, multi: [3, 9], champs: [['titre', 'Titre par-dessus', 'texte']]},
@@ -78,6 +104,12 @@ Object.assign(TYPES, {
 });
 const lib = s => (s || '').replace(/^\*/, '').trim();
 Object.assign(DESSIN, {
+  lieu(c, sc, t, o){
+    if (!sc.titre) return; const tx = typo(sc.titre).toLocaleUpperCase('fr'), p = outC(t / .28), coul = o.encre, y = o.bas - 150; c.save(); let s = Math.round(170 * (ST.echelle || 1)); c.font = fT(s); while (c.measureText(tx).width > SAFE.w - 110 && s > 40) c.font = fT(s -= 4); const w = c.measureText(tx).width;
+    c.save(); c.beginPath(); c.rect(0, y - s * 1.3, W, s * 1.3 + 24); c.clip(); if (!o.clair){ c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 22; } c.fillStyle = coul; c.fillText(tx, SAFE.x, y + (1 - p) * s * 1.2); c.restore();
+    const e = outB((t - .22) / .3); if (e > 0){ const r = 21; c.translate(SAFE.x + w + 52, y - s * .5); c.scale(e, e); c.fillStyle = '#ff2d2d'; c.beginPath(); c.arc(0, 0, r, Math.PI * .85, Math.PI * .15); c.lineTo(0, r * 2.1); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r * .4, 0, 7); c.fill(); } c.restore();
+    c.save(); c.fillStyle = coul; c.fillRect(SAFE.x, y + 34, Math.max(620, Math.min(SAFE.w, w + 110)) * outC((t - .1) / .5), 5); c.restore(); if (sc.date) espace(c, sc.date, SAFE.x, y + 100, 46, clamp((t - .35) / .3), coul);
+  },
   photo(c, sc, t, o){
     if (!sc.texte && !sc.tag) return; const b = bloc(c, sc.texte, {x: SAFE.x, y: o.haut + 60, w: SAFE.w, h: o.bas - o.haut - 60, max: 118, min: 48, ancre: 1, color: o.encre, fondClair: o.clair, t}); etiquette(c, sc.tag, SAFE.x, b.y - 14, t, o);
   },

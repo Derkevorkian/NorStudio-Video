@@ -19,7 +19,7 @@ async function ouvreMedia(id, blob, o = {}){
   else if (ty.startsWith('video')){
     const v = m.el = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = m.url;
     await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = () => ko(0); setTimeout(() => ko(0), 20000); }).catch(() => { throw new Error('Ce clip ne se lit pas dans ce navigateur. Convertis-le en MP4 H.264. Sur iPhone : Réglages, Appareil photo, Formats, Le plus compatible.'); });
-    m.kind = 'video'; m.w = v.videoWidth; m.h = v.videoHeight; if (!m.w) throw new Error('Ce clip ne se lit pas dans ce navigateur. Convertis-le en MP4 H.264.'); if (blob.size < 4e8) m.buf = await sonDe();
+    m.kind = 'video'; m.w = v.videoWidth; m.h = v.videoHeight; if (!m.w) throw new Error('Ce clip ne se lit pas dans ce navigateur. Convertis-le en MP4 H.264.'); if (o.leger) m.sonDe = sonDe; else if (blob.size < 4e8) m.buf = await sonDe();
   } else {
     const i = m.el = new Image(); i.src = m.url; try { await i.decode(); } catch { throw new Error('Cette image ne se lit pas. Essaie en JPG ou PNG.'); }
     m.kind = 'photo'; m.w = i.naturalWidth; m.h = i.naturalHeight;
@@ -33,25 +33,46 @@ async function photoBiblio(k){ const id = 'ph:' + k; if (M.has(id)) return M.get
 const idsDe = p => [...p.scenes.flatMap(s => [s.media, s.audio, ...(s.medias || []), ...(s.plans || [])]), p.musique, p.voixOff].filter(Boolean);
 async function chargeMedias(p){ for (const id of idsDe(p)) if (!M.has(id) && id.startsWith('ph:')) await photoBiblio(id.slice(3)).catch(() => {}); else if (!M.has(id)){ const r = await idb('medias', 'readonly', s => s.get(id)); if (r?.blob) await ouvreMedia(id, r.blob, r).catch(() => {}); } }
 
-/* ---------- mes photos : gardées sur l'appareil, mises toutes seules dans les nouvelles vidéos ---------- */
+/* ---------- mes photos et vidéos : gardées sur l'appareil, mises toutes seules dans les nouvelles vidéos ---------- */
+/* x = {id, r: rayon, n: nom, c: crédit, l: 'Ville, date', v: 1 si vidéo, d: durée} */
 let MIENNES = store.get('miennes', []);
 const RAYONS = {mob: ['Mobilisations, militants', ['manif', 'drapeau', 'jeunesse', 'manifparis', 'marchela']], mem: ['24 avril, mémoire', ['memorial', 'flamme', 'file24', 'procession', 'manifparis', 'marchela']], autre: ['Autre : je choisis moi-même', []]};
+/* chaque emploi d'une même vidéo montre un autre moment */
+function moments(){ const ou = {}; return (id, dur) => { const x = MIENNES.find(m => m.id === id), libre = Math.max(0, (x?.d || 0) - dur), p = ou[id] ?? 0; ou[id] = p + Math.max(dur, 2.3); return libre ? +(p % libre).toFixed(2) : 0; }; }
+function poseMienne(s, id, moment){ s.media = id; delete s.auto; if (MIENNES.find(m => m.id === id)?.v){ s.debut = moment(id, +s.dur); s.muet = true; s.auto = 1; } return s; }
 /* à la place d'une photo d'ambiance seulement : une photo qui montre un fait précis (l'Assemblée, la cathédrale) reste */
 function mesImages(p){
-  const dans = r => MIENNES.filter(x => x.r === r), F = {mob: dans('mob'), mem: dans('mem')}; if (!F.mob.length && !F.mem.length) return;
-  const n = {mob: Math.floor(Math.random() * 97), mem: Math.floor(Math.random() * 97)}, prend = id => { const k = String(id).slice(3), r = ['mob', 'mem'].find(r => F[r].length && RAYONS[r][1].includes(k)); return r ? F[r][n[r]++ % F[r].length].id : id; };
-  for (const s of p.scenes){ if (s.type === 'voix' || TYPES[s.type].multi) continue; if (String(s.media).startsWith('ph:')) s.media = prend(s.media); if (s.plans) s.plans = [...new Set(s.plans.map(prend))].filter(x => x !== s.media); }
+  /* les vidéos d'abord : elles bougent */
+  const dans = r => MIENNES.filter(x => x.r === r).sort((a, b) => (b.v || 0) - (a.v || 0)), F = {mob: dans('mob'), mem: dans('mem')}; if (!F.mob.length && !F.mem.length) return;
+  const n = {mob: 0, mem: 0}, moment = moments(), prend = id => { const k = String(id).slice(3), r = ['mob', 'mem'].find(r => F[r].length && RAYONS[r][1].includes(k)); return r ? F[r][n[r]++ % F[r].length].id : id; };
+  for (const s of p.scenes){ if (s.type === 'voix' || TYPES[s.type].multi) continue; if (String(s.media).startsWith('ph:')){ const id = prend(s.media); if (id !== s.media) poseMienne(s, id, moment); }
+    if (s.plans){ s.plans = [...new Set(s.plans.map(prend))].filter(x => x !== s.media); for (const id of s.plans) if (MIENNES.find(m => m.id === id)?.v) (s.departs ??= {})[id] = moment(id, 2); } }
+}
+/* modèle « Retour en images » : une scène par fichier, avec la ville et la date données dans Mes photos et vidéos */
+function scenesRetour(){
+  const L = MIENNES.filter(x => x.r !== 'autre').sort((a, b) => (b.v || 0) - (a.v || 0)).slice(0, 8), moment = moments(); if (!L.length) return null; const vus = new Set();
+  return [poseMienne(S('accroche', {dur: 3, texte: '[Ce qu’on a dit *dans la rue*, en une phrase]'}), L[0].id, moment), ...L.map(x => { const [v, ...d] = String(x.l || '').split(','), neuf = v.trim() && !vus.has(x.l); vus.add(x.l); return poseMienne(neuf ? S('lieu', {dur: 2.5, titre: v.trim(), date: d.join(',').trim()}) : S('photo', {dur: 2, tag: '', texte: ''}), x.id, moment); }), S('appel', {dur: 3, titre: 'La prochaine fois, *viens*', texte: '[Date ou contact]'}), S('fin', {dur: 2.5})];
 }
 async function allege(f){ const i = await createImageBitmap(f), k = Math.min(1, 2160 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, 'image/jpeg', .88)); }
-async function ajouteMiennes(files, r, credit){
-  let n = 0, ko = 0; for (const f of files){ try { const b = await allege(f), id = 'moi:' + uid(), x = {id, r, n: f.name.replace(/\.[^.]+$/, ''), c: credit}; await ouvreMedia(id, b, {nom: x.n, credit}); await idb('medias', 'readwrite', s => s.put({blob: b, nom: x.n, credit}, id)); MIENNES.push(x); n++; } catch { ko++; } }
-  store.set('miennes', MIENNES); miennes(); toast([n && `${n} photo${n > 1 ? 's ajoutées' : ' ajoutée'}`, ko && `${ko} illisible${ko > 1 ? 's' : ''} : essaie en JPG ou PNG`].filter(Boolean).join('. '));
+/* petite image d'une vidéo : la liste s'affiche sans rouvrir les gros fichiers */
+async function vignetteVideo(m){ await caleVideo(m, Math.min(1, m.el.duration / 3)); const c = document.createElement('canvas'), k = 360 / Math.max(m.w, m.h); c.width = Math.round(m.w * k); c.height = Math.round(m.h * k); c.getContext('2d').drawImage(m.el, 0, 0, c.width, c.height); return new Promise(ok => c.toBlob(ok, 'image/jpeg', .8)); }
+const estVideo = f => f.type.startsWith('video') || /\.(mp4|mov|m4v|webm)$/i.test(f.name);
+async function ajouteMiennes(files, r, credit, lieu){
+  const n = [0, 0], ko = []; let i = 0; for (const f of files){ $('nbMiennes').textContent = `Ajout ${++i} sur ${files.length}…`; const id = 'moi:' + uid(); try {
+    const x = {id, r, n: f.name.replace(/\.[^.]+$/, ''), c: credit, l: lieu}; let rec;
+    if (estVideo(f)){ const b = f.type.startsWith('video') ? f : new Blob([f], {type: 'video/mp4'}), m = await ouvreMedia(id, b, {nom: x.n, credit, leger: 1}); if (!isFinite(m.el.duration)) throw new Error('Durée illisible. Convertis ce clip en MP4.'); x.v = 1; x.d = +m.el.duration.toFixed(2); rec = {blob: b, nom: x.n, credit, leger: 1, vig: await vignetteVideo(m)}; }
+    else { const b = await allege(f).catch(() => { throw new Error('Photo illisible. Essaie en JPG ou PNG.'); }); await ouvreMedia(id, b, {nom: x.n, credit}); rec = {blob: b, nom: x.n, credit}; }
+    if (await idb('medias', 'readwrite', s => s.put(rec, id)) == null) throw new Error('Le navigateur n’a pas pu le garder. Libère de la place ou quitte la navigation privée.'); MIENNES.push(x); n[x.v ? 1 : 0]++;
+  } catch (e){ M.delete(id); ko.push(`${f.name} : ${e.message}`); } }
+  store.set('miennes', MIENNES); await miennes(); $('koMiennes').textContent = ko.join('\n'); toast([n[1] && `${n[1]} vidéo${n[1] > 1 ? 's ajoutées' : ' ajoutée'}`, n[0] && `${n[0]} photo${n[0] > 1 ? 's ajoutées' : ' ajoutée'}`, ko.length && `${ko.length} fichier${ko.length > 1 ? 's refusés' : ' refusé'}`].filter(Boolean).join('. '));
 }
 async function mienne(x){ if (!M.has(x.id)){ const r = await idb('medias', 'readonly', s => s.get(x.id)); if (r?.blob) await ouvreMedia(x.id, r.blob, r).catch(() => {}); } return M.get(x.id); }
+const VIG = new Map(); async function vigDe(x){ if (VIG.has(x.id)) return VIG.get(x.id); const r = await idb('medias', 'readonly', s => s.get(x.id)), u = r?.vig || r?.blob ? URL.createObjectURL(r.vig || r.blob) : null; if (u) VIG.set(x.id, u); return u; }
+const dureeTxt = d => `${Math.floor(d / 60)}:${String(Math.round(d % 60)).padStart(2, '0')}`;
 async function miennes(){
-  const g = $('miennes'); if (!g) return; const L = []; for (const x of MIENNES){ const m = await mienne(x); if (m) L.push([x, m]); }
-  g.replaceChildren(...L.map(([x, m]) => el('div', {class: 'mienne'}, el('img', {src: m.url, alt: x.n}), el('select', {'aria-label': 'Rayon de ' + x.n, onchange(e){ x.r = e.target.value; store.set('miennes', MIENNES); }}, ...Object.entries(RAYONS).map(([k, r]) => { const o = el('option', {value: k}, r[0]); o.selected = k === x.r; return o; })), el('button', {onclick(){ const i = MIENNES.indexOf(x); MIENNES.splice(i, 1); store.set('miennes', MIENNES); miennes(); toast('Photo retirée', 'Annuler', () => { MIENNES.splice(i, 0, x); store.set('miennes', MIENNES); miennes(); }); }}, 'Retirer'))));
-  $('nbMiennes').textContent = L.length ? `${L.length} photo${L.length > 1 ? 's' : ''} sur cet appareil.` : 'Aucune photo pour l’instant.';
+  const g = $('miennes'); if (!g) return; const L = []; for (const x of MIENNES){ const u = await vigDe(x); if (u) L.push([x, u]); } const sauve = () => store.set('miennes', MIENNES);
+  g.replaceChildren(...L.map(([x, u]) => el('div', {class: 'mienne'}, el('div', {class: 'mi'}, el('img', {src: u, alt: x.n}), x.v && el('span', {class: 'num'}, 'Vidéo ' + dureeTxt(x.d))), el('select', {'aria-label': 'Rayon de ' + x.n, onchange(e){ x.r = e.target.value; sauve(); }}, ...Object.entries(RAYONS).map(([k, r]) => { const o = el('option', {value: k}, r[0]); o.selected = k === x.r; return o; })), el('input', {value: x.l || '', placeholder: 'Ville, date', 'aria-label': 'Ville et date de ' + x.n, onchange(e){ x.l = e.target.value.trim(); sauve(); }}), el('button', {onclick(){ const i = MIENNES.indexOf(x); MIENNES.splice(i, 1); sauve(); miennes(); toast(x.v ? 'Vidéo retirée' : 'Photo retirée', 'Annuler', () => { MIENNES.splice(i, 0, x); sauve(); miennes(); }); }}, 'Retirer'))));
+  const v = L.filter(([x]) => x.v).length, p = L.length - v; $('nbMiennes').textContent = L.length ? [v && `${v} vidéo${v > 1 ? 's' : ''}`, p && `${p} photo${p > 1 ? 's' : ''}`].filter(Boolean).join(' et ') + ' sur cet appareil.' : 'Rien pour l’instant.';
 }
 
 /* ---------- état ---------- */
@@ -70,7 +91,7 @@ function peins(){
   const D = duree(P); $('barre').max = D; $('barre').value = T; $('chrono').textContent = `${mm(T)} / ${mm(D)}`;
 }
 let vaTok = 0;
-async function va(t){ const k = ++vaTok; T = clamp(t, 0, Math.max(0, duree(P) - .01)); const {i, u} = ou(P, T), m = M.get(P.scenes[i].media); if (m?.kind === 'video') await caleVideo(m, (+P.scenes[i].debut || 0) + u); if (k === vaTok && !joue) peins(); }
+async function va(t){ const k = ++vaTok; T = clamp(t, 0, Math.max(0, duree(P) - .01)); const {i, u} = ou(P, T), x = plan(P.style, P.scenes[i], u, M); if (x.m?.kind === 'video') await caleVideo(x.m, x.s); if (k === vaTok && !joue) peins(); }
 function pause(){ if (!joue) return; cancelAnimationFrame(joue.raf); try { joue.src?.stop(); } catch {} joue = null; M.forEach(m => m.kind === 'video' && m.el.pause()); $('lire').textContent = 'Lire'; }
 let AC;
 async function lire(){
@@ -80,9 +101,7 @@ async function lire(){
   const t0 = performance.now() - T * 1000;
   const pas = () => {
     if (joue !== J) return; T = (performance.now() - t0) / 1000; const D = duree(P); if (T >= D){ T = D - .01; pause(); peins(); return; }
-    const {i, u} = ou(P, T), sc = P.scenes[i], act = M.get(sc.media);
-    M.forEach(m => { if (m.kind === 'video' && m !== act && !m.el.paused) m.el.pause(); });
-    if (act?.kind === 'video'){ const v = (+sc.debut || 0) + u; if (v < act.el.duration){ if (Math.abs(act.el.currentTime - v) > .3) act.el.currentTime = v; if (act.el.paused) act.el.play().catch(() => {}); } }
+    const {i, u} = ou(P, T); suis(P, P.scenes[i], u, M);
     peins(); J.raf = requestAnimationFrame(pas);
   }; pas();
 }
@@ -122,10 +141,10 @@ function glisse(v, min, max, fn, pas = 1){ return el('input', {type: 'range', mi
 function fichier(txt, accept, fn, multiple){ return el('label', {class: 'btn'}, txt, el('input', {type: 'file', accept, multiple, onchange: async e => { const F = [...e.target.files]; e.target.value = ''; if (!F.length) return; toast('Lecture du fichier…'); try { for (const f of F) await fn(f); $('toast').hidden = true; } catch (x){ toast(x.message || 'Ce fichier ne se lit pas.'); } }})); }
 function formScene(){
   const s = P.scenes[cur], ty = TYPES[s.type], m = s.media && M.get(s.media), n = P.scenes.length;
-  const poseMedia = md => { s.media = md.id; if (md.kind === 'video'){ s.debut = 0; if (s.type === 'clip') s.dur = Math.max(1, Math.round(Math.min(md.el.duration, 60) * 2) / 2); } modifie(true); };
+  const poseMedia = md => { s.media = md.id; delete s.auto; delete s.muet; if (md.kind === 'video'){ s.debut = 0; if (s.type === 'clip') s.dur = Math.max(1, Math.round(Math.min(md.el.duration, 60) * 2) / 2); } modifie(true); };
   const deplace = d => { const j = cur + d; [P.scenes[cur], P.scenes[j]] = [P.scenes[j], P.scenes[cur]]; cur = j; modifie(true); };
   const photosMulti = () => { s.medias ??= []; const [mi, ma] = ty.multi; return el('div', {class: 'pile'}, el('div', {class: 'photos petites'}, s.medias.map((id, j) => el('div', {class: 'pv'}, M.get(id)?.url ? el('img', {src: M.get(id).url, alt: `Photo ${j + 1}`}) : 'Fichier introuvable', el('div', {class: 'ligne'}, el('button', {disabled: j === 0, 'aria-label': 'Avancer cette photo', onclick(){ [s.medias[j - 1], s.medias[j]] = [s.medias[j], s.medias[j - 1]]; modifie(true); }}, '←'), el('button', {'aria-label': 'Retirer cette photo', onclick(){ s.medias.splice(j, 1); modifie(true); }}, '×'))))),
-    el('div', {class: 'ligne'}, fichier(`Ajouter des photos (${s.medias.length} sur ${ma})`, 'image/*', async f => { if (s.medias.length < ma){ const x = await importe(f); if (x.kind === 'photo') s.medias.push(x.id); modifie(true); } }, true), el('button', {disabled: s.medias.length >= ma, onclick(){ cherchePhoto(x => { s.medias.push(x.id); modifie(true); }, (s.q || '').split('\n')[s.medias.length] || s.q); }}, 'Chercher une photo libre'))); };
+    el('div', {class: 'ligne'}, fichier(`Ajouter des photos (${s.medias.length} sur ${ma})`, 'image/*', async f => { if (s.medias.length < ma){ const x = await importe(f); if (x.kind === 'photo') s.medias.push(x.id); modifie(true); } }, true), el('button', {disabled: s.medias.length >= ma, onclick(){ cherchePhoto(x => { s.medias.push(x.id); modifie(true); }, (s.q || '').split('\n')[s.medias.length] || s.q); }}, 'Mes images ou photo libre'))); };
   $('scene').replaceChildren(...[
     el('div', {class: 'ligne'}, el('h2', {style: 'flex:1'}, `Scène ${cur + 1}`),
       el('button', {disabled: cur === 0, onclick(){ deplace(-1); }, 'aria-label': 'Avancer cette scène'}, '←'), el('button', {disabled: cur === n - 1, onclick(){ deplace(1); }, 'aria-label': 'Reculer cette scène'}, '→'),
@@ -136,11 +155,12 @@ function formScene(){
       champ('Durée en secondes', el('input', {type: 'number', min: 1, max: 60, step: .5, value: s.dur, onchange(e){ s.dur = clamp(+e.target.value || 1, 1, 60); modifie(true); }})),
       champ('Fond sans photo', choix({noir: 'Noir', jaune: 'Accent (jaune)', blanc: 'Blanc', rouge: 'Alerte (rouge)'}, s.fond, v => { s.fond = v; modifie(); }))),
     ...ty.champs.map(([k, nom, genre, aide]) => champ(nom, genre === 'ligne' ? el('input', {value: s[k] || '', oninput(e){ s[k] = e.target.value; modifie(); }}) : el('textarea', {value: s[k] || '', rows: genre === 'liste' ? 5 : 2, oninput(e){ s[k] = e.target.value; modifie(); }}), aide)),
-    ty.multi ? photosMulti() : el('div', {class: 'ligne'}, fichier(m ? 'Changer la photo ou le clip' : 'Photo ou clip', 'image/*,video/*', async f => poseMedia(await importe(f))), el('button', {onclick(){ cherchePhoto(poseMedia, s.q); }}, 'Chercher une photo libre'), s.media && el('button', {onclick(){ delete s.media; modifie(true); }}, 'Retirer')),
+    ty.multi ? photosMulti() : el('div', {class: 'ligne'}, fichier(m ? 'Changer la photo ou le clip' : 'Photo ou clip', 'image/*,video/*', async f => poseMedia(await importe(f))), el('button', {onclick(){ cherchePhoto(poseMedia, s.q); }}, 'Mes images ou photo libre'), s.media && el('button', {onclick(){ delete s.media; modifie(true); }}, 'Retirer')),
     m && champ('Crédit photo, ajouté à la légende', el('input', {value: m.credit, oninput(e){ m.credit = e.target.value; compteLeg(); }, async onchange(){ const r = await idb('medias', 'readonly', t => t.get(m.id)); if (r) idb('medias', 'readwrite', t => t.put({...r, credit: m.credit}, m.id)); }})),
-    STYLES[P.style]?.choc && m?.kind === 'photo' && el('div', {}, el('h3', {style: 'margin-bottom:8px'}, 'Photos qui alternent avec elle'), el('div', {class: 'photos petites'}, (s.plans || []).map((id, j) => el('div', {class: 'pv'}, M.get(id)?.url ? el('img', {src: M.get(id).url, alt: M.get(id).nom || `Photo ${j + 2}`}) : 'Fichier introuvable', el('div', {class: 'ligne'}, el('button', {'aria-label': 'Retirer cette photo', onclick(){ s.plans.splice(j, 1); modifie(true); }}, '×'))))), el('div', {class: 'ligne'}, fichier('Ajouter une photo', 'image/*', async f => { const x = await importe(f); if (x.kind === 'photo') (s.plans ??= []).push(x.id); modifie(true); }, true), el('button', {onclick(){ cherchePhoto(x => { (s.plans ??= []).push(x.id); modifie(true); }, s.q); }}, 'Chercher une photo libre'))),
+    alterne(STYLES[P.style]) && m && !['clip', 'voix'].includes(s.type) && el('div', {}, el('h3', {style: 'margin-bottom:8px'}, 'Images qui alternent avec elle'), el('div', {class: 'photos petites'}, (s.plans || []).map((id, j) => el('div', {class: 'pv'}, M.get(id)?.url ? el(M.get(id).kind === 'video' ? 'video' : 'img', {src: M.get(id).url, muted: true, 'aria-label': M.get(id).nom || `Image ${j + 2}`, ...(M.get(id).kind === 'video' ? {} : {alt: M.get(id).nom || `Image ${j + 2}`})}) : 'Fichier introuvable', el('div', {class: 'ligne'}, el('button', {'aria-label': 'Retirer cette image', onclick(){ s.plans.splice(j, 1); modifie(true); }}, '×'))))), el('div', {class: 'ligne'}, fichier('Ajouter une photo ou une vidéo', 'image/*,video/*', async f => { const x = await importe(f); if (x.kind !== 'son') (s.plans ??= []).push(x.id); modifie(true); }, true), el('button', {onclick(){ cherchePhoto(x => { (s.plans ??= []).push(x.id); modifie(true); }, s.q); }}, 'Mes images ou photo libre'))),
     m && el('div', {class: 'deux'}, champ('Cadrage gauche, droite', glisse(s.cx ?? 50, 0, 100, v => { s.cx = v; modifie(); })), champ('Cadrage haut, bas', glisse(s.cy ?? 40, 0, 100, v => { s.cy = v; modifie(); }))),
     m?.kind === 'video' && el('div', {class: 'deux'}, champ('Le clip commence à (secondes)', el('input', {type: 'number', min: 0, step: .1, value: s.debut || 0, onchange(e){ s.debut = clamp(+e.target.value || 0, 0, Math.max(0, m.el.duration - .5)); modifie(); }})), el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.muet, onchange(e){ s.muet = e.target.checked; garde(); }}), 'Couper le son du clip')),
+    m?.kind === 'video' && alterne(STYLES[P.style]) && !['clip', 'voix'].includes(s.type) && el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.auto, onchange(e){ if (e.target.checked) s.auto = 1; else delete s.auto; modifie(); }}), 'Changer de moment chaque seconde'),
     m?.kind === 'video' && el('div', {class: 'deux'}, champ('Zoom', glisse(s.zoom || 1, 1, 2, v => { s.zoom = v; modifie(); }, .02)), el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.entier, onchange(e){ s.entier = e.target.checked; modifie(); }}), 'Montrer le clip entier, fond flou')),
     m?.kind === 'video' && P.scenes.filter(x => x.media === s.media).length > 1 && el('div', {}, el('button', {onclick(){ P.scenes.forEach(x => { if (x.media === s.media){ x.cx = s.cx; x.cy = s.cy; x.entier = s.entier; } }); modifie(); toast('Cadrage appliqué à tous les plans'); }}, 'Même cadrage sur tous les plans de cette vidéo')),
     champ('Texte dit, affiché en sous-titres', el('textarea', {value: s.voix || '', rows: 3, oninput(e){ s.voix = e.target.value; recale(s); modifie(); }}), s.type === 'fin' ? 'Pas de sous-titres sur la signature.' : null),
@@ -204,11 +224,11 @@ async function filme(Q, M, prog, stop){
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d', {alpha: false}); dessine(c, Q, 0, M, false);
   if (!window.MediaRecorder || !cv.captureStream) throw new Error('rien'); const type = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!type) throw new Error('rien');
   const st = cv.captureStream(FPS), buf = await mixe(Q, M), D = duree(Q); let src; if (buf){ AC ??= new AudioContext(); await AC.resume(); const d = AC.createMediaStreamDestination(); src = AC.createBufferSource(); src.buffer = buf; src.connect(d); st.addTrack(d.stream.getAudioTracks()[0]); }
-  const K = [], R = new MediaRecorder(st, {mimeType: type, videoBitsPerSecond: 9e6}); R.ondataavailable = e => e.data.size && K.push(e.data); const fini = new Promise(ok => { R.onstop = ok; }); R.start(1000); src?.start(); const t0 = performance.now(); let av = null;
-  await new Promise((ok, ko) => { const pas = () => { const t = (performance.now() - t0) / 1000; if (stop()) return ko(new Error('stop')); if (t >= D) return ok(); const {i, u} = ou(Q, t), s = Q.scenes[i], m = M.get(s.media); if (av && av !== m) av.el.pause(); av = m?.kind === 'video' ? m : null; if (av){ const v = (+s.debut || 0) + u; if (Math.abs(av.el.currentTime - v) > .3) av.el.currentTime = v; if (av.el.paused) av.el.play().catch(() => {}); } dessine(c, Q, t, M, false); prog(t / D); requestAnimationFrame(pas); }; pas(); }).finally(() => { av?.el.pause(); if (R.state !== 'inactive') R.stop(); });
+  const K = [], R = new MediaRecorder(st, {mimeType: type, videoBitsPerSecond: 9e6}); R.ondataavailable = e => e.data.size && K.push(e.data); const fini = new Promise(ok => { R.onstop = ok; }); R.start(1000); src?.start(); const t0 = performance.now(); 
+  await new Promise((ok, ko) => { const pas = () => { const t = (performance.now() - t0) / 1000; if (stop()) return ko(new Error('stop')); if (t >= D) return ok(); const {i, u} = ou(Q, t); suis(Q, Q.scenes[i], u, M); dessine(c, Q, t, M, false); prog(t / D); requestAnimationFrame(pas); }; pas(); }).finally(() => { M.forEach(m => m.kind === 'video' && m.el.pause()); if (R.state !== 'inactive') R.stop(); });
   await fini; return [new Blob(K, {type: type.split(';')[0]}), type.includes('mp4') ? 'mp4' : 'webm'];
 }
-$('couv').onclick = async () => { pause(); const m = M.get(P.scenes[0].media), t = pose(0); if (m?.kind === 'video') await caleVideo(m, (+P.scenes[0].debut || 0) + t); dessine(gx, {...P, brouillon: manques(P).some(x => x.b && x.i === 0)}, t, M, false); grand.toBlob(b => enregistre(nomFichier() + '-couverture.png', b), 'image/png'); };
+$('couv').onclick = async () => { pause(); const t = pose(0), x = plan(P.style, P.scenes[0], t, M); if (x.m?.kind === 'video') await caleVideo(x.m, x.s); dessine(gx, {...P, brouillon: manques(P).some(x => x.b && x.i === 0)}, t, M, false); grand.toBlob(b => enregistre(nomFichier() + '-couverture.png', b), 'image/png'); };
 
 /* ---------- projets ---------- */
 async function ouvre(p){
@@ -239,8 +259,8 @@ function cherchePhoto(fn, mot){
     } catch { e.textContent = 'La recherche est bloquée ici. Elle marche quand la page est sur son propre site ou ouverte depuis ton ordinateur. Tu peux toujours importer une photo.'; }
   };
   const bib = el('div', {class: 'photos'}), bb = el('button', {onclick: async () => { bb.disabled = true; const L = await bibliotheque(); bb.hidden = true; bib.replaceChildren(...Object.entries(L).map(([k, x]) => el('button', {title: x.n, 'aria-label': x.n, onclick: async () => { fn(await photoBiblio(k)); $('dlg').close(); }}, el('img', {src: x.d, alt: ''})))); if (!bib.children.length) e.textContent = 'La bibliothèque ne se charge pas ici.'; }}, 'Voir les photos politiques déjà prêtes');
-  const mi = el('div', {class: 'photos'}); Promise.all(MIENNES.map(mienne)).then(L => mi.replaceChildren(...L.filter(Boolean).map(m => el('button', {title: m.nom, 'aria-label': m.nom, onclick(){ fn(m); $('dlg').close(); }}, el('img', {src: m.url, alt: ''})))));
-  ouvreDlg('Choisir une photo', MIENNES.length && el('h3', {}, 'Mes photos'), MIENNES.length && mi, el('h3', {}, 'Photos libres de droits'), el('form', {class: 'ligne', onsubmit: go}, el('div', {style: 'flex:1 1 220px'}, q), el('button', {class: 'fort'}, 'Chercher')), e, g, el('div', {}, bb), bib); q.focus(); if (mot) $('dlg').querySelector('form').requestSubmit();
+  const mi = el('div', {class: 'photos'}); Promise.all(MIENNES.map(async x => [x, await vigDe(x)])).then(L => mi.replaceChildren(...L.filter(y => y[1]).map(([x, u]) => el('button', {title: x.n, 'aria-label': (x.v ? 'Vidéo ' : 'Photo ') + x.n, class: 'mi', onclick: async () => { const m = await mienne(x); if (!m){ e.textContent = 'Ce fichier ne se lit plus. Ajoute-le de nouveau.'; return; } fn(m); $('dlg').close(); }}, el('img', {src: u, alt: ''}), x.v && el('span', {class: 'num'}, 'Vidéo ' + dureeTxt(x.d))))));
+  ouvreDlg('Choisir une image', MIENNES.length && el('h3', {}, 'Mes photos et vidéos'), MIENNES.length && mi, el('h3', {}, 'Photos libres de droits'), el('form', {class: 'ligne', onsubmit: go}, el('div', {style: 'flex:1 1 220px'}, q), el('button', {class: 'fort'}, 'Chercher')), e, g, el('div', {}, bb), bib); q.focus(); if (mot) $('dlg').querySelector('form').requestSubmit();
 }
 async function commons(q){
   const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({action: 'query', format: 'json', origin: '*', generator: 'search', gsrsearch: q + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: 24, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiurlwidth: 330});
@@ -284,7 +304,7 @@ function formSon(){
 async function copie(t, ok){ try { await navigator.clipboard.writeText(t); toast(ok); } catch { const a = el('textarea', {value: t, rows: 14}); ouvreDlg('À copier', a); a.select(); } }
 /* les photos de Wikimedia Commons sont citées ensemble, pour garder la légende courte */
 function credits(L){ const fin = ', Wikimedia Commons', w = L.filter(x => x.endsWith(fin)).map(x => x.slice(0, -fin.length)), a = L.filter(x => !x.endsWith(fin)); return [w.length && 'Photos, Wikimedia Commons : ' + w.join(' ; '), a.length && 'Photos : ' + a.join(' ; ')].filter(Boolean).join('\n'); }
-function mentions(p){ const s = [p.sources, ...p.scenes.map(x => x.source)].filter(x => x && !BLANC.test(x)), c = p.scenes.flatMap(x => [x.type === 'voix' ? null : x.media, ...(x.medias || []), ...(STYLES[p.style]?.choc ? x.plans || [] : [])]).map(id => M.get(id)?.credit).filter(Boolean); return [s.length && 'Sources : ' + [...new Set(s)].join(' ; '), c.length && credits([...new Set(c)])].filter(Boolean).join('\n'); }
+function mentions(p){ const s = [p.sources, ...p.scenes.map(x => x.source)].filter(x => x && !BLANC.test(x)), c = p.scenes.flatMap(x => [x.type === 'voix' ? null : x.media, ...(x.medias || []), ...(alterne(STYLES[p.style]) ? x.plans || [] : [])]).map(id => M.get(id)?.credit).filter(Boolean); return [s.length && 'Sources : ' + [...new Set(s)].join(' ; '), c.length && credits([...new Set(c)])].filter(Boolean).join('\n'); }
 const legFinale = () => [P.legende, mentions(P), P.tags].filter(Boolean).join('\n\n').trim();
 function compteLeg(){ $('nbLeg').textContent = `${legFinale().length} caractères sur 2 200`; const m = mentions(P); $('mentions').textContent = m; $('mentions').parentElement.hidden = !m; }
 $('legende').oninput = e => { P.legende = e.target.value; compteLeg(); garde(); }; $('tags').oninput = e => { P.tags = e.target.value; compteLeg(); garde(); };
@@ -449,7 +469,7 @@ function reglages(){
       el('button', {onclick(){ CH = structuredClone(window.CHARTE_DEFAUT); store.set('charte', {}); CACHE.clear(); reglages(); exemples(); vignettes(); peins(); }}, 'Revenir au départ')));
 }
 async function ajoutePolice(nom, f){ const x = new FontFace(nom, await f.arrayBuffer()); await x.load(); document.fonts.add(x); if (!polices.includes(nom)) polices.push(nom); }
-async function police(n){ try { await Promise.all([400, 600, 800].map(w => document.fonts.load(`${w} 40px "${n}"`, 'Aé'))); } catch {} CACHE.clear(); }
+async function police(n){ try { await Promise.all([...[400, 600, 800].map(w => `${w} 40px`), ...(n === 'Archivo' ? ['900 expanded 40px', 'italic 900 condensed 40px', '500 40px'] : [])].map(w => document.fonts.load(`${w} "${n}"`, 'Aé'))); } catch {} CACHE.clear(); }
 function regles(){
   const notes = store.get('notes', {});
   $('regles').replaceChildren(...window.CHARTE_REGLES.map(r => el('div', {class: 'carte regle ' + r.etat}, el('h3', {}, r.t), el('ul', {}, r.l.map(x => el('li', {}, x))), r.etat === 'vide' && champ('À compléter', el('textarea', {value: notes[r.t] || '', oninput(e){ notes[r.t] = e.target.value; store.set('notes', notes); }})))));
@@ -470,7 +490,8 @@ let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWi
   if (!Array.isArray(PLAN)){ PLAN = []; for (let l = lundi(auj()), n = 0; n < 13; n++, l = plus(l, 7)) semaine(l); gardePlan(); }
   $('exs').replaceChildren(...EX.scenes.map((s, i) => el('canvas', {width: 360, height: 640, role: 'img', 'aria-label': `Exemple ${i + 1} : ${TYPES[s.type].nom}`})));
   P = PL.find(p => p.id === store.get('courant')) || PL[0] || projetActu(window.ACTUS.liste[0]);
-  $('ajMiennes').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await ajouteMiennes(f, $('rayon').value, $('credMiennes').value.trim()); }; $('rayon').replaceChildren(...Object.entries(RAYONS).map(([k, r]) => el('option', {value: k}, r[0]))); miennes();
+  $('ajMiennes').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await ajouteMiennes(f, $('rayon').value, $('credMiennes').value.trim(), $('lieuMiennes').value.trim()); }; $('rayon').replaceChildren(...Object.entries(RAYONS).map(([k, r]) => el('option', {value: k}, r[0]))); miennes();
+  $('retour').onclick = () => { if (!MIENNES.some(x => x.r !== 'autre')) return toast('Ajoute d’abord des photos ou des vidéos.'); ouvre(projetVide('retour')); onglet('video'); toast('Montage prêt. Écris la première phrase et vérifie les villes.'); };
   themes(); regles(); reglages(); actus(); onglet(store.get('onglet2', 'actu')); await ouvre(P);
   await Promise.all([police(CH.policeTitre), police(CH.policeTexte), ...Object.values(STYLES).flatMap(s => [s.titre, s.texte, s.tag]).filter(Boolean).map(police), document.fonts.load('800 40px "Noto Sans Armenian"', 'Հ').catch(() => {}), ...Object.entries(window.LOGOS).map(async ([k, u]) => { const i = new Image(); i.src = u; try { await i.decode(); LOGO[k] = i; } catch {} })]);
   const d = await base; if (d) await new Promise(ok => { const t = d.transaction('polices'), r = t.objectStore('polices').openCursor(), L = []; r.onsuccess = () => { const c = r.result; if (c){ L.push([c.key, c.value]); c.continue(); } else Promise.all(L.map(([k, f]) => ajoutePolice(k, f).catch(() => {}))).then(ok); }; r.onerror = ok; });

@@ -4,12 +4,12 @@ const W = 1080, H = 1920, FPS = 30;
 const SAFE = {x: 60, y: 220, w: 900, h: 1280};
 let CH = structuredClone(window.CHARTE_DEFAUT);
 const LOGO = {}, STYLES = {};
-let ST = {}, M_COURANT = null; /* style et fichiers de l'image en cours */
+let ST = {}, M_COURANT = null, P_COURANT = null; /* style et fichiers de l'image en cours */
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const outC = p => 1 - Math.pow(1 - clamp(p), 3);
 const outB = p => { p = clamp(p); const c = 1.4; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const inOut = p => { p = clamp(p); return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
-const fT = s => `${ST.titre ? 800 : 400} ${s}px "${ST.titre || CH.policeTitre}","Noto Sans Armenian",Impact,sans-serif`;
+const fT = s => `${ST.ital ? 'italic ' : ''}${ST.poidsT || (ST.titre ? 800 : 400)}${ST.large ? ' ' + ST.large : ''} ${s}px "${ST.titre || CH.policeTitre}","Noto Sans Armenian",Impact,sans-serif`;
 const fB = (s, w = 800) => `${ST.poids || w} ${s}px "${ST.texte || CH.policeTexte}","Noto Sans Armenian",Arial,sans-serif`;
 
 /* ---------- types de scènes : champs affichés dans l'éditeur ---------- */
@@ -66,40 +66,77 @@ function compose(c, txt, font, max, min, w, h, lh, caps){
   CACHE.set(k, r); return r;
 }
 /* bloc de texte animé mot à mot ; ancre : 0 haut, .5 milieu, 1 bas de la boîte. Rend le haut et le bas occupés */
+/* couleur des mots clés : noire quand le fond est déjà rouge */
+let SURROUGE = false, TAGBAS = false, RANG = 0;
+const teinteCle = () => SURROUGE ? CH.couleurs.sombre : ST.accent || CH.couleurs.accent;
 function bloc(c, txt, o){
   if (!String(txt ?? '').trim()) return {y: o.ancre === 1 ? o.y + o.h : o.y, b: o.ancre === 1 ? o.y + o.h : o.y, h: 0};
   const titre = o.titre !== false, ech = titre ? ST.echelle || 1 : Math.max(.9, ST.echelle || 1), cen = o.centre ?? ST.centre, bul = ST.boite && !o.nu;
   const choc = ST.choc && titre && o.t != null, r = compose(c, txt, titre ? fT : fB, Math.round(o.max * ech), Math.min(o.min, Math.round(o.max * ech)), o.w - (bul ? 60 : 0), o.h, bul ? 1.42 : titre ? 1.2 : 1.28, o.caps ?? (titre && ST.caps !== false));
-  const y0 = o.y + (o.h - r.h) * (o.ancre ?? 0), pas = choc ? Math.min(.1, .9 / Math.max(1, r.n)) : Math.min(.09, 1.1 / Math.max(1, r.n)); let i = 0;
+  const y0 = o.y + (o.h - r.h) * (o.ancre ?? 0), pas = choc ? Math.min(.1, .9 / Math.max(1, r.n)) : Math.min(.09, 1.1 / Math.max(1, r.n)); let i = 0, grp = -1, avantHl = false;
   c.save(); c.font = (titre ? fT : fB)(r.s); c.textBaseline = 'alphabetic';
   r.L.forEach((l, j) => {
-    const lx = o.x + (cen ? (o.w - l.w) / 2 : bul ? 30 : 0), by = y0 + j * r.lh + r.s * (titre ? .98 : .95);
+    const lx = o.x + (cen ? (o.w - l.w) / 2 : bul ? 30 : 0) + (ST.decale && titre && j % 2 ? Math.min(90, Math.max(0, o.w - l.w)) : 0), by = y0 + j * r.lh + r.s * (titre ? .98 : .95);
     if (bul && l.m.length){ const p = o.t == null ? 1 : clamp((o.t - (o.t0 || 0) - i * pas) / .18); if (p > 0){ const hl = l.m.every(m => m.hl); c.globalAlpha = (o.alpha ?? 1) * p; c.fillStyle = hl ? (o.fondClair ? '#000' : CH.couleurs.accent) : '#fff'; c.beginPath(); c.roundRect(lx - 28, by - r.s * 1.06, l.w + 56, r.s * 1.44, 20); c.fill(); } }
     for (const [q, m] of l.m.entries()){
+      if (m.hl && !avantHl) grp++; avantHl = m.hl;
       const p = o.t == null ? 1 : clamp((o.t - (choc ? (o.t0 || 0) * .5 : o.t0 || 0) - i++ * pas) / (choc ? .16 : .3)); if (p <= 0) continue;
       c.globalAlpha = (o.alpha ?? 1) * clamp(p * 2);
       const dy = choc ? 0 : (1 - outC(p)) * r.s * .55;
       if (choc){ const z = 1 + .9 * (1 - outC(p)) + (m.hl && p >= 1 ? .035 * frappe(o.t) : 0), mx = lx + m.x + m.w / 2, my = by - r.s * .36; c.save(); c.translate(mx, my); c.scale(z, z); c.rotate((1 - outC(p)) * (i % 2 ? .06 : -.06)); c.translate(-mx, -my); }
       if (bul) c.fillStyle = !m.hl ? '#000' : !l.m.every(x => x.hl) ? '#d40000' : o.fondClair ? CH.couleurs.accent : '#000';
+      else if (m.hl && ST.ruban && titre){ /* bandeau rouge, puis texte jaune, en alternance */
+        if ((grp + RANG) % 2 === 0 || o.fondClair){ c.fillStyle = SURROUGE ? CH.couleurs.sombre : ST.rouge; const s = r.s; c.fillRect(lx + m.x - s * .12, by - s * .87, ((l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + s * .24) * outC(p), s * 1.04); c.fillStyle = '#fff'; } else c.fillStyle = CH.couleurs.accent; }
       else if (m.hl && ST.marqueur){ c.fillStyle = CH.couleurs.accent; c.fillRect(lx + m.x - r.s * .06, by + dy - r.s * .62, ((l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .12) * outC(p), r.s * .74); c.fillStyle = CH.couleurs.sombre; }
       else if (m.hl && o.fondClair){ const ht = l.m.some(x => x.hl && /[ÀÂÄÉÈÊËÎÏÔÖÙÛÜ]/.test(x.t.toUpperCase())) ? 1.13 : .92; c.fillStyle = CH.couleurs.sombre; c.fillRect(lx + m.x - r.s * .08, by + dy - r.s * ht, (l.m[q + 1]?.hl && p > .9 ? l.m[q + 1].x - m.x : m.w) + r.s * .16, r.s * (ht + .18)); c.fillStyle = CH.couleurs.accent; }
-      else c.fillStyle = m.hl ? ST.accent || CH.couleurs.accent : o.color;
-      c.fillText(m.t, lx + m.x, by + dy); if (choc) c.restore();
+      else c.fillStyle = m.hl ? teinteCle() : o.color;
+      if (ST.ombre && titre && !o.fondClair && !(SURROUGE && m.hl)){ c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = r.s * .16; c.shadowOffsetY = r.s * .05; }
+      c.fillText(m.t, lx + m.x, by + dy); c.shadowColor = 'transparent'; c.shadowBlur = c.shadowOffsetY = 0; if (choc) c.restore();
     }
     if (o.barre > 0){ c.globalAlpha = 1; c.fillStyle = CH.couleurs.alerte; c.fillRect(lx, by - r.s * .42, l.w * outC(o.barre * r.L.length - j), 12); }
   });
+  if (titre && ST.trait && !cen && r.n > 1 && o.max >= 100 && !o.barre){ const p = o.t == null ? 1 : outC((o.t - (o.t0 || 0) - r.n * pas - .1) / .35), y = y0 + r.h - r.lh + r.s * (ST.ruban ? 1.3 : 1.24); c.globalAlpha = o.alpha ?? 1; c.fillStyle = SURROUGE ? CH.couleurs.sombre : ST.rouge; if (ST.trait === 'pinceau') pinceau(c, o.x, y, Math.min(o.w, r.w * .9), p); else c.fillRect(o.x, y, Math.min(r.w, 330) * p, 9); }
   c.restore(); return {y: y0, b: y0 + r.h, h: r.h, s: r.s, w: r.w};
 }
 function etiquette(c, txt, x, bas, t, sc){
-  if (!String(txt || '').trim()) return bas;
+  if (TAGBAS || !String(txt || '').trim()) return bas;
+  if (ST.ligne){ espace(c, txt, x, bas - 18, 40, clamp(t / .3), sc.encre || '#fff'); return bas - 70; }
   const p = outC(t / .3), s = 38; c.save(); c.font = ST.tag ? `400 44px "${ST.tag}","Noto Sans Armenian",cursive` : fB(s, 800); const s2 = typo(txt), w = Math.min(c.measureText(s2).width, SAFE.w - 48) + 48, h = 66; if (ST.centre) x = 510 - w / 2;
   if (ST.entete === false && ST.accent){ c.globalAlpha = p; c.fillStyle = ST.accent; c.textAlign = 'center'; c.font = fB(46); c.shadowColor = 'rgba(0,0,0,.8)'; c.shadowBlur = 14; c.fillText(s2, 510, bas - 20, SAFE.w); c.restore(); return bas - h - 10; }
   if (ST.penche){ c.translate(x, bas); c.rotate(-.035); c.translate(-x, -bas); }
   c.beginPath(); c.rect(x, bas - h, w * p, h); c.clip();
-  c.fillStyle = sc.alerte ? CH.couleurs.alerte : sc.clair ? CH.couleurs.sombre : CH.couleurs.accent; c.fillRect(x, bas - h, w, h);
+  c.fillStyle = sc.alerte ? ST.rouge || CH.couleurs.alerte : sc.clair ? CH.couleurs.sombre : ST.panneau ? '#fff' : CH.couleurs.accent; c.fillRect(x, bas - h, w, h);
   c.fillStyle = sc.alerte ? CH.couleurs.clair : sc.clair ? CH.couleurs.accent : CH.couleurs.sombre; c.fillText(s2, x + 24, bas - 20, SAFE.w - 48); c.restore();
   return bas - h - 22;
 }
+
+/* petites capitales très espacées, comme la date sous le nom de la ville */
+function espace(c, txt, x, y, s, p, coul){
+  const tx = typo(txt).toLocaleUpperCase('fr'); c.save(); c.globalAlpha = p; c.fillStyle = coul; c.textAlign = 'left'; c.letterSpacing = s * .24 + 'px'; c.font = `500 ${s}px "Archivo","Noto Sans Armenian",Arial,sans-serif`; while (c.measureText(tx).width > SAFE.w && s > 22){ s -= 2; c.letterSpacing = s * .24 + 'px'; c.font = `500 ${s}px "Archivo","Noto Sans Armenian",Arial,sans-serif`; }
+  if (coul !== CH.couleurs.sombre){ c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 12; } c.fillText(tx, x, y); c.letterSpacing = '0px'; c.restore();
+}
+/* trait puis texte espacé, sous le titre */
+function sousLigne(c, txt, y, t, coul, w = 720){ const p = outC(t / .5); c.save(); c.fillStyle = coul; c.globalAlpha = .9; c.fillRect(SAFE.x, y, w * p, 5); c.restore(); espace(c, txt, SAFE.x, y + 62, 40, clamp((t - .25) / .3), coul); }
+
+/* ---------- plans : ce que la scène montre à l'instant u ----------
+   Dans les styles rythmés, l'image change chaque seconde : autre photo, autre vidéo, ou autre moment de la même vidéo.
+   Rend le fichier m et, pour une vidéo, l'instant s à montrer. Lecture, export et dessin passent tous par ici. */
+const PAS = 1, alterne = st => !!(st?.choc || st?.coupes);
+function plan(style, sc, u, M){
+  const base = sc.media && M.get(sc.media), st = STYLES[style] || {}, d0 = base?.kind === 'video' ? base.el.duration || 0 : 0, suite = (d, dep, t) => d > 1.2 ? (dep + t) % (d - .1) : Math.min(t, d);
+  const simple = {m: base, s: sc.auto ? suite(d0, +sc.debut || 0, u) : (+sc.debut || 0) + u, k: 0, v: u, n: 1};
+  if (!base?.el || !alterne(st) || ['clip', 'voix'].includes(sc.type) || TYPES[sc.type].multi) return simple;
+  const L = [base, ...(sc.plans || []).map(x => M.get(x))].filter(x => x?.el && x.kind !== 'son'), k = Math.floor((u + .001) / PAS), v = u - k * PAS, m = L[k % L.length], n = L.length;
+  if (n < 2 && m.kind === 'video' && !sc.auto) return simple;
+  if (m.kind !== 'video') return {m, k, v, n, rythme: true};
+  if (m === base && !sc.auto) return {m, s: simple.s, k, v, n, rythme: true}; /* le son du clip continue, l'image revient dessus */
+  const d = m.el.duration || 0, dep = m === base ? +sc.debut || 0 : +sc.departs?.[m.id] || 0, j = Math.floor(k / n);
+  return {m, s: d > 2 ? (dep + j * Math.max(1.7, d * .13)) % (d - PAS - .05) + v : Math.min(v, d), k, v, n, rythme: true};
+}
+/* avant un saut dans la vidéo, on garde la dernière image : pas d'éclair noir pendant la lecture */
+function saute(m, s){ if (m.el.readyState >= 2){ const c = m.fige ??= document.createElement('canvas'), q = Math.min(1, 1280 / Math.max(m.w, m.h)); c.width = m.w * q; c.height = m.h * q; c.getContext('2d').drawImage(m.el, 0, 0, c.width, c.height); } m.el.currentTime = s; }
+/* lecture en temps réel : cale la vidéo du plan en cours et met les autres en pause */
+function suis(P, sc, u, M){ const x = plan(P.style, sc, u, M), act = x.m?.kind === 'video' ? x.m : null; M.forEach(m => { if (m.kind === 'video' && m !== act && !m.el.paused) m.el.pause(); }); if (act && x.s < act.el.duration){ if (Math.abs(act.el.currentTime - x.s) > .3 && !act.el.seeking) saute(act, x.s); if (act.el.paused) act.el.play().catch(() => {}); } }
 
 /* ---------- fonds ---------- */
 let GRAIN = null;
@@ -108,12 +145,14 @@ function grain(c, t){
   const f = Math.floor(t * 12), ox = (f * 97) % 256, oy = (f * 61) % 256; c.save(); c.globalCompositeOperation = 'overlay';
   c.translate(-ox, -oy); c.fillStyle = c.createPattern(GRAIN, 'repeat'); c.fillRect(0, 0, W + 256, H + 256); c.restore();
 }
-const source = m => { if (m.kind === 'video') return {el: m.el, w: m.w, h: m.h}; const cv = traite(m); return {el: cv, w: cv.width, h: cv.height}; };
+const FILTRES = {nb: 'grayscale(1) contrast(1.2)', contraste: 'contrast(1.1) saturate(.9)', film: 'sepia(.22) contrast(1.08) saturate(.85) brightness(.92)'};
+const vue = m => m.el.readyState >= 2 ? {el: m.el, w: m.w, h: m.h} : m.fige ? {el: m.fige, w: m.fige.width, h: m.fige.height} : null;
+const source = m => { if (m.kind === 'video') return vue(m) || {el: m.el, w: m.w, h: m.h}; const cv = traite(m); return {el: cv, w: cv.width, h: cv.height}; };
 function traite(m){ /* image fixe préparée une seule fois */
   const k = ST.traitement || CH.traitement; if (m.prep?.k === k) return m.prep.cv;
   const f = Math.max(W * 1.18 / m.w, H * 1.18 / m.h), q = Math.min(1, f), cv = document.createElement('canvas');
   cv.width = Math.round(m.w * q); cv.height = Math.round(m.h * q); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
-  g.filter = k === 'nb' ? 'grayscale(1) contrast(1.2)' : k === 'contraste' ? 'contrast(1.1) saturate(.9)' : k === 'film' ? 'sepia(.22) contrast(1.08) saturate(.85) brightness(.92)' : 'none';
+  g.filter = FILTRES[k] || 'none';
   g.drawImage(m.el, 0, 0, cv.width, cv.height); m.prep = {k, cv}; return cv;
 }
 function couvre(c, src, sw, sh, z, fx, fy){
@@ -121,8 +160,8 @@ function couvre(c, src, sw, sh, z, fx, fy){
 }
 function fond(c, sc, t, i, M, apercu){
   const C = CH.couleurs, p = t / sc.dur, LM = (sc.medias || []).map(x => M.get(x)).filter(x => x?.el), nd = LM.length, kd = sc.type === 'diapo' && nd ? Math.min(nd - 1, Math.floor(t / (sc.dur / nd))) : 0, ud = nd && sc.type === 'diapo' ? t - kd * sc.dur / nd : t;
-  let m = sc.type === 'voix' ? null : sc.type === 'diapo' ? LM[kd] : sc.media && M.get(sc.media);
-  const nu = () => { if (ST.papier){ papier(c); return true; } if (ST.fondNu === 'nuit'){ nuit(c, t); return false; } return null; };
+  const pl = plan(P_COURANT?.style, sc, t, M); let m = sc.type === 'voix' ? null : sc.type === 'diapo' ? LM[kd] : pl.m;
+  const nu = () => { if (ST.fondNu === 'ararat'){ SURROUGE = sc.fond === 'jaune' || sc.fond === 'rouge'; ararat(c, t, i, SURROUGE, sc.type === 'fin'); return false; } if (ST.fondNu === 'encre'){ if (sc.fond === 'jaune' || sc.fond === 'blanc') return null; SURROUGE = sc.fond === 'rouge'; encre(c, t, i, SURROUGE); return false; } if (ST.papier){ papier(c); return true; } if (ST.fondNu === 'nuit'){ nuit(c, t); return false; } return null; };
   if (sc.type === 'avantapres' && nd){ c.fillStyle = C.sombre; c.fillRect(0, 0, W, H); const x = rideau(sc, t), A = source(LM[0]), B = source(LM[1] || LM[0]), xx = W * x; couvre(c, B.el, B.w, B.h, 1.04 + .05 * p, .5, .4); c.save(); c.beginPath(); c.rect(0, 0, xx, H); c.clip(); couvre(c, A.el, A.w, A.h, 1.04 + .05 * p, .5, .4); c.restore(); if (x > 0 && x < 1){ c.fillStyle = C.accent; c.fillRect(xx - 6, 0, 12, H); } voile(c, .75); return false; }
   if (sc.type === 'mur' && nd){ const cl = nu(); if (cl == null){ c.fillStyle = C.sombre; c.fillRect(0, 0, W, H); } const col = nd <= 3 ? 1 : 2, lig = Math.ceil(nd / col), w = W / col, h = H / lig; LM.forEach((x, j) => { const der = nd % col && j === nd - 1; objetPhoto(c, x, (j % col) * w + 5, Math.floor(j / col) * h + 5, (der ? W : w) - 10, h - 10, 0, (t - j * Math.min(.22, 1.2 / nd)) / .3, 'mur', null, 1.02 + .06 * p); }); return cl ?? false; }
   if (m?.el && ST.cadre && sc.type !== 'clip'){ /* photo posée sur un fond, texte dessous */
@@ -134,9 +173,9 @@ function fond(c, sc, t, i, M, apercu){
   if (m?.el){
     c.fillStyle = C.sombre; c.fillRect(0, 0, W, H);
     const fx = (sc.cx ?? 50) / 100, fy = (sc.cy ?? 40) / 100;
-    if (m.kind === 'video'){ if (m.el.readyState >= 2){ if (sc.entier) entier(c, m); else couvre(c, m.el, m.w, m.h, (sc.zoom || 1) * (1 + .025 * p), fx, fy); } }
-    else if (ST.choc && sc.type !== 'diapo') fondChoc(c, sc, t, i, M);
-    else { const cv = traite(m), q = nd ? ud / (sc.dur / nd) : p, pop = nd && sc.type === 'diapo' ? .08 * (1 - outC(ud / .25)) : 0; couvre(c, cv, cv.width, cv.height, ((i + kd) % 2 ? 1.16 - .1 * q : 1.04 + .1 * q) + pop, clamp(fx + (q - .5) * .06), fy); }
+    if (pl.rythme && sc.type !== 'diapo') fondChoc(c, sc, pl, i);
+    else if (m.kind === 'video'){ const x = vue(m); if (x){ c.save(); c.filter = FILTRES[ST.traitement === 'contraste' ? '' : ST.traitement] || 'none'; if (sc.entier) entier(c, m); else couvre(c, x.el, x.w, x.h, (sc.zoom || 1) * (1 + .025 * p), fx, fy); c.restore(); } if (ST.panneau && sc.type !== 'clip') panneau(c, i, t); }
+    else { const cv = traite(m), q = nd ? ud / (sc.dur / nd) : p, pop = nd && sc.type === 'diapo' ? .08 * (1 - outC(ud / .25)) : 0; couvre(c, cv, cv.width, cv.height, ((i + kd) % 2 ? 1.16 - .1 * q : 1.04 + .1 * q) + pop, clamp(fx + (q - .5) * .06), fy); if (ST.panneau) panneau(c, i, t); }
     sc._photo = true; if (ST.mots){ voile(c, 1); return false; } if (ST.voile != null){ if (sc.type !== 'clip') voile(c, ST.voile); return false; }
     if (sc.type !== 'clip'){
       const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,.62)'); g.addColorStop(.2, 'rgba(0,0,0,.12)'); g.addColorStop(.42, 'rgba(0,0,0,.18)'); g.addColorStop(.72, 'rgba(0,0,0,.84)'); g.addColorStop(1, 'rgba(0,0,0,.94)');
@@ -177,7 +216,7 @@ const DESSIN = {
   fait(c, sc, t, o){
     let bas = o.bas; bas = src(c, sc.source, bas, t, o);
     const b = bloc(c, sc.texte, {titre: false, x: SAFE.x, y: bas - 420, w: SAFE.w, h: 420, max: 54, min: 36, ancre: 1, color: o.encre, fondClair: o.clair, t, t0: .55});
-    const a = bloc(c, sc.titre, {x: SAFE.x, y: o.haut + 90, w: SAFE.w, h: b.y - 26 - o.haut - 90, max: 140, min: 54, ancre: 1, color: o.encre, fondClair: o.clair, t, t0: .12});
+    const a = bloc(c, sc.titre, {x: SAFE.x, y: o.haut + 90, w: SAFE.w, h: b.y - (ST.trait && sc.texte ? 54 : 26) - o.haut - 90, max: 140, min: 54, ancre: 1, color: o.encre, fondClair: o.clair, t, t0: .12});
     etiquette(c, sc.tag, SAFE.x, a.y - 14, t, o);
   },
   chiffre(c, sc, t, o){
@@ -231,14 +270,14 @@ const DESSIN = {
   },
   appel(c, sc, t, o){
     const b = bloc(c, sc.texte, {titre: false, x: SAFE.x, y: o.bas - 300, w: SAFE.w, h: 300, max: 58, min: 38, ancre: 1, color: o.encre, fondClair: o.clair, t, t0: .6});
-    bloc(c, sc.titre, {x: SAFE.x, y: o.haut, w: SAFE.w, h: b.y - 34 - o.haut, max: 180, min: 60, ancre: 1, color: o.encre, fondClair: o.clair, t});
+    bloc(c, sc.titre, {x: SAFE.x, y: o.haut, w: SAFE.w, h: b.y - (ST.trait && sc.texte ? 58 : 34) - o.haut, max: 180, min: 60, ancre: 1, color: o.encre, fondClair: o.clair, t});
   },
   fin(c, sc, t, o){
     const im = LOGO[o.clair ? 'noir' : 'blanc'], p = outB(t / .5), s = 470; if (im && CH.logo){ c.save(); c.translate(540, 760); c.scale(p, p); c.drawImage(im, -s / 2, -s / 2, s, s * im.height / im.width); c.restore(); }
     const a = bloc(c, CH.signature, {x: 90, y: 1050, w: 870 + 30, h: 130, max: 110, min: 50, centre: true, color: o.encre, t, t0: .25});
     const b = bloc(c, sc.texte, {titre: false, x: 90, y: a.b + 16, w: 900, h: 130, max: 50, min: 32, centre: true, color: o.encre, fondClair: o.clair, t, t0: .5});
     const cpt = [CH.compteInsta, CH.compteTiktok !== CH.compteInsta && !/\[/.test(CH.compteTiktok) ? CH.compteTiktok : ''].filter(Boolean).join('  ·  ');
-    bloc(c, cpt, {titre: false, x: 90, y: b.b + 24, w: 900, h: 80, max: 46, min: 28, centre: true, color: o.clair ? CH.couleurs.sombre : CH.couleurs.accent, t, t0: .7});
+    bloc(c, cpt, {titre: false, x: 90, y: b.b + 24, w: 900, h: 80, max: 46, min: 28, centre: true, color: o.clair ? CH.couleurs.sombre : teinteCle(), t, t0: .7});
   }
 };
 function voile(c, f){ const g = c.createLinearGradient(0, 0, 0, H); [[0, .5], [.2, .12], [.45, .2], [.75, .8], [1, .92]].forEach(([p, a]) => g.addColorStop(p, `rgba(0,0,0,${a * f})`)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
@@ -276,19 +315,22 @@ function sousMots(c, sc, u){
   g.forEach((m, j) => { const on = u >= m[0] - .04 && u < (g[j + 1]?.[0] ?? m[1] + .5) - .04; if (gros || ST.sous === 'simple'){ c.lineJoin = 'round'; c.lineWidth = gros ? s * .2 : 8; c.strokeStyle = gros ? '#000' : 'rgba(0,0,0,.6)'; c.strokeText(T[j], x, 0); } c.fillStyle = on ? ST.accent || C.accent : '#fff'; c.fillText(T[j], x, 0); x += c.measureText(T[j]).width + sp; }); c.restore();
 }
 function dessine(c, P, t, M, apercu){
-  ST = STYLES[P.style] || STYLES.affiche || {}; M_COURANT = M; const {i, a, u} = ou(P, t), sc = P.scenes[i]; sc._photo = sc._cadre = false; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  ST = STYLES[P.style] || STYLES.affiche || {}; M_COURANT = M; P_COURANT = P; SURROUGE = TAGBAS = false; const {i, a, u} = ou(P, t), sc = P.scenes[i]; sc._photo = sc._cadre = false; RANG = i; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   if (ST.choc){ const e = Math.exp(-u * 9), z = 1.03 + .05 * e + .008 * frappe(t); c.save(); c.translate(W / 2 + Math.sin(u * 95 + i) * 13 * e, H / 2 + Math.cos(u * 83 + i * 2) * 15 * e); c.rotate(Math.sin(u * 60 + i) * .008 * e); c.scale(z, z); c.translate(-W / 2, -H / 2); } c.textAlign = 'left'; c.globalAlpha = 1;
   const clair = fond(c, sc, u, i, M, apercu), aMedia = !!sc._photo, st = P.sous && sc.voix && sc.type !== 'fin';
   const o = {clair, media: aMedia, encre: clair ? CH.couleurs.sombre : CH.couleurs.clair, alerte: sc.alerte && !clair, haut: sc.type === 'fin' ? SAFE.y : sc._cadre ? 425 + sc._cadre : ST.entete === false ? 300 : ST.choc ? 330 : 380, bas: st ? 1335 : 1480};
   if (ST.grain ?? CH.grain) grain(c, t);
   if (ST.bandes){ c.fillStyle = '#000'; c.fillRect(0, 0, W, 150); c.fillRect(0, H - 150, W, 150); }
+  const tb = ST.ligne && sc.tag && ['accroche', 'photo', 'fait', 'chiffre'].includes(sc.type), basT = o.bas; if (tb){ TAGBAS = true; o.bas -= 120; }
   if (ST.mots && !['fin', 'clip', 'voix', 'quiz', 'mur', 'avantapres', 'liste', 'frise', 'versus', 'diapo'].includes(sc.type)) motsGeants(c, sc, u, i); else DESSIN[sc.type]?.(c, sc, u, o);
+  TAGBAS = false; if (tb) sousLigne(c, sc.tag, basT - 92, u - .2, o.encre);
   if (ST.choc) c.restore();
   if (st) sousTitre(c, sc, u);
   if (sc.type !== 'fin' && ST.entete === 'bande') bandeau(c, P, t, i, u);
+  else if (sc.type !== 'fin' && ST.entete === 'coins') coins(c, clair);
   else if (sc.type !== 'fin' && ST.entete !== false){
-    if (CH.barre && P.scenes.length > 9){ c.fillStyle = o.encre; c.globalAlpha = .28; c.fillRect(SAFE.x, SAFE.y, SAFE.w, 7); c.globalAlpha = 1; c.fillStyle = clair ? CH.couleurs.sombre : CH.couleurs.accent; c.fillRect(SAFE.x, SAFE.y, SAFE.w * t / duree(P), 7); }
-    else if (CH.barre){ const n = P.scenes.length, g = 8, w = (SAFE.w - g * (n - 1)) / n; for (let j = 0; j < n; j++){ c.fillStyle = o.encre; c.globalAlpha = .28; c.fillRect(SAFE.x + j * (w + g), SAFE.y, w, 7); c.globalAlpha = 1; c.fillStyle = clair ? CH.couleurs.sombre : CH.couleurs.accent; c.fillRect(SAFE.x + j * (w + g), SAFE.y, w * (j < i ? 1 : j > i ? 0 : u / sc.dur), 7); } }
+    if (CH.barre && P.scenes.length > 9){ c.fillStyle = o.encre; c.globalAlpha = .28; c.fillRect(SAFE.x, SAFE.y, SAFE.w, 7); c.globalAlpha = 1; c.fillStyle = clair ? CH.couleurs.sombre : SURROUGE ? '#fff' : ST.panneau ? ST.accent : CH.couleurs.accent; c.fillRect(SAFE.x, SAFE.y, SAFE.w * t / duree(P), 7); }
+    else if (CH.barre){ const n = P.scenes.length, g = 8, w = (SAFE.w - g * (n - 1)) / n; for (let j = 0; j < n; j++){ c.fillStyle = o.encre; c.globalAlpha = .28; c.fillRect(SAFE.x + j * (w + g), SAFE.y, w, 7); c.globalAlpha = 1; c.fillStyle = clair ? CH.couleurs.sombre : SURROUGE ? '#fff' : ST.panneau ? ST.accent : CH.couleurs.accent; c.fillRect(SAFE.x + j * (w + g), SAFE.y, w * (j < i ? 1 : j > i ? 0 : u / sc.dur), 7); } }
     const im = LOGO[clair ? 'noir' : 'blanc']; let x = SAFE.x; if (im && CH.logo){ c.drawImage(im, x, 248, 96, 96 * im.height / im.width); x += 114; }
     c.fillStyle = o.encre; c.font = fT(38); c.fillText(String(P.serie || CH.signature).toLocaleUpperCase('fr'), x, 312, 780);
   }
@@ -313,6 +355,7 @@ function reperes(c){
 
 /* ---------- son ---------- */
 async function mixe(P, M){
+  for (const s of P.scenes){ const m = s.media && M.get(s.media); if (m?.kind === 'video' && !s.muet && !m.buf && m.sonDe){ m.buf = await m.sonDe(); m.sonDe = null; } }
   const D = duree(P), R = 48000, off = new OfflineAudioContext(2, Math.max(1, Math.ceil(D * R)), R); let n = 0;
   const pose = (buf, at, from, dur, vol, boucle, fondu, doux) => { const s = off.createBufferSource(), g = off.createGain(); s.buffer = buf; s.loop = boucle; g.gain.value = vol; if (fondu && dur > 2){ g.gain.setValueAtTime(vol, Math.max(0, at + dur - 1.2)); g.gain.linearRampToValueAtTime(0, at + dur); } else if (doux && dur > .05){ g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .012); g.gain.setValueAtTime(vol, at + dur - .012); g.gain.linearRampToValueAtTime(0, at + dur); } s.connect(g).connect(off.destination); s.start(at, from, dur); n++; };
   const mu = M.get(P.musique), vo = M.get(P.voixOff); if (mu?.buf) pose(mu.buf, 0, 0, D, (P.volMusique ?? 18) / 100, true, true);
@@ -343,7 +386,7 @@ async function exporte(P, M, prog, stop){
   try {
     for (let f = 0; f < N; f++){
       if (err) throw err; if (stop()) throw new Error('stop');
-      const t = f / FPS, {i, u} = ou(P, t), sc = P.scenes[i], m = sc.media && M.get(sc.media); if (m?.kind === 'video') await caleVideo(m, (+sc.debut || 0) + u);
+      const t = f / FPS, {i, u} = ou(P, t), x = plan(P.style, P.scenes[i], u, M); if (x.m?.kind === 'video') await caleVideo(x.m, x.s);
       dessine(c, P, t, M, false); const vf = new VideoFrame(cv, {timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); enc.encode(vf, {keyFrame: f % 60 === 0}); vf.close();
       while (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 4));
       if (f % 6 === 0){ prog(f / N); await new Promise(r => setTimeout(r)); }

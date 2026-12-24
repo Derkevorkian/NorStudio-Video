@@ -82,3 +82,6 @@ THEMES.push(
 /* le calendrier n'écarte aucune date de la liste, il cesse seulement de proposer celles qui ne sont ni politiques ni sociales */
 const CULTUREL = /poète|poésie|écrivain|compositeur|peintre|roman national|Toumanian|Tcharents|Sevak|Saroyan|Aznavour|Raffi|Zarian|Werfel|Nouvel An|Noël|Diarnentaratch|Saints Traducteurs|Tigrane|Université|collège|Lazarian|séminaire|Sarian|Abovian|Issahakian|Ochagan|Chiraz|Dachtents|Tékéyan|Baronian|Tchobanian|Varoujan|Siamanto|Essayan|Terian|Mouchegh Ichkhan|Hamazkaïne|Chanth|Nalbandian|Aïvazovski|Komitas/i;
 window.DATES.forEach(d => { d[7] = !/assassinés en 1915/.test(d[2]) && (CULTUREL.test(d[2] + ' ' + d[4]) || /^Naissance/.test(d[2])); });
+/* styles repris des codes vus sur Instagram : revendication en Communiqué, combat en Rouge et noir, rue en Terrain */
+for (const [k, s] of Object.entries({fauxvrai: 'communique', mobilisation: 'terrain'})) MODELES[k].st = s;
+for (const [k, s] of Object.entries({detenus: 'communique', croixrouge: 'communique', retour: 'terrain', penaliser: 'communique', loups: 'rouge', gaz: 'rouge', manouchian: 'rouge', encore: 'rouge', presidentielle: 'communique', semaine: 'terrain'})){ const x = THEMES.find(t => t.id === k); if (x && !x.st) x.st = s; }

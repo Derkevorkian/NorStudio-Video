@@ -57,6 +57,10 @@ const MODELES = {
     S('rdv', {fond: 'jaune', titre: '[Rassemblement, conférence, action]', date: '[Jour, heure]', lieu: '[Lieu, ville, métro]'}),
     S('fait', {tag: 'Pourquoi venir', veutPhoto: true, titre: '[La raison en quelques mots]', texte: '[Deux phrases]'}),
     S('appel', {titre: 'Viens. *Et ramène quelqu’un.*', texte: '[Lien ou contact]'}), FIN()]},
+  retour: {nom: 'Retour en images', st: 'terrain', bande: 'marche', image: 1, but: 'Vos vidéos de manif ou de veillée, ville par ville, montées toutes seules comme vos vidéos du 24 avril.', s: () => window.scenesRetour?.() || [
+    S('accroche', {dur: 3, ph: 'manifparis', texte: '[Ce qu’on a dit *dans la rue*, en une phrase]'}),
+    S('lieu', {dur: 2.5, ph: 'manif', titre: '[Ville]', date: '[Date]'}), S('lieu', {dur: 2.5, ph: 'drapeau', titre: '[Ville]', date: '[Date]'}), S('lieu', {dur: 2.5, ph: 'marchela', titre: '[Ville]', date: '[Date]'}),
+    S('appel', {dur: 3, titre: 'La prochaine fois, *viens*', texte: '[Date ou contact]'}), FIN()]},
   coulisses: {nom: 'Action de terrain', but: 'Montrer une action, un collage, une réunion, une mission, avec tes propres images.', s: () => [
     S('clip', {dur: 3, titre: '[Une journée avec *nous*]'}),
     S('clip', {dur: 5, tag: '[Lieu ou heure]'}), S('clip', {dur: 5, tag: '[Lieu ou heure]'}), S('clip', {dur: 5, tag: '[Lieu ou heure]'}),
@@ -77,12 +81,12 @@ function conseil(sc){
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function projetVide(m, titre){
-  return {id: uid(), modele: m, style: MODELES[m].st || 'affiche', ...(MODELES[m].bande ? {bande: MODELES[m].bande} : {}), titre: titre || MODELES[m].nom, serie: MODELES[m].nom, sous: true, scenes: MODELES[m].s(), volMusique: MODELES[m].bande ? 60 : 18, volVoix: 100, legende: '', tags: '#FRANorSeround'};
+  const P = {id: uid(), modele: m, style: MODELES[m].st || 'affiche', ...(MODELES[m].bande ? {bande: MODELES[m].bande} : {}), titre: titre || MODELES[m].nom, serie: MODELES[m].nom, sous: true, scenes: MODELES[m].s(), volMusique: MODELES[m].bande ? 60 : 18, volVoix: 100, legende: '', tags: '#FRANorSeround'}; if (m === 'retour' && window.ACTUS) poseBiblio(P); return P;
 }
 const legendeVide = t => `${t}\n\n[Les faits en deux ou trois phrases]\n\n[Ce que nous demandons]\n\nFRA Nor Seround`;
 function projetTheme(th){
   const P = projetVide(th.m, th.t), un = P.scenes[0];
-  if (th.st) P.style = th.st; if (P.style === 'choc' && !P.bande){ P.bande = 'tension'; P.volMusique = 60; } P.serie = ''; if (th.h) un[un.type === 'clip' ? 'titre' : 'texte'] = th.h;
+  if (th.st) P.style = th.st; if (alterne(STYLES[P.style]) && !P.bande){ P.bande = 'tension'; P.volMusique = 60; } P.serie = ''; if (th.h) un[un.type === 'clip' ? 'titre' : 'texte'] = th.h;
   for (const [i, o] of Object.entries(th.x || {})) Object.assign(P.scenes[i], o);
   P.scenes.forEach((s, i) => { if (s.type !== 'fin' && s.type !== 'clip' && s.type !== 'quiz' && s.type !== 'mur') s.dur = i ? Math.max(s.dur, Math.min(s.type === 'diapo' ? 24 : 9, conseil(s))) : s.dur; });
   P.theme = th.id; if (window.ACTUS) poseBiblio(P); P.tags = th.tags || P.tags; P.legende = legendeVide((th.h || th.t).replace(/\*/g, '')); if (th.src) P.sources = th.src; if (th.verif) P.verif = 1; return P;

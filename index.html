@@ -10,7 +10,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&family=Bebas+Neue&family=Oswald:wght@700&family=Montserrat:wght@800&family=Playfair+Display:wght@800&family=EB+Garamond:wght@700&family=Special+Elite&family=Permanent+Marker&family=Work+Sans:wght@600;800&family=Noto+Sans+Armenian:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Bebas+Neue&family=Oswald:wght@700&family=Montserrat:wght@800&family=Playfair+Display:wght@800&family=EB+Garamond:wght@700&family=Special+Elite&family=Permanent+Marker&family=Work+Sans:wght@600;800&family=Noto+Sans+Armenian:wght@800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
  --bg:light-dark(#f2f2ee,#0c0c0c);--panel:light-dark(#fff,#161616);--ink:light-dark(#0c0c0c,#f4f4f0);
@@ -106,7 +106,7 @@ dialog>div{padding:20px}
 .dt{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .mod{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;text-align:start;padding:14px;font-weight:400}
 .mod b{font:20px/1.1 Anton,sans-serif}
-.miennes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.mienne{display:grid;gap:6px}.mienne img{width:100%;height:170px;object-fit:cover;border-radius:8px;display:block}
+.miennes{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.mienne{display:grid;gap:6px}.mienne img{width:100%;height:170px;object-fit:cover;border-radius:8px;display:block}.mi{position:relative}.mi span{position:absolute;left:6px;bottom:6px;background:#000;color:#fff;font-size:13px;padding:2px 7px;border-radius:5px}#koMiennes{white-space:pre-line}#koMiennes:empty{display:none}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .photos button{padding:0;overflow:hidden;height:150px;display:block}
 .photos img{width:100%;height:100%;object-fit:cover;display:block}
@@ -146,11 +146,12 @@ dialog>div{padding:20px}
       <p class="aide" id="etatActu" aria-live="polite"></p>
     </div>
     <div id="trouvees" class="pile" hidden></div>
-    <details class="carte" id="cMiennes"><summary>Mes photos</summary><div class="pile">
-      <p class="aide">Ajoute tes photos de manifs, de 24 avril ou de réunions. Elles passent avant les photos libres dans chaque nouvelle vidéo. Elles restent sur cet appareil, rien n’est mis en ligne.</p>
-      <div class="ligne"><label style="flex:1 1 200px">Rayon<select id="rayon"></select></label><label style="flex:1 1 200px">Crédit, ajouté à la légende<input id="credMiennes" placeholder="FRA Nor Seround"></label></div>
-      <div><label class="btn fort">Ajouter des photos<input type="file" id="ajMiennes" accept="image/*" multiple></label></div>
+    <details class="carte" id="cMiennes"><summary>Mes photos et vidéos</summary><div class="pile">
+      <p class="aide">Ajoute tes photos et tes vidéos de manifs, de 24 avril ou de réunions. Chaque nouvelle vidéo les prend avant les photos libres, et montre un autre moment à chaque plan. Tout reste sur cet appareil, rien n’est mis en ligne.</p>
+      <div class="ligne"><label style="flex:1 1 200px">Rayon<select id="rayon"></select></label><label style="flex:1 1 200px">Crédit, ajouté à la légende<input id="credMiennes" placeholder="FRA Nor Seround"></label><label style="flex:1 1 200px">Ville, date<input id="lieuMiennes" placeholder="Lyon, 24 avril 2026"></label></div>
+      <div class="ligne"><label class="btn fort">Ajouter des photos ou des vidéos<input type="file" id="ajMiennes" accept="image/*,video/*" multiple></label><button id="retour">Monter un retour en images</button></div>
       <p class="aide" id="nbMiennes" aria-live="polite"></p>
+      <p class="aide" id="koMiennes" role="alert"></p>
       <div class="miennes" id="miennes"></div></div>
     </details>
     <div><h2>Vidéos prêtes</h2><p class="aide" id="majActu" style="margin-top:6px"></p></div>
