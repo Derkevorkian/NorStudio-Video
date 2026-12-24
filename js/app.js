@@ -214,7 +214,7 @@ $('export').onclick = async () => {
   try {
     let r, ext = 'mp4'; try { r = await exporte(Q, M, prog, () => arret); } catch (e){ if (!['nav', 'codec', 'son'].includes(e.message)) throw e; toast('Ce navigateur filme la vidéo en temps réel : garde cet onglet ouvert.'); [r, ext] = await filme(Q, M, prog, () => arret); }
     const f = `${br ? 'BROUILLON-' : ''}${nom}.${ext}`; pretMP4 = el('button', {class: 'fort', onclick(){ enregistre(f, r); }}, `Enregistrer la vidéo (${(r.size / 1e6).toFixed(1).replace('.', ',')} Mo)`); $('avance').after(pretMP4);
-    if (ext === 'webm') toast('Vidéo prête, mais en WebM. Pour un MP4, utilise Chrome ou Edge à jour.'); else toast('Vidéo prête');
+    if (ext === 'webm') toast('Vidéo prête, mais en WebM. Pour un MP4, utilise Chrome ou Edge à jour.'); else toast('Vidéo prête'); const vp = !br && PLAN.find(p => p.pr === Q.id); if (vp){ vp.f = {...vp.f, montage: 1}; avance(vp); gardePlan(); }
     if (!dl) enregistre(f, r);
   } catch (e){ toast(e.message === 'stop' ? 'Création arrêtée' : 'La vidéo n’a pas pu être créée. Réessaie dans Chrome ou Edge sur ordinateur.'); if (e.message !== 'stop') console.error(e); }
   occupe = false; $('export').disabled = false; $('avance').hidden = true; va(T);
@@ -370,13 +370,14 @@ function parCopie(consigne, titre, lit){
   const z = el('textarea', {rows: 7}), e = el('p', {class: 'aide', 'aria-live': 'polite'}), c = el('textarea', {rows: 4, readonly: true, value: consigne});
   ouvreDlg(titre, el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: async ev => { try { await navigator.clipboard.writeText(consigne); ev.target.textContent = 'Consigne copiée'; } catch { c.focus(); c.select(); e.textContent = 'Copie le texte sélectionné.'; } }}, '1. Copier la consigne'), el('a', {class: 'btn', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener noreferrer', style: 'text-decoration:none'}, '2. Ouvrir Claude')), el('details', {}, el('summary', {style: 'cursor:pointer;min-height:32px'}, 'Voir la consigne'), c), champ('3. Colle ici sa réponse', z), el('div', {}, el('button', {class: 'fort', onclick(){ try { lit(litReponse(z.value)); $('dlg').close(); } catch { e.textContent = 'Cette réponse ne se lit pas. Copie tout le bloc, de la première { à la dernière }.'; } }}, 'Continuer')), e);
 }
-async function ouvreIA(j){ const p = projetIA(j); await ouvre(p); onglet('video'); $('cDisc').open = true; const n = aIllustrer(p).length; toast(`Vidéo prête : ${p.scenes.length - 1} plans, ${Math.round(duree(p))} s. Relis les faits et les sources.`); if (n) try { await illustre(p); if (P === p) modifie(true); else garde(); } catch {} }
-function prepareVideo(sujet, b = $('prepare')){
-  if (!IA) return parCopie(consigneVideo(sujet, jourLong(), true), 'Préparer la vidéo avec Claude', ouvreIA);
-  return demande(b, 'Recherche des faits et écriture du discours…', async () => { const r = await IA(consigneVideo(sujet, jourLong(), IAweb), {webSearch: IAweb, modelTier: 'complex', cache: false}), j = litReponse(r.text); if (!j.src?.length && r.sources?.length) j.src = r.sources.slice(0, 6).map(s => ({nom: s.title, url: s.url})); await ouvreIA(j); });
+async function ouvreIA(j, bz){ const p = projetIA(j); if (bz){ p.buzz = 'perso'; p.serie = ''; } if (lienPlan){ lienPlan.pr = p.id; if (p.titre) lienPlan.t = p.titre; avance(lienPlan); lienPlan = null; gardePlan(); cal(); } $('dlg').close(); await ouvre(p); onglet('video'); $('cDisc').open = true; const n = aIllustrer(p).length; toast(`Vidéo prête : ${p.scenes.length - 1} plans, ${Math.round(duree(p))} s. Relis les faits et les sources.`); if (n) try { await illustre(p); if (P === p) modifie(true); else garde(); } catch {} }
+function prepareVideo(sujet, b = $('prepare'), bz = false){
+  if (!IA) return parCopie(consigneVideo(sujet, jourLong(), true, bz), 'Préparer la vidéo avec Claude', j => ouvreIA(j, bz));
+  return demande(b, 'Recherche des faits et écriture du discours…', async () => { const r = await IA(consigneVideo(sujet, jourLong(), IAweb, bz), {webSearch: IAweb, modelTier: 'complex', cache: false}), j = litReponse(r.text); if (!j.src?.length && r.sources?.length) j.src = r.sources.slice(0, 6).map(s => ({nom: s.title, url: s.url})); await ouvreIA(j, bz); });
 }
-$('prepare').onclick = () => { const s = $('sujetActu').value.trim(); if (!s){ $('sujetActu').focus(); return toast('Écris un sujet, ou clique sur « Chercher l’actu ».'); } prepareVideo(s); };
-function recoitActus(j){ const L = (j.actus || []).filter(a => a?.t).slice(0, 8).map(a => ({t: String(a.t), d: /^\d{4}-\d\d-\d\d$/.test(a.d) ? a.d : '', r: String(a.resume || ''), src: (a.src || []).map(s => [String(s?.nom || s?.url || ''), String(s?.url || '')]).filter(s => s[0])})); if (!L.length) throw new Error('vide'); store.set('trouvees', {le: jourLong(), L}); trouvees(); $('trouvees').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+$('prepare').onclick = () => { lienPlan = null; const s = $('sujetActu').value.trim(); if (!s){ $('sujetActu').focus(); return toast('Écris un sujet, ou clique sur « Chercher l’actu ».'); } prepareVideo(s); };
+function rangeActus(j){ const L = (j.actus || []).filter(a => a?.t).slice(0, 8).map(a => ({t: String(a.t), d: /^\d{4}-\d\d-\d\d$/.test(a.d) ? a.d : '', r: String(a.resume || ''), src: (a.src || []).map(s => [String(s?.nom || s?.url || ''), String(s?.url || '')]).filter(s => s[0])})); if (!L.length) throw new Error('vide'); store.set('trouvees', {le: jourLong(), L}); return L; }
+function recoitActus(j){ rangeActus(j); trouvees(); $('trouvees').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
 $('cherche').onclick = e => { const s = $('sujetActu').value.trim(); if (!IA) return parCopie(consigneActus(jourLong(), s), 'Chercher l’actu avec Claude', recoitActus); if (!IAweb) return toast('La recherche sur le web n’est pas disponible ici.'); demande(e.target, 'Recherche de l’actu…', async () => recoitActus(litReponse((await IA(consigneActus(jourLong(), s), {webSearch: true, modelTier: 'default', cache: false})).text))); };
 const dateFr = d => d ? `${+d.slice(8)} ${MOIS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : '';
 function trouvees(){
@@ -385,60 +386,148 @@ function trouvees(){
 }
 function actus(){
   trouvees(); $('majActu').textContent = `Faits relus le ${dateFr(window.ACTUS.maj)}. Le discours, les images et la musique sont déjà en place.`;
-  $('actus').replaceChildren(...window.ACTUS.liste.map(a => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(a.s[0].texte))), el('h3', {}, typo(a.t)), el('p', {}, typo(a.r)), liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetActu(a)); onglet('video'); }}, 'Ouvrir la vidéo'), el('button', {onclick(){ placeActu(a); }}, a.quand ? `Prévoir pour le ${dateFr(a.quand).replace(/ \d{4}$/, '')}` : 'Mettre au calendrier')))));
+  $('actus').replaceChildren(...window.ACTUS.liste.map(a => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(a.s[0].texte))), el('h3', {}, typo(a.t)), el('p', {}, typo(a.r)), liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetActu(a)); onglet('video'); }}, 'Ouvrir la vidéo'), el('button', {onclick(){ placeActu(a); }}, PLAN?.some(p => p.a === a.id && p.e !== 'ligne') ? 'Voir au calendrier' : a.quand ? `Prévoir pour le ${dateFr(a.quand).replace(/ \d{4}$/, '')}` : 'Mettre au calendrier')))));
 }
 
-/* ---------- calendrier ---------- */
+/* ---------- calendrier : une vidéo Buzz, une vidéo Politique, et on recommence chaque mois ---------- */
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), auj = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-const lundi = d => plus(d, -((d.getDay() + 6) % 7)), datesDu = d => window.DATES.map((x, i) => ({x, i})).filter(o => o.x[0] === iso(d).slice(5) && !o.x[7]);
-const ANCRES = {'01-19': 'dink', '01-29': 'apres', '02-19': 'manouchian', '04-17': 'avril', '05-26': 'independances'}; /* thèmes à jour fixe */
-const GRANDES = ['01-19', '02-27', '04-24', '05-09', '05-28', '08-01', '09-19', '09-21', '09-27', '10-22', '11-09', '12-07', '12-12'], ETATS = {idee: 'Idée', prep: 'En préparation', prete: 'Prête', ligne: 'En ligne'};
-/* une semaine : une grande date s'il y en a une, un thème de fond, une case d'actu vide */
-function semaine(l){
-  const J = [0, 1, 2, 3, 4, 5, 6].map(n => plus(l, n)), pris = new Set(PLAN.filter(p => J.some(d => iso(d) === p.d)).map(p => p.d)), a = iso(auj()); if (pris.size) return;
-  const libre = (...n) => n.map(k => iso(J[k])).find(d => d >= a && !pris.has(d)), met = o => { if (o.d){ pris.add(o.d); PLAN.push({id: uid(), e: 'idee', ...o}); } };
-  const anc = J.map(iso).filter(d => d >= a && ANCRES[d.slice(5)]).map(d => ({d, x: THEMES.find(t => t.id === ANCRES[d.slice(5)])}))[0]; if (anc) met({d: anc.d, k: 'theme', th: anc.x.id, t: anc.x.t});
-  const g = J.filter(d => iso(d) >= a && !pris.has(iso(d))).flatMap(d => datesDu(d).filter(o => o.x[3] === 3).map(o => ({d: iso(d), n: o.i, v: (GRANDES.includes(o.x[0]) ? 2 : 0) + (o.x[6] === 'fra' ? 1 : 0)}))).sort((p, q) => q.v - p.v)[0];
-  if (g) met({d: g.d, k: 'date', n: g.n, t: window.DATES[g.n][2]});
-  met({d: libre(3, 4, 2, 5), k: 'actu', t: 'Actu à choisir'});
-  const prochain = pil => { const us = id => PLAN.filter(p => p.th === id).length, L = tousThemes().filter(t => t.id !== 'actu' && !Object.values(ANCRES).includes(t.id) && (!pil || pil.includes(t.p)) && !(HORS[t.id] && !HORS[t.id].includes(iso(l).slice(5, 7)))); L.sort((x, y) => us(x.id) - us(y.id)); return L[0]; };
-  if (anc) return;
-  const loin = [1, 2, 6, 5, 0, 4].find(n => ![-1, 0, 1].some(k => J[n + k] && pris.has(iso(J[n + k])))), p1 = libre(...(loin == null ? [] : [loin]), 1, 2, 6, 5), t1 = prochain(['artsakh', 'negation', 'france', 'armenie']); if (p1 && t1) met({d: p1, k: 'theme', th: t1.id, t: t1.t});
-  if (!g){ const p2 = libre(6, 5), t2 = prochain(['social', 'jeunesse', 'memoire']); if (p2 && t2) met({d: p2, k: 'theme', th: t2.id, t: t2.t}); }
+const lundi = d => plus(d, -((d.getDay() + 6) % 7)), datesDu = d => window.DATES.map((x, i) => ({x, i})).filter(o => o.x[0] === iso(d).slice(5) && !o.x[7]), duJour = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)), ecart = (a, b) => Math.round((duJour(b) - duJour(a)) / 864e5), cleMois = m => iso(m).slice(0, 7), nomMois = m => `${MOIS[m.getMonth()]} ${m.getFullYear()}`, maj1 = s => s.replace(/^./, c => c.toUpperCase());
+const ANCRES = {'01-29': 'apres', '02-21': 'manouchian', '04-17': 'avril', '05-26': 'independances'}; /* thèmes à jour fixe */
+const GRANDES = ['02-27', '04-24', '05-28', '08-01', '09-19', '10-22', '11-09', '12-07', '12-12'], CATS = {buzz: 'Buzz', pol: 'Politique'}, CADENCES = {2: '2 par semaine', 3: '3 par semaine', 4: '4 par semaine', 5: '5 par semaine'}, VIDE = {buzz: 'Buzz à trouver', pol: 'Actu à choisir'};
+let rythme = +store.get('rythme', 3), lienPlan = null;
+const catDe = p => p.cat === 'buzz' ? 'buzz' : 'pol', autre = c => c === 'buzz' ? 'pol' : 'buzz', gardePlan = () => store.set('plan', PLAN), cocheE = p => Object.keys(ETAPES).filter(k => p.f?.[k]).length;
+/* une idée que personne n’a touchée : elle seule peut être remplacée */
+const intacte = p => p.e === 'idee' && !p.pr && !p.man && !p.o && !cocheE(p);
+const avance = p => { const f = p.f || {}; p.e = f.ligne ? 'ligne' : f.montage && f.bureau ? 'prete' : p.pr || cocheE(p) ? 'prep' : 'idee'; };
+const memeSujet = (p, o) => o.b ? p.b === o.b : o.a ? p.a === o.a : o.th ? p.th === o.th : o.n != null && p.k === 'date' && p.n === o.n;
+const inscris = o => { const p = {id: uid(), e: 'idee', f: {}, ...o}; PLAN.push(p); return p; };
+/* les rendez-vous du mois : dates de lutte, échéances, et les vidéos buzz qui marchent mieux la veille */
+function tempsForts(m){
+  const mm = iso(m).slice(5, 7), y = m.getFullYear(), a = iso(auj()), L = [];
+  BUZZ.filter(b => b.f && b.j.startsWith(mm)).forEach(b => L.push({d: `${y}-${b.j}`, cat: 'buzz', k: 'buzz', b: b.id, t: b.t, v: 3}));
+  window.ACTUS.liste.filter(x => x.quand?.startsWith(cleMois(m))).forEach(x => L.push({d: x.quand, cat: 'pol', k: 'actu', a: x.id, t: x.t, v: 4}));
+  Object.entries(ANCRES).filter(([j]) => j.startsWith(mm)).forEach(([j, id]) => { const x = THEMES.find(t => t.id === id); if (x) L.push({d: `${y}-${j}`, cat: 'pol', k: 'theme', th: id, t: x.t, v: 2}); });
+  GRANDES.filter(j => j.startsWith(mm)).forEach(j => { const o = datesDu(duJour(`${y}-${j}`)).filter(o => o.x[3] === 3).sort((p, q) => (q.x[6] === 'fra') - (p.x[6] === 'fra'))[0]; if (o) L.push({d: `${y}-${j}`, cat: 'pol', k: 'date', n: o.i, t: o.x[2], v: 2}); });
+  const out = []; L.filter(o => o.d >= a).sort((p, q) => p.d < q.d ? -1 : p.d > q.d ? 1 : q.v - p.v).forEach(o => { const z = out.at(-1), e = z ? ecart(z.d, o.d) : 99; if (e === 0 || (e < 3 && z.cat === o.cat)){ if (o.v > z.v) out[out.length - 1] = o; } else out.push(o); });
+  return out.map(({v, ...o}) => o);
 }
-const HORS = {}; /* thèmes liés à une saison */
-const gardePlan = () => store.set('plan', PLAN);
-let moisVu = new Date(auj().getFullYear(), auj().getMonth(), 1);
-function remplisMois(m){ const fin = new Date(m.getFullYear(), m.getMonth() + 1, 0); for (let l = lundi(m); l <= fin; l = plus(l, 7)) semaine(l); gardePlan(); }
-function cal(){
-  $('mois').textContent = `${MOIS[moisVu.getMonth()]} ${moisVu.getFullYear()}`.replace(/^./, c => c.toUpperCase()); const fin = new Date(moisVu.getFullYear(), moisVu.getMonth() + 1, 0), a = iso(auj()), N = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], out = N.map(n => el('div', {class: 'jh'}, n));
-  for (let d = lundi(moisVu); d <= fin || d.getDay() !== 1; d = plus(d, 1)){
-    const k = iso(d), hors = d.getMonth() !== moisVu.getMonth(), it = hors ? [] : PLAN.filter(p => p.d === k), id = hors || !$('idees').checked ? [] : datesDu(d).filter(o => !it.some(p => p.k === 'date' && p.n === o.i)).slice(0, 4);
-    out.push(el('div', {class: ['j', hors && 'hors', k === a && 'auj', !it.length && !id.length && 'rien'].filter(Boolean).join(' ')}, el('b', {}, hors ? '' : innerWidth < 761 ? `${N[(d.getDay() + 6) % 7]} ${d.getDate()}` : d.getDate()),
-      it.map(p => el('button', {class: `pas ${p.k}${p.e === 'ligne' ? ' fait' : ''}`, onclick(){ fiche(p); }}, p.t, p.e !== 'idee' && ` (${ETATS[p.e].toLowerCase()})`)),
-      id.map(o => el('button', {class: 'pas idee', onclick(){ const p = {id: uid(), e: 'idee', d: k, k: 'date', n: o.i, t: o.x[2]}; PLAN.push(p); gardePlan(); cal(); fiche(p); }}, o.x[2]))));
+const pres = (d, n, test) => PLAN.some(p => Math.abs(ecart(p.d, d)) <= n && test(p));
+function sujetBuzz(d){
+  const j = b => b.j ? ((n => n < -180 ? n + 365 : n > 180 ? n - 365 : n)(ecart(d, `${d.slice(0, 4)}-${b.j}`))) : null; /* jours avant sa date */
+  const L = BUZZ.filter(b => b.libre && !pres(d, 105, p => p.b === b.id) && !(b.f && j(b) > 0 && j(b) < 75)); const us = id => PLAN.filter(p => p.b === id).length, note = b => us(b.id) * 100 - (b.j && Math.abs(j(b)) < 25 ? 50 : 0) + BUZZ.indexOf(b) + (b.bureau ? 6 : 0);
+  const b = L.sort((x, y) => note(x) - note(y))[0]; return b ? {k: 'buzz', b: b.id, t: b.t} : {k: 'buzz', t: VIDE.buzz};
+}
+function sujetPol(d, fond){
+  if (!fond){ const g = store.get('trouvees', null)?.L.find(x => ecart(x.d || d, d) > -10 && ecart(x.d || d, d) < 60 && !PLAN.some(p => p.t === x.t)); if (g) return {k: 'actu', t: g.t, r: g.r, src: g.src, da: g.d}; const x = window.ACTUS.liste.filter(x => !x.quand && ecart(x.d, d) >= 0 && ecart(x.d, d) < 110 && !PLAN.some(p => p.a === x.id)).sort((p, q) => p.d < q.d ? 1 : -1)[0]; return x ? {k: 'actu', a: x.id, t: x.t} : {k: 'actu', t: VIDE.pol}; }
+  const us = id => PLAN.filter(p => p.th === id).length, der = PLAN.filter(p => p.th && p.d < d).sort((p, q) => p.d < q.d ? 1 : -1)[0], pil = der && tousThemes().find(t => t.id === der.th)?.p, L = tousThemes().filter(t => !['actu', 'semaine', ...Object.values(ANCRES)].includes(t.id) && t.p !== pil && !pres(d, 90, p => p.th === t.id)).sort((x, y) => us(x.id) - us(y.id));
+  return L[0] ? {k: 'theme', th: L[0].id, t: L[0].t} : {k: 'actu', t: VIDE.pol};
+}
+/* remplit les trous d’un mois en gardant l’alternance Buzz, Politique, Buzz, Politique */
+function remplisMois(m){
+  const cle = cleMois(m), a = iso(auj()), deb = a > cle + '-01' ? a : cle + '-01', fin = iso(new Date(m.getFullYear(), m.getMonth() + 1, 0)); if (fin < a) return;
+  tempsForts(m).forEach(o => { if (!PLAN.some(p => p.d === o.d) && !pres(o.d, 120, p => memeSujet(p, o))) inscris(o); });
+  const T = [...PLAN].sort((p, q) => p.d < q.d ? -1 : 1), pas = 7 / rythme, dans = T.filter(p => p.d >= deb && p.d <= fin), av = T.filter(p => p.d < deb && ecart(p.d, deb) < 15).at(-1), suite = new Date(m.getFullYear(), m.getMonth() + 1, 1), ap = [T.find(p => p.d > fin), ...tempsForts(suite)].filter(p => p && ecart(fin, p.d) < 8).sort((p, q) => p.d < q.d ? -1 : 1)[0];
+  const bornes = [av ? {d: av.d, cat: catDe(av)} : {d: iso(plus(duJour(deb), -1))}, ...dans.map(p => ({d: p.d, cat: catDe(p)})), ap ? {d: ap.d, cat: catDe(ap)} : {d: iso(plus(duJour(fin), 1))}], trous = [];
+  for (let i = 1; i < bornes.length; i++){
+    const p = bornes[i - 1], q = bornes[i], D = ecart(p.d, q.d); let n = Math.max(0, Math.round(D / pas) - 1);
+    if (p.cat && q.cat && (n % 2 === 1) !== (p.cat === q.cat)) n = n && (n > D / pas - 1 || D / (n + 2) < 1.5) ? n - 1 : D >= 2 * (n + 2) - 1 || !n && D > 1 ? n + 1 : Math.max(0, n - 1);
+    for (let k = 1; k <= n; k++){ const d = iso(plus(duJour(p.d), Math.round(D * k / (n + 1)))), cat = p.cat ? (k % 2 ? autre(p.cat) : p.cat) : q.cat ? ((n - k) % 2 ? q.cat : autre(q.cat)) : k % 2 ? 'buzz' : 'pol'; if (d >= a && d <= fin && !T.some(x => x.d === d)) trous.push({d, cat}); }
   }
-  $('cal').replaceChildren(...out);
+  let np = 0; trous.forEach(o => inscris({...o, ...(o.cat === 'buzz' ? sujetBuzz(o.d) : sujetPol(o.d, np++ % 2))}));
+  const F = store.get('mois', {}); F[cle] ??= 'plan'; store.set('mois', F); gardePlan();
+}
+function relanceMois(m){
+  const cle = cleMois(m), a = iso(auj()), av = [...PLAN]; PLAN = PLAN.filter(p => !(p.d.startsWith(cle) && p.d >= a && intacte(p))); remplisMois(m); cal(); return () => { PLAN = av; gardePlan(); cal(); };
+}
+/* les actus trouvées prennent la place des cases Politique que personne n’a commencées */
+function placeTrouvees(m){
+  const g = store.get('trouvees', null), a = iso(auj()), cle = cleMois(m); if (!g) return 0; const la = PLAN.filter(p => p.d.startsWith(cle) && p.d >= a && catDe(p) === 'pol' && intacte(p)), fond = la.filter(p => p.k === 'theme' && !Object.values(ANCRES).includes(p.th)), F = [...la.filter(p => p.k === 'actu' && !window.ACTUS.liste.some(x => x.id === p.a && x.quand)), ...fond.slice(0, Math.max(0, fond.length - 1))].sort((p, q) => p.d < q.d ? -1 : 1); /* on garde toujours un thème de fond */
+  const L = g.L.filter(x => !PLAN.some(p => p.t === x.t)).sort((x, y) => (y.d > a) - (x.d > a)); let n = 0;
+  for (const x of L){ if (!F.length) break; const i = x.d > a ? F.findLastIndex(p => p.d <= x.d) : 0, p = F.splice(Math.max(0, i), 1)[0]; delete p.a; delete p.th; Object.assign(p, {k: 'actu', t: x.t, r: x.r, src: x.src, da: x.d}); n++; }
+  gardePlan(); return n;
+}
+function actusDuMois(m, b){
+  const nom = nomMois(m), fini = j => { const L = rangeActus(j); trouvees(); const n = placeTrouvees(m), F = store.get('mois', {}); F[cleMois(m)] = 'fait'; store.set('mois', F); cal(); toast(n ? `${n} ${n > 1 ? 'actus placées' : 'actu placée'} dans ${nom}. Les autres sont dans l’onglet Politique.` : `${L.length} actus trouvées. Tout était déjà choisi dans ${nom} : elles t’attendent dans l’onglet Politique.`); };
+  if (!IA || !IAweb) return parCopie(consigneActus(jourLong(), '', nom), `Les actus de ${nom}`, fini);
+  return demande(b, 'Recherche des actus du mois…', async () => fini(litReponse((await IA(consigneActus(jourLong(), '', nom), {webSearch: true, modelTier: 'default', cache: false})).text)));
+}
+let moisVu = new Date(auj().getFullYear(), auj().getMonth(), 1);
+const jourCourt = s => { const d = duJour(s); return `${['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()]} ${d.getDate()} ${['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][d.getMonth()]}`; };
+/* le bandeau de début de mois */
+function nouveauMois(){
+  const cle = cleMois(moisVu), a = auj(), e = store.get('mois', {})[cle], passe = cle < cleMois(a), proche = ecart(iso(a), cle + '-01') <= 10, z = $('nvMois'); z.hidden = passe || e === 'fait' || (e === 'plan' && !proche); if (z.hidden) return;
+  const nom = MOIS[moisVu.getMonth()], F = tempsForts(moisVu);
+  if (!e) z.replaceChildren(el('h3', {}, `${maj1(nom)} n’est pas encore préparé`), F.length && el('p', {}, 'Rendez-vous déjà connus : ' + F.map(o => `${+o.d.slice(8)} ${nom}, ${o.t}`).join(' ; ') + '.'), el('div', {}, el('button', {class: 'fort', onclick(){ remplisMois(moisVu); cal(); }}, `Préparer ${nom}`)));
+  else { const b = el('button', {class: 'fort', onclick(){ actusDuMois(moisVu, b); }}, `Mettre les actus de ${nom}`); z.replaceChildren(el('h3', {}, `Nouveau mois : ${nom}`), el('p', {}, 'Le plan est posé. Une fois par mois, cherche les nouvelles actus : elles prennent la place des cases Politique que personne n’a commencées. Le buzz et les vidéos en cours ne bougent pas.'), el('div', {class: 'ligne'}, b, el('button', {onclick(){ const F = store.get('mois', {}); F[cle] = 'fait'; store.set('mois', F); cal(); }}, 'Garder le plan tel quel'))); }
+}
+function aFaire(){
+  const a = iso(auj()), L = PLAN.filter(p => p.e !== 'ligne' && ecart(a, p.d) >= -10 && ecart(a, p.d) <= 21).sort((p, q) => p.d < q.d ? -1 : 1).slice(0, innerWidth < 761 ? 3 : 6); $('faire').hidden = !L.length;
+  $('faire').replaceChildren(el('h2', {}, 'À faire maintenant'), el('ul', {class: 'faire'}, L.map(p => { const k = Object.keys(ETAPES).find(k => !p.f?.[k]);
+    return el('li', {}, el('span', {class: 'num quand' + (p.d < a ? ' tard' : '')}, jourCourt(p.d)), el('span', {class: 'cat ' + catDe(p)}, CATS[catDe(p)]), el('button', {class: 'lien', onclick(){ fiche(p); }}, typo(p.t)), el('label', {class: 'case'}, el('input', {type: 'checkbox', onchange(){ p.f = {...p.f, [k]: 1}; avance(p); gardePlan(); setTimeout(cal, 250); }}), ETAPES[k])); })));
+}
+let tenu = null;
+function cal(){
+  $('mois').textContent = maj1(nomMois(moisVu)); const fin = new Date(moisVu.getFullYear(), moisVu.getMonth() + 1, 0), a = iso(auj()), N = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], out = N.map(n => el('div', {class: 'jh'}, n));
+  for (let d = lundi(moisVu); d <= fin || d.getDay() !== 1; d = plus(d, 1)){
+    const k = iso(d), hors = d.getMonth() !== moisVu.getMonth(), it = hors ? [] : PLAN.filter(p => p.d === k), id = hors || !$('idees').checked ? [] : datesDu(d).filter(o => !it.some(p => p.k === 'date' && p.n === o.i)).slice(0, 4), nom = `${N[(d.getDay() + 6) % 7]} ${d.getDate()}`;
+    out.push(el('div', {class: ['j', hors && 'hors', k === a && 'auj', !it.length && !id.length && 'rien'].filter(Boolean).join(' '), ...(hors ? {} : {ondragover(e){ if (tenu){ e.preventDefault(); e.currentTarget.classList.add('sur'); } }, ondragleave(e){ e.currentTarget.classList.remove('sur'); }, ondrop(e){ e.preventDefault(); if (tenu){ tenu.d = k; tenu.man = 1; tenu = null; gardePlan(); cal(); } }})},
+      el('div', {class: 'jt'}, el('b', {}, hors ? '' : innerWidth < 761 ? nom : d.getDate()), !hors && k >= a && el('button', {class: 'ajout', 'aria-label': `Ajouter une vidéo le ${nom.toLowerCase()}`, onclick(){ ajoute(k); }}, '+')),
+      it.map(p => el('button', {class: `pas ${catDe(p)}${p.e === 'ligne' ? ' fait' : ''}`, draggable: true, ondragstart(e){ tenu = p; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', p.t); }, ondragend(){ tenu = null; document.querySelectorAll('.sur').forEach(x => x.classList.remove('sur')); }, onclick(){ fiche(p); }}, el('span', {class: 'qui'}, CATS[catDe(p)]), typo(p.t), p.e !== 'idee' && el('span', {class: 'ou'}, p.e === 'ligne' ? 'En ligne' : `${cocheE(p)} sur ${Object.keys(ETAPES).length}`))),
+      id.map(o => el('button', {class: 'pas idee', onclick(){ const p = inscris({d: k, cat: 'pol', k: 'date', n: o.i, t: o.x[2], man: 1}); gardePlan(); cal(); fiche(p); }}, o.x[2]))));
+  }
+  $('cal').replaceChildren(...out); const M = PLAN.filter(p => p.d.startsWith(cleMois(moisVu))), nb = c => M.filter(p => catDe(p) === c).length; $('compte').textContent = M.length ? `${nb('buzz')} buzz, ${nb('pol')} politiques, ${M.filter(p => p.e === 'ligne').length} en ligne` : '';
+  $('remplir').hidden = !store.get('mois', {})[cleMois(moisVu)] || cleMois(moisVu) < cleMois(auj()); nouveauMois(); aFaire();
+}
+/* une nouvelle vidéo : de l’autre catégorie que la précédente */
+function ajoute(k){ const av = PLAN.filter(p => p.d < k).sort((p, q) => p.d < q.d ? 1 : -1)[0], cat = av ? autre(catDe(av)) : 'buzz', p = inscris({d: k, cat, man: 1, ...(cat === 'buzz' ? sujetBuzz(k) : sujetPol(k, 0))}); gardePlan(); moisVu = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1); cal(); fiche(p); }
+const LISTES = {buzz: () => ({'Vidéos buzz': BUZZ.map(b => ['b:' + b.id, b.t])}), pol: () => ({'Actus prêtes': window.ACTUS.liste.map(x => ['a:' + x.id, x.t]), 'Actus trouvées': (store.get('trouvees', null)?.L || []).map((x, i) => ['x:' + i, x.t]), 'Thèmes de fond': tousThemes().map(t => ['t:' + t.id, t.t])})};
+function changeSujet(p, v){
+  const [g, id] = [v.slice(0, 1), v.slice(2)]; ['b', 'a', 'th', 'n', 'r', 'src', 'da', 's'].forEach(k => delete p[k]); p.man = 1;
+  if (g === 'b') Object.assign(p, {k: 'buzz', b: id, t: BUZZ_DE(id).t}); else if (g === 'a') Object.assign(p, {k: 'actu', a: id, t: window.ACTUS.liste.find(x => x.id === id).t}); else if (g === 't') Object.assign(p, {k: 'theme', th: id, t: tousThemes().find(t => t.id === id).t});
+  else if (g === 'x'){ const x = store.get('trouvees', null).L[+id]; Object.assign(p, {k: 'actu', t: x.t, r: x.r, src: x.src, da: x.d}); } else Object.assign(p, {k: p.cat === 'buzz' ? 'buzz' : 'actu', t: VIDE[catDe(p)]});
+  gardePlan(); cal(); fiche(p);
 }
 function fiche(p){
-  const th = p.th && tousThemes().find(t => t.id === p.th), dt = p.k === 'date' && window.DATES[p.n], lie = PL.find(x => x.id === p.pr), ch = (k, v) => { p[k] = v; gardePlan(); cal(); }, an = +p.d.slice(0, 4);
-  const creer = () => { let q; const anc = dt && THEMES.find(t => t.id === ANCRES[dt[0]]); if (anc) q = projetTheme(anc); else if (dt) q = projetDate(dt, an); else if (th) q = projetTheme(th); else { q = projetVide(p.m || 'actu', p.t); if (p.t !== 'Actu à choisir') q.scenes[0][q.scenes[0].type === 'clip' ? 'titre' : 'texte'] = p.t; q.legende = legendeVide(p.t); if (p.s && q.scenes[1] && TYPES[q.scenes[1].type].champs.some(c => c[0] === 'source')) q.scenes[1].source = p.s; } p.pr = q.id; if (p.e === 'idee') p.e = 'prep'; gardePlan(); cal(); $('dlg').close(); ouvre(q); onglet('video'); };
-  ouvreDlg(p.k === 'actu' ? 'Actu' : dt ? 'Date historique' : 'Thème',
-    champ('Sujet', el('input', {value: p.t === 'Actu à choisir' ? '' : p.t, placeholder: 'Le fait en une phrase', oninput(e){ ch('t', e.target.value || 'Actu à choisir'); }})),
-    dt && el('p', {class: 'aide'}, dt[1] ? `${+p.d.slice(8)} ${MOIS[+p.d.slice(5, 7) - 1]} ${dt[1]}, il y a ${an - dt[1]} ans.` : 'Fête annuelle.', dt[4] ? ' ' + dt[4] : ''), th && el('p', {class: 'aide'}, th.a),
-    el('div', {class: 'deux'}, champ('Jour', el('input', {type: 'date', value: p.d, onchange(e){ if (e.target.value) ch('d', e.target.value); }})), champ('Avancement', choix(ETATS, p.e, v => ch('e', v))), p.k === 'actu' && champ('Modèle', choix(Object.fromEntries(Object.entries(MODELES).map(([k, m]) => [k, m.nom])), p.m || 'actu', v => ch('m', v)))),
-    p.k === 'actu' && champ('Source, avec sa date', el('input', {value: p.s || '', oninput(e){ ch('s', e.target.value); }})), champ('Notes, faits vérifiés', el('textarea', {value: p.o || '', rows: 4, oninput(e){ ch('o', e.target.value); }})),
-    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: lie ? () => { $('dlg').close(); ouvre(lie); onglet('video'); } : creer}, lie ? 'Ouvrir la vidéo' : 'Créer la vidéo'), el('button', {onclick(){ $('dlg').close(); PLAN.splice(PLAN.indexOf(p), 1); gardePlan(); cal(); toast('Retiré du calendrier', 'Annuler', () => { PLAN.push(p); gardePlan(); cal(); }); }}, 'Retirer du calendrier')));
+  p.f ??= {}; const bz = p.b && BUZZ_DE(p.b), ac = p.a && window.ACTUS.liste.find(x => x.id === p.a), th = p.th && tousThemes().find(t => t.id === p.th), dt = p.k === 'date' && window.DATES[p.n], lie = PL.find(x => x.id === p.pr), libre = !bz && !ac && !th && !dt, vide = Object.values(VIDE).includes(p.t), an = +p.d.slice(0, 4);
+  const ch = (k, v) => { p[k] = v; p.man = 1; gardePlan(); cal(); }, sel = bz ? 'b:' + p.b : ac ? 'a:' + p.a : th ? 't:' + p.th : '', G = LISTES[catDe(p)]();
+  const creer = async e => {
+    if (libre && vide){ $('dlg').querySelector('.sujet')?.focus(); return toast('Choisis un sujet dans la liste, ou écris le tien.'); }
+    if (libre && (IA || p.k === 'buzz' || p.r)){ const s = [p.t, p.da && `(${dateFr(p.da)})`, p.r, p.o, p.src?.length && 'Sources déjà trouvées : ' + p.src.map(s => s.join(' ')).join(' ; ')].filter(Boolean).join('\n'); lienPlan = p; if (IA) e.target.textContent = 'Écriture en cours…'; return prepareVideo(s, e.target, catDe(p) === 'buzz'); }
+    let q; if (bz) q = projetBuzz(bz); else if (ac) q = projetActu(ac); else if (th) q = projetTheme(th); else if (dt) q = projetDate(dt, an); else { q = projetVide('actu', p.t); q.scenes[0].texte = p.t; q.legende = legendeVide(p.t); }
+    p.pr = q.id; avance(p); gardePlan(); cal(); $('dlg').close(); await ouvre(q); onglet('video');
+  };
+  ouvreDlg(vide ? CATS[catDe(p)] : typo(p.t),
+    el('div', {class: 'deux'}, champ('Catégorie', choix(CATS, catDe(p), v => { p.cat = v; if (!lie){ const o = v === 'buzz' ? sujetBuzz(p.d) : sujetPol(p.d, 0); return changeSujet(p, o.b ? 'b:' + o.b : o.a ? 'a:' + o.a : ''); } p.man = 1; gardePlan(); cal(); })), champ('Jour', el('input', {type: 'date', value: p.d, onchange(e){ if (e.target.value) ch('d', e.target.value); }}))),
+    !lie && champ('Sujet', el('select', {onchange: e => changeSujet(p, e.target.value)}, el('option', {value: '', selected: !sel}, dt ? p.t : 'Mon propre sujet'), Object.entries(G).filter(([, L]) => L.length).map(([n, L]) => el('optgroup', {label: n}, L.map(([v, t]) => el('option', {value: v, selected: v === sel}, t)))))),
+    libre && champ('Le fait, en une phrase', el('input', {class: 'sujet', value: vide ? '' : p.t, oninput(e){ ch('t', e.target.value.trim() || VIDE[catDe(p)]); }})),
+    p.r && el('p', {}, p.r), ac && el('p', {}, typo(ac.r)), th && el('p', {}, th.a), dt && el('p', {class: 'aide'}, dt[1] ? `${+p.d.slice(8)} ${MOIS[+p.d.slice(5, 7) - 1]} ${dt[1]}, il y a ${an - dt[1]} ans.` : 'Fête annuelle.', dt[4] ? ' ' + dt[4] : ''),
+    bz && detailBuzz(bz), (ac?.src || p.src)?.length && liens(ac?.src || p.src),
+    el('fieldset', {class: 'etapes'}, el('legend', {}, 'À faire'), Object.entries(ETAPES).map(([k, n]) => el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!p.f[k], onchange(e){ p.f[k] = e.target.checked ? 1 : 0; avance(p); gardePlan(); cal(); }}), n))),
+    champ('Notes : qui s’en occupe, ce qu’il manque', el('textarea', {value: p.o || '', rows: 3, oninput(e){ ch('o', e.target.value); }})),
+    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: lie ? () => { $('dlg').close(); ouvre(lie); onglet('video'); } : creer}, lie || bz || ac ? 'Ouvrir la vidéo' : 'Créer la vidéo'), el('button', {onclick(){ $('dlg').close(); PLAN.splice(PLAN.indexOf(p), 1); gardePlan(); cal(); toast('Retirée du calendrier', 'Annuler', () => { PLAN.push(p); gardePlan(); cal(); }); }}, 'Retirer du calendrier')));
 }
 $('moisP').onclick = () => { moisVu = new Date(moisVu.getFullYear(), moisVu.getMonth() - 1, 1); cal(); }; $('moisS').onclick = () => { moisVu = new Date(moisVu.getFullYear(), moisVu.getMonth() + 1, 1); cal(); };
-$('idees').onchange = cal; $('remplir').onclick = () => { const n = PLAN.length; remplisMois(moisVu); cal(); toast(PLAN.length > n ? `${PLAN.length - n} vidéos proposées` : 'Chaque semaine a déjà au moins une vidéo.'); };
-const placeActu = a => { const p = {id: uid(), e: 'prep', d: a.quand || iso(auj()), k: 'actu', t: a.t}; const q = projetActu(a); PL.unshift(q); p.pr = q.id; store.set('projets', PL); PLAN.push(p); gardePlan(); listeProjets(); toast(`Placée le ${+p.d.slice(8)} ${MOIS[+p.d.slice(5, 7) - 1]}`, 'Voir', () => { moisVu = new Date(+p.d.slice(0, 4), +p.d.slice(5, 7) - 1, 1); onglet('cal'); }); };
-$('ajActu').onclick = () => { const p = {id: uid(), e: 'idee', d: iso(auj()), k: 'actu', t: 'Actu à choisir'}; PLAN.push(p); gardePlan(); moisVu = new Date(auj().getFullYear(), auj().getMonth(), 1); cal(); fiche(p); };
+$('idees').onchange = cal; $('remplir').onclick = () => { const f = relanceMois(moisVu); toast('Mois refait. Les vidéos commencées ou modifiées n’ont pas bougé.', 'Annuler', f); };
+$('rythme').replaceChildren(...[...choix(CADENCES, rythme, () => {}).children]); $('rythme').value = rythme; $('rythme').onchange = e => { const av = rythme; rythme = +e.target.value; store.set('rythme', rythme); const f = relanceMois(moisVu); toast(`${CADENCES[rythme]} : le mois est refait.`, 'Annuler', () => { rythme = av; store.set('rythme', av); $('rythme').value = av; f(); }); };
+const poseCal = o => { const p = inscris({man: 1, ...o}); gardePlan(); cal(); toast(`Placée le ${jourCourt(p.d)}`, 'Voir', () => { moisVu = new Date(+p.d.slice(0, 4), +p.d.slice(5, 7) - 1, 1); onglet('cal'); fiche(p); }); }, prochainLibre = () => { let d = plus(auj(), 1); while (PLAN.some(p => p.d === iso(d))) d = plus(d, 1); return iso(d); };
+const placeActu = a => { const v = PLAN.find(p => p.a === a.id && p.e !== 'ligne'); if (v){ moisVu = new Date(+v.d.slice(0, 4), +v.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(v); } poseCal({d: a.quand && a.quand >= iso(auj()) ? a.quand : prochainLibre(), cat: 'pol', k: 'actu', a: a.id, t: a.t}); };
+$('ajActu').onclick = () => ajoute(cleMois(moisVu) > cleMois(auj()) ? iso(moisVu) : prochainLibre());
 $('ics').onclick = () => {
   const e = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), pl = l => { const o = []; let c = '', n = 0; for (const x of l){ const b = new TextEncoder().encode(x).length; if (n + b > 73){ o.push(c); c = ' '; n = 1; } c += x; n += b; } o.push(c); return o.join('\r\n'); }, L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NorStudio Video//FR'];
-  [...PLAN].sort((a, b) => a.d < b.d ? -1 : 1).forEach(p => { const d = new Date(p.d + 'T12:00'); L.push('BEGIN:VEVENT', `UID:${p.id}@norstudio-video`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${p.d.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${iso(plus(d, 1)).replace(/-/g, '')}`, `SUMMARY:${e('Vidéo : ' + p.t)}`, ...(p.o || p.s ? [`DESCRIPTION:${e([p.o, p.s && 'Source : ' + p.s].filter(Boolean).join('\n'))}`] : []), 'END:VEVENT'); });
+  [...PLAN].sort((a, b) => a.d < b.d ? -1 : 1).forEach(p => { const d = new Date(p.d + 'T12:00'), reste = Object.keys(ETAPES).filter(k => !p.f?.[k]).map(k => '- ' + ETAPES[k]); L.push('BEGIN:VEVENT', `UID:${p.id}@norstudio-video`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${p.d.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${iso(plus(d, 1)).replace(/-/g, '')}`, `SUMMARY:${e(`${CATS[catDe(p)]} : ${p.t}`)}`, `CATEGORIES:${CATS[catDe(p)]}`, ...(p.o || reste.length ? [`DESCRIPTION:${e([p.o, reste.length && 'À faire :\n' + reste.join('\n')].filter(Boolean).join('\n\n'))}`] : []), 'END:VEVENT'); });
   L.push('END:VCALENDAR'); enregistre('calendrier-videos-nor-seround.ics', new Blob([L.map(pl).join('\r\n') + '\r\n'], {type: 'text/calendar'}));
 };
+
+/* ---------- onglet Buzz ---------- */
+const projetBuzz = b => { const P = projetActu(b); P.serie = ''; P.buzz = b.id; P.src = b.src; P.sources = b.src.map(x => x[0]).join(' ; '); return P; };
+const detailBuzz = b => el('dl', {class: 'det'}, [['Pourquoi ça fait réagir', b.r], ['Images à trouver ou à tourner', b.film], ['Dans les commentaires', b.mod]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, typo(v)))), el('div', {}, liens(b.src)));
+function buzz(){
+  $('reperes').replaceChildren(...REPERES.map(([n, t]) => el('li', {}, el('b', {class: 'num'}, n), ' ', t)));
+  $('buzz').replaceChildren(...BUZZ.map(b => { const v = b.s.slice(0, 3).find(s => s.texte || s.valeur || s.titre), prevu = PLAN.find(p => p.b === b.id && p.e !== 'ligne' && p.d >= iso(auj()));
+    return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre))), el('h3', {}, typo(b.t)), el('p', {class: 'aide'}, [b.j && `À mettre en ligne le ${+b.j.slice(3)} ${MOIS[+b.j.slice(0, 2) - 1]}${b.libre ? ', ou quand tu veux' : ''}`, !b.j && 'À mettre en ligne quand tu veux', prevu && `prévue le ${jourCourt(prevu.d)}`].filter(Boolean).join(', ')), detailBuzz(b),
+      el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetBuzz(b)); onglet('video'); }}, 'Ouvrir la vidéo'), el('button', {onclick(){ if (prevu){ moisVu = new Date(+prevu.d.slice(0, 4), +prevu.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(prevu); } const a = iso(auj()), y = +a.slice(0, 4), d = b.j ? (`${y}-${b.j}` >= a ? y : y + 1) + '-' + b.j : prochainLibre(); poseCal({d, cat: 'buzz', k: 'buzz', b: b.id, t: b.t}); buzz(); }}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'))); }));
+}
+$('prepBuzz').onclick = e => { const s = $('sujetBuzz').value.trim(); if (!s){ $('sujetBuzz').focus(); return toast('Écris d’abord ton idée.'); } prepareVideo(s, e.target, true); };
 
 /* ---------- thèmes ---------- */
 let filtre = '';
@@ -446,7 +535,7 @@ const surligne = s => typo(s).split(/(\*[^*]+\*)/).map(x => x[0] === '*' ? el('m
 function themes(){
   const F = {'': 'Tous', actu: 'Liés à l’actualité', image: 'En images', ...PILIERS}; $('filtres').replaceChildren(...Object.entries(F).map(([k, n]) => el('button', {'aria-pressed': k === filtre, onclick(){ filtre = k; themes(); }}, n)));
   $('themes').replaceChildren(...tousThemes().filter(t => !filtre || t.p === filtre || (filtre === 'actu' && t.actu) || (filtre === 'image' && MODELES[t.m]?.image)).map(t => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(t.h || t.t))), el('h3', {}, t.t), el('p', {class: 'aide'}, `${PILIERS[t.p] || 'Thème personnel'}, ${(MODELES[t.m] || MODELES.actu).nom.toLowerCase()}`), el('p', {}, t.a),
-    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick(){ ouvre(projetTheme(t)); onglet('video'); }}, 'Créer la vidéo'), el('button', {onclick(){ let d = auj(); while (d.getDay() !== 2 || PLAN.some(p => p.d === iso(d))) d = plus(d, 1); const p = {id: uid(), e: 'idee', d: iso(d), k: 'theme', th: t.id, t: t.t}; PLAN.push(p); gardePlan(); cal(); toast(`Placé le ${d.getDate()} ${MOIS[d.getMonth()]}`, 'Changer', () => fiche(p)); }}, 'Mettre au calendrier'), PERSO.includes(t) && el('button', {onclick(){ PERSO.splice(PERSO.indexOf(t), 1); store.set('themes', PERSO); themes(); toast('Thème supprimé', 'Annuler', () => { PERSO.unshift(t); store.set('themes', PERSO); themes(); }); }}, 'Supprimer')))));
+    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick(){ ouvre(projetTheme(t)); onglet('video'); }}, 'Créer la vidéo'), el('button', {onclick(){ poseCal({d: prochainLibre(), cat: 'pol', k: 'theme', th: t.id, t: t.t}); }}, 'Mettre au calendrier'), PERSO.includes(t) && el('button', {onclick(){ PERSO.splice(PERSO.indexOf(t), 1); store.set('themes', PERSO); themes(); toast('Thème supprimé', 'Annuler', () => { PERSO.unshift(t); store.set('themes', PERSO); themes(); }); }}, 'Supprimer')))));
 }
 $('ajTheme').onclick = () => {
   const n = {t: '', h: '', a: '', p: 'memoire', m: 'trois'}; const lie = k => ({oninput(e){ n[k] = e.target.value; }});
@@ -474,25 +563,27 @@ function regles(){
   const notes = store.get('notes', {});
   $('regles').replaceChildren(...window.CHARTE_REGLES.map(r => el('div', {class: 'carte regle ' + r.etat}, el('h3', {}, r.t), el('ul', {}, r.l.map(x => el('li', {}, x))), r.etat === 'vide' && champ('À compléter', el('textarea', {value: notes[r.t] || '', oninput(e){ notes[r.t] = e.target.value; store.set('notes', notes); }})))));
 }
-const CLES = ['projets', 'plan', 'themes', 'charte', 'notes'];
+const CLES = ['projets', 'plan', 'mois', 'themes', 'charte', 'notes'];
 $('sauve').onclick = () => { gardeVite(); enregistre(`norstudio-video-${iso(auj())}.json`, new Blob([JSON.stringify({norstudioVideo: 1, ...Object.fromEntries(CLES.map(k => [k, store.get(k, null)]))})], {type: 'application/json'})); };
 $('ouvre').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.norstudioVideo) throw 0; const av = Object.fromEntries(CLES.map(k => [k, store.get(k, null)])); const met = o => { CLES.forEach(k => o[k] != null && store.set(k, o[k])); PL = store.get('projets', []).filter(p => p?.scenes?.length && p.scenes.every(s => TYPES[s.type])); PLAN = store.get('plan', []); PERSO = store.get('themes', []); CH = {...structuredClone(window.CHARTE_DEFAUT), ...store.get('charte', {})}; CACHE.clear(); cal(); themes(); reglages(); regles(); exemples(); ouvre(PL[0] || projetVide('actu')); }; met(j); toast('Sauvegarde ouverte', 'Annuler', () => met(av)); } catch { toast('Ce fichier n’est pas une sauvegarde de NorStudio Vidéo.'); } };
 
 /* ---------- démarrage ---------- */
-function onglet(t){ if (!$('t-' + t)) t = 'actu'; pause(); document.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on); $('t-' + b.dataset.tab).hidden = !on; }); store.set('onglet2', t); if (t === 'cal') cal(); if (t === 'charte') exemples(); scrollTo(0, 0); }
-document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => onglet(b.dataset.tab); });
+function onglet(t){ if (!$('t-' + t)) t = 'cal'; pause(); document.querySelectorAll('main>[role=tabpanel]').forEach(x => { x.hidden = x.id !== 't-' + t; }); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (t === 'themes' ? 'actu' : t))); store.set('onglet3', t); if (t === 'cal') cal(); if (t === 'buzz') buzz(); if (t === 'actu') actus(); if (t === 'charte') exemples(); scrollTo(0, 0); }
+document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => onglet(b.dataset.tab); }); document.querySelectorAll('[data-sous]').forEach(b => { b.onclick = () => { onglet(b.dataset.sous); document.querySelector(`#t-${b.dataset.sous} [aria-current]`)?.focus(); }; });
 let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWidth < 761){ lz = !lz; cal(); } });
 (async () => {
   $('logoTop').src = window.LOGOS.blanc;
-  /* ligne politique et sociale : on retire du calendrier les idées des anciens thèmes, jamais une vidéo déjà commencée */
-  if (Array.isArray(PLAN) && store.get('ligne', 1) < 2){ PLAN = PLAN.filter(p => p.e !== 'idee' || p.pr || !(p.k === 'theme' ? !tousThemes().some(t => t.id === p.th) : p.k === 'date' && window.DATES[p.n]?.[7])); PLAN.forEach(p => { const x = p.e === 'idee' && p.k === 'theme' && tousThemes().find(t => t.id === p.th); if (x) p.t = x.t; }); for (let l = lundi(auj()), n = 0; n < 13; n++, l = plus(l, 7)) semaine(l); gardePlan(); }
-  store.set('ligne', 2);
-  if (!Array.isArray(PLAN)){ PLAN = []; for (let l = lundi(auj()), n = 0; n < 13; n++, l = plus(l, 7)) semaine(l); gardePlan(); }
+  /* nouveau calendrier alterné : les anciennes idées jamais commencées laissent la place, tout le reste est gardé */
+  const m0 = new Date(auj().getFullYear(), auj().getMonth(), 1), m1 = new Date(auj().getFullYear(), auj().getMonth() + 1, 1); let ancien = null;
+  if (Array.isArray(PLAN) && store.get('ligne', 1) < 3){ ancien = PLAN; store.set('planAvant', PLAN); PLAN = PLAN.filter(p => p.e !== 'idee' || p.pr || p.o || p.s || (p.k === 'actu' && p.t !== VIDE.pol)).map(p => ({...p, cat: 'pol', man: 1, f: p.e === 'ligne' ? Object.fromEntries(Object.keys(ETAPES).map(k => [k, 1])) : p.e === 'prete' ? {faits: 1, images: 1, montage: 1, bureau: 1} : {}})); PLAN.forEach(avance); if (ancien.length === PLAN.length) ancien = null; }
+  store.set('ligne', 3); if (!Array.isArray(PLAN)) PLAN = [];
+  [m0, m1].forEach(m => { if (!store.get('mois', {})[cleMois(m)]) remplisMois(m); });
+  if (ancien) toast('Le calendrier alterne maintenant buzz et politique. Tes vidéos commencées sont gardées.', 'Remettre l’ancien', () => { PLAN = ancien; gardePlan(); cal(); });
   $('exs').replaceChildren(...EX.scenes.map((s, i) => el('canvas', {width: 360, height: 640, role: 'img', 'aria-label': `Exemple ${i + 1} : ${TYPES[s.type].nom}`})));
   P = PL.find(p => p.id === store.get('courant')) || PL[0] || projetActu(window.ACTUS.liste[0]);
   $('ajMiennes').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await ajouteMiennes(f, $('rayon').value, $('credMiennes').value.trim(), $('lieuMiennes').value.trim()); }; $('rayon').replaceChildren(...Object.entries(RAYONS).map(([k, r]) => el('option', {value: k}, r[0]))); miennes();
   $('retour').onclick = () => { if (!MIENNES.some(x => x.r !== 'autre')) return toast('Ajoute d’abord des photos ou des vidéos.'); ouvre(projetVide('retour')); onglet('video'); toast('Montage prêt. Écris la première phrase et vérifie les villes.'); };
-  themes(); regles(); reglages(); actus(); onglet(store.get('onglet2', 'actu')); await ouvre(P);
+  themes(); regles(); reglages(); actus(); onglet(store.get('onglet3', 'cal')); await ouvre(P);
   await Promise.all([police(CH.policeTitre), police(CH.policeTexte), ...Object.values(STYLES).flatMap(s => [s.titre, s.texte, s.tag]).filter(Boolean).map(police), document.fonts.load('800 40px "Noto Sans Armenian"', 'Հ').catch(() => {}), ...Object.entries(window.LOGOS).map(async ([k, u]) => { const i = new Image(); i.src = u; try { await i.decode(); LOGO[k] = i; } catch {} })]);
   const d = await base; if (d) await new Promise(ok => { const t = d.transaction('polices'), r = t.objectStore('polices').openCursor(), L = []; r.onsuccess = () => { const c = r.result; if (c){ L.push([c.key, c.value]); c.continue(); } else Promise.all(L.map(([k, f]) => ajoutePolice(k, f).catch(() => {}))).then(ok); }; r.onerror = ok; });
   if (polices.length) reglages(); CACHE.clear(); vignettes(); exemples(); if (!joue) va(T);

@@ -45,3 +45,18 @@ Photos recadrées et réduites, venues de Wikimedia Commons. Chaque photo garde 
 - siège de la FRA à Stepanakert, 2018 : Yerevantsi, CC BY-SA 4.0, Wikimedia Commons
 - délégués du congrès de la FRA à Paris, janvier 1925 : Studio Phébus, domaine public, Wikimedia Commons
 - procession vers le mémorial du génocide, Erevan, avril 2011 : Chaojoker, CC BY-SA 3.0, Wikimedia Commons
+- mémorial du char T-72, route de Chouchi : Julian Nyča, CC BY-SA 3.0, Wikimedia Commons
+- char T-72 du mémorial de Chouchi : Sergey Yakovlev, CC BY 3.0, Wikimedia Commons
+- cathédrale Ghazantchetsots de Chouchi avant 2020 : Vadim Tolbatov, CC BY-SA 4.0, Wikimedia Commons
+- clocher de la cathédrale de Chouchi, 2014 : Marcin Konsek, CC BY-SA 4.0, Wikimedia Commons
+- casques de soldats arméniens exposés à Bakou, avril 2021 : Service de presse de la présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- Aliyev entre les casques de soldats arméniens, Bakou, avril 2021 : Service de presse de la présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- foule sur la place de l’Opéra, Erevan, été 1988 : Erevan, été 1988, collection personnelle, CC BY-SA 3.0, Wikimedia Commons
+- manifestants poing levé, Erevan, été 1988 : Erevan, été 1988, collection personnelle, CC BY-SA 3.0, Wikimedia Commons
+- pancartes sur Soumgaït, Erevan, été 1988 : Erevan, été 1988, collection personnelle, CC BY-SA 3.0, Wikimedia Commons
+- pierre tombale du cimetière arménien de Djoulfa, photo ancienne : Aram Vruyr (1863-1924), domaine public, Wikimedia Commons
+- mémorial de Sardarapat aux couleurs arméniennes, 28 mai 2020 : Aleksey Chalabyan, CC BY-SA 4.0, Wikimedia Commons
+- taureaux du mémorial de Sardarapat la nuit : Aleksey Chalabyan, CC BY-SA 4.0, Wikimedia Commons
+- flamme et fleurs au mémorial du génocide : Chaojoker, CC BY-SA 3.0, Wikimedia Commons
+- drone pendant la parade militaire de Bakou, décembre 2020 : Service de presse de la présidence de l’Azerbaïdjan, CC BY 4.0, Wikimedia Commons
+- « Nous sommes nos montagnes » au coucher du soleil, Stepanakert : Pandukht, CC BY-SA 4.0, Wikimedia Commons

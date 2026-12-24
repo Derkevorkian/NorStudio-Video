@@ -51,7 +51,7 @@ const MODELES = {
     S('clip', {dur: 4, titre: '[La phrase la plus forte du témoignage]'}),
     S('clip', {dur: 15, nom: '[Prénom]', role: '[Ville, rôle]'}),
     S('clip', {dur: 12}),
-    S('appel', {fond: 'jaune', titre: '[Rejoins-nous, viens, réponds en commentaire]', texte: '[Où et comment]'}), FIN()]},
+    S('appel', {fond: 'jaune', titre: '[Rejoins-nous, viens]', texte: '[Où et comment]'}), FIN()]},
   mobilisation: {nom: 'Mobilisation', st: 'choc', bande: 'marche', but: 'Faire venir : quoi, quand, où, pourquoi.', s: () => [
     S('accroche', {veutPhoto: true, texte: '[Pourquoi on descend *dans la rue*]'}),
     S('rdv', {fond: 'jaune', titre: '[Rassemblement, conférence, action]', date: '[Jour, heure]', lieu: '[Lieu, ville, métro]'}),

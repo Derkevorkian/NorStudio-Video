@@ -2,7 +2,7 @@
    Faits relus le 24 décembre 2026 dans les sources indiquées. Les phrases de position sont des propositions, à valider par le bureau.
    long : la version discours, pour un rassemblement ou une prise de parole. */
 window.ACTUS = {maj: '2026-12-24', liste: [
-  {id: 'a-otages', d: '2026-12-09', p: 'artsakh', t: 'Otages à Bakou : 183 voix, et maintenant ?', r: 'L’Assemblée nationale a demandé leur libération sans une voix contre. Bakou doit remettre des documents à la Cour européenne avant le 25 janvier 2027.',
+  {id: 'a-otages', d: '2026-12-09', p: 'artsakh', quand: '2027-01-24', t: 'Otages à Bakou : 183 voix, et maintenant ?', r: 'L’Assemblée nationale a demandé leur libération sans une voix contre. Bakou doit remettre des documents à la Cour européenne avant le 25 janvier 2027.',
     src: [['Assemblée nationale, compte rendu du 3 février 2026', 'https://www.assemblee-nationale.fr/dyn/17/comptes-rendus/seance/session-ordinaire-de-2025-2026/deuxieme-seance-du-mardi-03-fevrier-2026'], ['Armenian Weekly, 9 décembre 2026', 'https://armenianweekly.com/2026/12/09/echr-demands-baku-provide-armenian-captives-documents/'], ['ANC International, dossier du 29 octobre 2026', 'https://armenianweekly.com/2026/10/30/anc-international-publishes-dossier-on-armenian-hostages/'], ['301.am, 8 décembre 2026', 'https://www.301.am/2026/12/08/armenian-hostages-in-baku-endure-freezing-cells-as-azerbaijan-denies-them-humanitarian-aid-and-independent-medical-care/']],
     tags: '#FRANorSeround #Artsakh #FreeArmenianHostages #AssembleeNationale',
     leg: 'Le 3 février 2026, l’Assemblée nationale a demandé la libération des prisonniers arméniens détenus par l’Azerbaïdjan : 183 voix pour, aucune contre.\n\nPlus de dix mois après, ils sont toujours à Bakou. La Cour européenne des droits de l’homme donne au régime d’Aliyev jusqu’au 25 janvier 2027 pour remettre les jugements et les dossiers médicaux.\n\nNous appelons la France à passer des paroles aux actes.',
@@ -124,7 +124,7 @@ Hrant Dink n’a pas été tué pour ce qu’il avait fait. Il a été tué pour
       {type: 'accroche', dur: 3, ph: 'manifparis manif', texte: 'Donner, oui. Défendre, oui. *Décider, non ?*', voix: 'On nous demande de donner. On nous demande de défendre l’Arménie. Mais pas de décider avec elle.'},
       {type: 'accroche', dur: 3, fond: 'jaune', texte: 'Une nation *ne s’arrête pas à une adresse*', voix: 'Une nation ne s’arrête pas à une adresse.'},
       {type: 'accroche', dur: 3, ph: 'drapeau marchela', texte: 'La diaspora *doit compter*', voix: 'Nous ne demandons pas un privilège. Nous demandons à compter.'},
-      {type: 'appel', dur: 3, ph: 'manifparis', titre: 'Tu votais en Arménie ? *Raconte.*', texte: 'Ton témoignage en commentaire.', voix: 'Tu votais en Arménie ? Raconte en commentaire.'}, {type: 'fin', dur: 2.5}]}
+      {type: 'appel', dur: 3, ph: 'manifparis', titre: 'Tu votais en Arménie ? *Écris-nous.*', texte: 'Ton témoignage en message privé.', voix: 'Tu votais en Arménie ? Raconte en commentaire.'}, {type: 'fin', dur: 2.5}]}
 ]};
 
 /* ---------- une actu devient une vidéo ---------- */
@@ -141,20 +141,22 @@ UNIQUEMENT DU POLITIQUE ET DU SOCIAL : Artsakh, otages de Bakou, souveraineté d
 FAITS : n'invente aucun fait, chiffre, date, citation ni position officielle. Chaque chiffre et chaque citation a une source datée. S'il manque quelque chose, écris-le entre [crochets].
 CIBLES : des États, des régimes et des dirigeants nommés, jamais des peuples. Aucune insulte, aucun appel à la violence, aucune consigne de vote.
 VOCABULAIRE : « génocide des Arméniens », « Artsakh », « nettoyage ethnique de l'Artsakh », « otages arméniens détenus à Bakou », « le régime d'Aliyev ».
-TON : « nous », combatif, factuel, digne, en français parlé et soigné. Phrases courtes. Un seul slogan au plus. Pas de formule creuse ni d'anglicisme.`;
-const PHOTOS_NOMS = {jeunesse: 'jeunes avec les drapeaux arméniens', file24: 'foule au mémorial du génocide un 24 avril', procession: 'procession vers le mémorial du génocide', fraerevan: 'siège de la FRA à Erevan', frastepanakert: 'siège de la FRA à Stepanakert en 2018', fraparis: 'congrès de la FRA à Paris en 1925', assemblee: 'Assemblée nationale la nuit', bourbon: 'Palais Bourbon le jour', hemicycle: 'hémicycle en séance', cedh: 'salle de la Cour européenne des droits de l’homme', cedh2: 'bancs des juges de la CEDH', dinkfoule: 'obsèques de Hrant Dink', dinklieu: 'lieu de l’assassinat de Hrant Dink', dinkpierre: 'pierre de Hrant Dink à Istanbul', dinkmarche: 'marche pour Hrant Dink', cathedrale: 'cathédrale de Stepanakert avant destruction', cathedrale2: 'la même, vue de la rue', stepanakert: 'place de Stepanakert, 2014', exode: 'Artsakhiotes évacués, 2023', bus: 'Artsakhiotes fuyant en bus, 2023', enfants: 'enfants à l’abri, 2023', refugiee: 'réfugiée âgée d’Artsakh', famille: 'famille réfugiée d’Artsakh', enfantsrefuges: 'enfants réfugiés d’Artsakh', drapeau: 'manifestation, drapeau de l’Artsakh, Erevan 2023', manif: 'manifestation arménienne à Londres, 2023', manifonu: 'manifestation devant l’ONU, New York 2023', manifus: 'manifestation à Washington, 2023', maisonblanche: 'Maison-Blanche', capitole: 'Capitole des États-Unis', signature: 'Trump, Aliyev et Pachinian, 8 août 2025', bakou: 'Bakou la nuit', aliyev: 'Ilham Aliyev', aliyev2: 'Aliyev, discours de 2023', croixrouge: 'siège de la Croix-Rouge à Genève', flamme: 'mémorial du génocide, flamme', memorial: 'mémorial du génocide, flèche', manifparis: 'marche du 24 avril à Lyon, 2015', marchela: 'marche du centenaire à Los Angeles', chouchi: 'cathédrale de Chouchi bombardée, 2020', erevanmanif: 'manifestation à Erevan, 2018', gyumri: 'rue de Gyumri', vardanyan: 'Ruben Vardanyan, détenu à Bakou'};
+TON : « nous », combatif, factuel, digne, en français parlé et soigné. Phrases courtes. Un seul slogan au plus. Pas de formule creuse ni d'anglicisme.
+JAMAIS de phrase qui réclame une réaction : ni « commente », ni « dis-nous en commentaire », ni « like », ni « tu en penses quoi ». C'est l'image et le fait qui font réagir.`;
+const PHOTOS_NOMS = {jeunesse: 'jeunes avec les drapeaux arméniens', file24: 'foule au mémorial du génocide un 24 avril', procession: 'procession vers le mémorial du génocide', fraerevan: 'siège de la FRA à Erevan', frastepanakert: 'siège de la FRA à Stepanakert en 2018', fraparis: 'congrès de la FRA à Paris en 1925', assemblee: 'Assemblée nationale la nuit', bourbon: 'Palais Bourbon le jour', hemicycle: 'hémicycle en séance', cedh: 'salle de la Cour européenne des droits de l’homme', cedh2: 'bancs des juges de la CEDH', dinkfoule: 'obsèques de Hrant Dink', dinklieu: 'lieu de l’assassinat de Hrant Dink', dinkpierre: 'pierre de Hrant Dink à Istanbul', dinkmarche: 'marche pour Hrant Dink', cathedrale: 'cathédrale de Stepanakert avant destruction', cathedrale2: 'la même, vue de la rue', stepanakert: 'place de Stepanakert, 2014', exode: 'Artsakhiotes évacués, 2023', bus: 'Artsakhiotes fuyant en bus, 2023', enfants: 'enfants à l’abri, 2023', refugiee: 'réfugiée âgée d’Artsakh', famille: 'famille réfugiée d’Artsakh', enfantsrefuges: 'enfants réfugiés d’Artsakh', drapeau: 'manifestation, drapeau de l’Artsakh, Erevan 2023', manif: 'manifestation arménienne à Londres, 2023', manifonu: 'manifestation devant l’ONU, New York 2023', manifus: 'manifestation à Washington, 2023', maisonblanche: 'Maison-Blanche', capitole: 'Capitole des États-Unis', signature: 'Trump, Aliyev et Pachinian, 8 août 2025', bakou: 'Bakou la nuit', aliyev: 'Ilham Aliyev', aliyev2: 'Aliyev, discours de 2023', croixrouge: 'siège de la Croix-Rouge à Genève', flamme: 'mémorial du génocide, flamme', memorial: 'mémorial du génocide, flèche', manifparis: 'marche du 24 avril à Lyon, 2015', marchela: 'marche du centenaire à Los Angeles', chouchi: 'cathédrale de Chouchi bombardée, 2020', erevanmanif: 'manifestation à Erevan, 2018', gyumri: 'rue de Gyumri', vardanyan: 'Ruben Vardanyan, détenu à Bakou', char: 'mémorial du char T-72, route de Chouchi', char2: 'char T-72 du mémorial de Chouchi', chouchi2: 'cathédrale Ghazantchetsots de Chouchi avant 2020', clocher: 'clocher de la cathédrale de Chouchi, 2014', casques: 'casques de soldats arméniens exposés à Bakou, avril 2021', parc: 'Aliyev entre les casques de soldats arméniens, Bakou, avril 2021', erevan88: 'foule sur la place de l’Opéra, Erevan, été 1988', poing88: 'manifestants poing levé, Erevan, été 1988', pancarte88: 'pancartes sur Soumgaït, Erevan, été 1988', djoulfa: 'pierre tombale du cimetière arménien de Djoulfa, photo ancienne', sardarapat: 'mémorial de Sardarapat aux couleurs arméniennes, 28 mai 2020', sardarapat2: 'taureaux du mémorial de Sardarapat la nuit', flamme2: 'flamme et fleurs au mémorial du génocide', parade: 'drone pendant la parade militaire de Bakou, décembre 2020', papik: '« Nous sommes nos montagnes » au coucher du soleil, Stepanakert'};
 const TYPES_IA = ['accroche', 'fait', 'chiffre', 'citation', 'liste', 'frise', 'versus', 'rdv', 'appel', 'fin'];
-function consigneActus(jour, sujet){
-  return `Nous sommes le ${jour}. Cherche sur le web l'actualité politique et sociale des 21 derniers jours qui concerne les Arméniens : Arménie, Artsakh, otages, réfugiés, Azerbaïdjan, Turquie, négationnisme, France, Union européenne, diaspora.${sujet ? ` Concentre-toi sur ce sujet : ${sujet}` : ''}
+function consigneActus(jour, sujet, mois){
+  return `Nous sommes le ${jour}. Cherche sur le web l'actualité politique et sociale des ${mois ? 35 : 21} derniers jours qui concerne les Arméniens : Arménie, Artsakh, otages, réfugiés, Azerbaïdjan, Turquie, négationnisme, France, Union européenne, diaspora.${sujet ? ` Concentre-toi sur ce sujet : ${sujet}` : ''}${mois ? ` Ajoute les rendez-vous politiques, votes, procès et échéances annoncés pour ${mois}.` : ''}
 
 ${LIGNE}
 
-Garde 5 actus au plus, les plus importantes, chacune confirmée si possible par deux médias sérieux ou une source officielle. Écarte la propagande d'État présentée comme un fait. Signale dans "resume" ce qui est contesté.
+Garde ${mois ? 8 : 5} actus au plus, les plus importantes, chacune confirmée si possible par deux médias sérieux ou une source officielle. Écarte la propagande d'État présentée comme un fait. Signale dans "resume" ce qui est contesté.
 
 RÉPONDS SEULEMENT AVEC CE JSON, sans texte autour :
 {"actus":[{"t":"titre court et factuel","d":"AAAA-MM-JJ, date du fait","resume":"deux phrases : le fait, puis pourquoi ça concerne les Arméniens","src":[{"nom":"média, date","url":"https://…"}]}]}`;
 }
-function consigneVideo(sujet, jour, cherche){
+function consigneVideo(sujet, jour, cherche, buzz){
+  if (buzz) return consigneBuzz(sujet, jour, cherche);
   return `Nous sommes le ${jour}. Écris un discours politique de 40 à 60 secondes, découpé en vidéo verticale (TikTok et Reels), très dynamique.
 
 SUJET OU ACTU
@@ -176,6 +178,32 @@ ${Object.entries(PHOTOS_NOMS).map(([k, n]) => `${k} (${n})`).join(', ')}
 
 RÉPONDS SEULEMENT AVEC CE JSON, sans texte autour :
 {"titre":"","legende":"trois courts paragraphes : les faits datés, l'enjeu, ce que nous demandons","tags":"#FRANorSeround #…","src":[{"nom":"média, date","url":"https://…"}],"scenes":[{"type":"accroche","dur":2.5,"fond":"noir","tag":"","texte":"","voix":"","source":"","ph":"","q":""}]}`;
+}
+function consigneBuzz(sujet, jour, cherche){
+  return `Nous sommes le ${jour}. Écris une vidéo verticale (TikTok et Reels) de 10 à 18 secondes qui fait réagir très fort, avec un seul fait vérifié et presque pas de mots.
+
+SUJET
+${sujet || '[colle ici le sujet et les sources]'}
+
+${cherche ? 'Cherche d\'abord sur le web : vérifie le fait dans deux sources sérieuses. S\'il est faux ou contesté, dis-le dans la légende et choisis un fait solide sur le même sujet.' : 'Appuie-toi sur des sources sérieuses. Si tu ne peux pas vérifier un fait, mets-le entre [crochets].'}
+
+${LIGNE}
+
+CE QUI FAIT RÉAGIR : une image forte, un fait que l'autre camp ne peut pas nier, une phrase courte qu'on a envie de défendre ou de contredire. Jamais de moquerie sur des morts, jamais de provocation contre un peuple, jamais d'éloge d'un attentat ou d'un assassinat.
+LE RYTHME : 5 à 7 scènes de 1,5 à 2,8 secondes. À l'écran, 2 à 6 mots par scène, un mot clé entre *astérisques*. "voix" reste vide. La dernière scène est "fin".
+LA LÉGENDE dit tout ce que l'image ne dit pas : date, lieu, responsable, et ce que l'autre camp affirme si c'est contesté.
+
+TYPES DE SCÈNES
+- "accroche" : texte
+- "chiffre" : valeur, texte
+- "citation" : texte, auteur, source (citation exacte et datée seulement)
+- "fin"
+
+PHOTOS : "ph" contient une à trois clés de cette liste, séparées par des espaces, seulement si la photo montre vraiment le sujet. Sinon "q" contient deux à quatre mots en anglais pour chercher une photo libre.
+${Object.entries(PHOTOS_NOMS).map(([k, n]) => `${k} (${n})`).join(', ')}
+
+RÉPONDS SEULEMENT AVEC CE JSON, sans texte autour :
+{"titre":"","legende":"","tags":"#FRANorSeround #…","src":[{"nom":"média, date","url":"https://…"}],"scenes":[{"type":"accroche","dur":2,"fond":"noir","texte":"","ph":"","q":""}]}`;
 }
 function consigneLong(P){
   return `Transforme ce discours vidéo en discours de rassemblement d'environ deux minutes, 260 à 320 mots, à lire à voix haute.

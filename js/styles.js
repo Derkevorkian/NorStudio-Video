@@ -39,7 +39,7 @@ const TEMPS = .5, frappe = (t, v = 9) => Math.exp(-(t % TEMPS) * v);
 /* la photo change de cadrage, ou de photo, toutes les secondes */
 function fondChoc(c, sc, pl, i){
   const {m, k, v, n: nb} = pl, n = nb > 1 ? Math.floor(k / nb) + i + k : k + i, film = m.kind === 'video', x = film ? vue(m) : source(m), sens = n % 2 ? 1 : -1;
-  const [z, dx, dy] = (film ? [[1.02, 0, 0], [1.26, -.12, .04], [1.1, .1, -.03], [1.36, .03, .08]] : [[1.06, 0, 0], [1.42, -.22, .06], [1.18, .2, -.05], [1.6, .05, .12]])[nb > 1 ? n % 3 : k ? 1 + (n % 3) : 0], fx = clamp((sc.cx ?? 50) / 100 + dx + sens * .05 * (v - .5)), fy = clamp((sc.cy ?? 40) / 100 + dy);
+  const [z0, dx0, dy0] = (film ? [[1.02, 0, 0], [1.26, -.12, .04], [1.1, .1, -.03], [1.36, .03, .08]] : [[1.06, 0, 0], [1.42, -.22, .06], [1.18, .2, -.05], [1.6, .05, .12]])[nb > 1 ? n % 3 : k ? 1 + (n % 3) : 0], tenu = sc.fixe ? .12 : 1, z = 1 + (z0 - 1) * (sc.fixe ? .4 : 1), dx = dx0 * tenu, dy = dy0 * tenu, fx = clamp((sc.cx ?? 50) / 100 + dx + sens * .05 * (v - .5)), fy = clamp((sc.cy ?? 40) / 100 + dy);
   if (x){ c.save(); if (film && ST.traitement !== 'contraste') c.filter = FILTRES[ST.traitement] || 'none'; couvre(c, x.el, x.w, x.h, z * (film ? sc.zoom || 1 : 1) + .06 * v + .16 * Math.exp(-v * 11), fx, fy); c.restore(); }
   if (ST.panneau) panneau(c, i + k, v);
   if (ST.teinte !== false && (i * 3 + k) % 5 === 3){ c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#777'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = CH.couleurs.accent; c.fillRect(0, 0, W, H); c.restore(); }

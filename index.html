@@ -77,13 +77,23 @@ progress{width:100%;height:14px;accent-color:light-dark(#000,#fffa00)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--line);gap:1px}
 .cal .j{background:var(--panel);min-height:118px;padding:6px;display:flex;flex-direction:column;gap:4px}
 .cal .j.hors{background:var(--bg)}
-.cal .j>b{font-size:14px;font-weight:600;color:var(--mute)}
-.cal .j.auj>b{background:var(--y);color:#000;border-radius:4px;padding:0 7px;align-self:flex-start}
+.cal .jt>b{font-size:14px;font-weight:600;color:var(--mute)}
+.cal .j.auj .jt>b{background:var(--y);color:#000;border-radius:4px;padding:0 7px;align-self:flex-start}
 .cal .jh{background:var(--panel);padding:6px;font-size:13px;font-weight:600;color:var(--mute)}
 .pas{display:block;width:100%;text-align:start;min-height:32px;padding:5px 7px;font-size:13px;line-height:1.25;border-radius:5px;border:1px solid var(--line);overflow-wrap:anywhere}
-.pas.theme{background:light-dark(#0c0c0c,#f4f4f0);color:light-dark(#fff,#000)}
-.pas.actu{background:var(--y);color:#000;border:1px dashed #000}
-.pas.date{background:light-dark(#e4e4de,#333);color:var(--ink)}
+.pas.pol{background:light-dark(#0c0c0c,#f4f4f0);color:light-dark(#fff,#000)}
+.pas.buzz{background:#c80000;color:#fff;border-color:#c80000}
+.pas[draggable=true]{cursor:grab}.pas .qui,.pas .ou{display:block;font-size:12px;font-weight:500;opacity:.85}
+.cal .j.sur{outline:3px solid light-dark(#000,#fffa00);outline-offset:-3px}
+.jt{display:flex;align-items:center;justify-content:space-between;min-height:28px}
+.ajout{min-height:28px;width:28px;padding:0;border:0;background:none;color:var(--mute);font-size:20px}.ajout:hover{color:var(--ink);background:var(--bg)}
+.ryt{display:flex;align-items:center;gap:8px;margin:0}.ryt select{width:auto}
+.faire{list-style:none;margin:0;padding:0}.faire li{display:grid;grid-template-columns:7.5em 5.5em minmax(0,1fr) minmax(0,16em);gap:4px 14px;align-items:center;border-top:1px solid var(--line);padding:4px 0}
+.faire .case{font-weight:400}.quand{font-weight:600}.tard{color:var(--r)}
+.cat{font-size:13px;font-weight:600;border-radius:4px;padding:3px 8px;justify-self:start}.cat.buzz{background:#c80000;color:#fff}.cat.pol{background:light-dark(#0c0c0c,#f4f4f0);color:light-dark(#fff,#000)}
+.etapes{border:1px solid var(--line);border-radius:8px;margin:0;padding:6px 14px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}.etapes legend{font-weight:600;font-size:14px;padding:0 6px}.etapes .case{font-weight:400}
+.det{margin:0;display:grid;gap:10px}.det dt{font-weight:600;font-size:14px}.det dd{margin:0}
+.rep{margin:0;padding:0;list-style:none;display:grid;gap:6px}.regles2{margin:0;padding-inline-start:20px;display:grid;gap:6px}
 .pas.idee{background:none;border-style:dashed;color:var(--mute);font-weight:400}
 .pas.fait{opacity:.55}
 .leg{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14px}
@@ -114,9 +124,9 @@ dialog>div{padding:20px}
 #toast{position:fixed;inset-inline:12px;bottom:18px;margin:auto;width:fit-content;max-width:calc(100% - 24px);background:#000;color:#fff;border:2px solid var(--y);border-radius:8px;padding:10px 16px;display:flex;gap:14px;align-items:center;z-index:9}
 #toast button{background:none;border:0;color:var(--y);text-decoration:underline;padding:0}
 @media(max-width:900px){.atelier{grid-template-columns:minmax(0,1fr)}.ecran{position:static}#cv{max-height:58vh}}
-@media(max-width:760px){main{padding:14px 12px}.top{padding:10px 12px}nav button{padding:0 11px}
+@media(max-width:760px){main{padding:14px 12px}.top{padding:10px 12px}nav{gap:0}nav button{padding:0 9px;font-size:14px}
  .cal{grid-template-columns:minmax(0,1fr)}.cal .jh,.cal .j.hors,.cal .j.rien{display:none}.cal .j{min-height:0;padding:10px}.pas{min-height:44px;font-size:15px}
- .exs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ .exs{grid-template-columns:repeat(2,minmax(0,1fr))}.faire li{grid-template-columns:auto 1fr}.faire li>.lien,.faire li>.case{grid-column:1/-1}.ajout{min-height:44px;width:44px}}
 @media(prefers-reduced-motion:no-preference){.vig,.pas{transition:opacity .15s}}
 .src{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}
 .src a{color:inherit;text-underline-offset:3px;min-height:28px}
@@ -130,15 +140,24 @@ dialog>div{padding:20px}
 <header class="top">
   <div class="marque"><img id="logoTop" alt=""><h1>NorStudio <b>Vidéo</b></h1></div>
   <nav role="tablist" aria-label="Rubriques">
-    <button role="tab" data-tab="actu" aria-controls="t-actu">Actu</button>
-    <button role="tab" data-tab="video" aria-controls="t-video">Vidéo</button>
     <button role="tab" data-tab="cal" aria-controls="t-cal">Calendrier</button>
-    <button role="tab" data-tab="themes" aria-controls="t-themes">Thèmes</button>
+    <button role="tab" data-tab="buzz" aria-controls="t-buzz">Buzz</button>
+    <button role="tab" data-tab="actu" aria-controls="t-actu">Politique</button>
+    <button role="tab" data-tab="video" aria-controls="t-video">Vidéo</button>
     <button role="tab" data-tab="charte" aria-controls="t-charte">Charte</button>
   </nav>
 </header>
 <main>
+  <section id="t-buzz" role="tabpanel" class="pile" hidden>
+    <div class="deux">
+      <div class="carte pile"><h2>Ton idée de buzz</h2><div><label for="sujetBuzz">Une image, une date, une phrase</label><textarea id="sujetBuzz" rows="3"></textarea></div><div><button id="prepBuzz" class="fort">Préparer la vidéo</button></div></div>
+      <div class="carte pile"><h2>Ce qui a marché sur les comptes AYF</h2><ul class="rep" id="reperes"></ul><p class="aide">Vues relevées sur Instagram en décembre 2026. Le feu, la nuit, la foule, peu de mots, et une mise en ligne la veille.</p></div>
+    </div>
+    <details class="carte"><summary>Avant de mettre en ligne</summary><ul class="regles2"><li>Le bureau valide la vidéo et la légende.</li><li>Quelqu’un suit les commentaires pendant 24 heures. Masque les insultes et les menaces, laisse les désaccords.</li><li>Épingle la source en premier message. Ne réponds pas aux provocations une par une.</li><li>On vise un État ou un dirigeant, jamais un peuple. Aucune moquerie sur des morts.</li><li>Aucun éloge d’un attentat ou d’un assassinat : c’est puni par la loi, et le compte peut sauter.</li></ul></details>
+    <div class="grille" id="buzz"></div>
+  </section>
   <section id="t-actu" role="tabpanel" class="pile" hidden>
+    <div class="filtres" role="group" aria-label="Politique"><button data-sous="actu" aria-current="true" aria-pressed="true">Actu du moment</button><button data-sous="themes">Thèmes de fond</button></div>
     <div class="carte pile">
       <h2>Ton sujet ou ton actu</h2>
       <div><label for="sujetActu">Un titre, un lien, une idée ou un article collé</label><textarea id="sujetActu" rows="3"></textarea></div>
@@ -197,11 +216,14 @@ dialog>div{padding:20px}
     </div>
   </section>
   <section id="t-cal" role="tabpanel" class="pile" hidden>
-    <div class="ligne"><button id="moisP" aria-label="Mois précédent">←</button><h2 id="mois" style="min-width:8em;text-align:center"></h2><button id="moisS" aria-label="Mois suivant">→</button><button id="ajActu" class="fort">Ajouter une actu</button><button id="remplir">Remplir ce mois</button><button id="ics">Exporter vers Google Agenda</button></div>
-    <div class="leg"><span style="--c:light-dark(#0c0c0c,#f4f4f0)">Thème</span><span style="--c:var(--y)">Actu, à remplir</span><span style="--c:light-dark(#e4e4de,#333)">Date historique</span><label class="case" style="min-height:0;font-weight:400"><input type="checkbox" id="idees">Montrer les autres dates</label></div>
+    <div class="ligne"><button id="moisP" aria-label="Mois précédent">←</button><h2 id="mois" style="min-width:8em;text-align:center"></h2><button id="moisS" aria-label="Mois suivant">→</button><button id="ajActu" class="fort">Ajouter une vidéo</button><button id="remplir">Refaire le mois</button><button id="ics">Exporter vers Google Agenda</button><label class="ryt">Rythme<select id="rythme"></select></label></div>
+    <div class="carte pile" id="nvMois" hidden></div>
+    <div class="carte pile" id="faire" hidden></div>
+    <div class="leg"><span style="--c:#c80000">Buzz</span><span style="--c:light-dark(#0c0c0c,#f4f4f0)">Politique, actu et fond</span><b class="num" id="compte" style="font-weight:600"></b><label class="case" style="min-height:0;font-weight:400"><input type="checkbox" id="idees">Montrer les autres dates</label></div>
     <div class="cal" id="cal"></div>
   </section>
   <section id="t-themes" role="tabpanel" class="pile" hidden>
+    <div class="filtres" role="group" aria-label="Politique"><button data-sous="actu">Actu du moment</button><button data-sous="themes" aria-current="true" aria-pressed="true">Thèmes de fond</button></div>
     <div class="ligne"><h2 style="flex:1">Thèmes à traiter</h2><button id="ajTheme" class="fort">Ajouter un thème</button></div>
     <div class="filtres" id="filtres"></div>
     <div class="grille" id="themes"></div>
@@ -216,7 +238,7 @@ dialog>div{padding:20px}
 </main>
 <dialog id="dlg"><div class="pile" id="dlgC"></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js"></script>
+<script src="js/mp4-muxer.js"></script>
 <script src="js/logos.js"></script>
 <script src="js/dates.js"></script>
 <script src="js/charte.js"></script>
@@ -226,6 +248,7 @@ dialog>div{padding:20px}
 <script src="js/themes.js"></script>
 <script src="js/actus.js"></script>
 <script src="js/sujets.js"></script>
+<script src="js/buzz.js"></script>
 <script src="js/montage.js"></script>
 <script src="js/app.js"></script>
 </body>
