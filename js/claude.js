@@ -11,7 +11,7 @@ const videoTexte = P => ({titre: P.titre, style: P.style, legende: P.legende || 
 const ficheTexte = b => ({cat: b.cat || (b.h ? 'fra' : 'buzz'), jour: b.j || '', titre: b.t, pourquoi: b.r || '', images: b.film || '', commentaires: b.mod || '', style: STYLES_C.includes(b.ns || '') ? b.ns : 'choc', legende: b.leg, tags: b.tags, src: srcDe(b.src), boucle: window.BOUCLES[b.id] || '', scenes: b.s.map(s => sceneTexte(s))});
 
 const REGLES_C = () => `${LIGNE}
-CE QUI FAIT RÉAGIR : une image forte, un fait que l'autre camp ne peut pas nier, une phrase courte qu'on a envie de défendre ou de contredire. Jamais de moquerie sur des morts, jamais d'éloge d'un attentat ou d'un assassinat. La légende dit le reste : date, lieu, responsable, et ce que l'autre camp affirme si c'est contesté. Aucune source ni crédit à l'écran.
+CE QUI FAIT RÉAGIR, trois points sur quatre : ${REGLE_BUZZ.join(' ; ')}. Une image forte, un fait que l'autre camp ne peut pas nier, une phrase courte qu'on a envie de défendre ou de contredire. Jamais de moquerie sur des morts, jamais d'éloge d'un attentat ou d'un assassinat. La légende dit le reste : date, lieu, responsable, et ce que l'autre camp affirme si c'est contesté. Aucune source ni crédit à l'écran.
 LE RYTHME : 5 à 7 scènes de 1,6 à 3 secondes. La première phrase arrête le pouce en 2 à 6 mots. À l'écran, 2 à 6 mots par scène, un groupe de mots clés entre *astérisques*. Une ou deux scènes sans photo sur fond "noir", "rouge", "blanc" ou "jaune". La dernière scène est "fin". "boucle" est une courte phrase dite après la fin, qui ramène à la première scène, par exemple « Et *pourtant,* ».
 
 TYPES DE SCÈNES
@@ -43,7 +43,7 @@ ${FORMAT_V}`;
 const datesMois = m => window.DATES.filter(x => x[0].startsWith(iso(m).slice(5, 7)) && !x[7] && x[3] >= 2).slice(0, 40).map(x => `${x[0].slice(3)} : ${x[2]}${x[1] ? ` (${x[1]})` : ''}`).join('\n');
 const consigneMois = (m, nb, quoi) => `Nous sommes le ${jourLong()}. Prépare ${nb} vidéos verticales (TikTok et Reels) prêtes à monter pour ${nomMois(m)}, et 4 thèmes de fond.
 
-LE MÉLANGE : environ la moitié "buzz" (un fait fort, presque pas de mots), le reste "pol" (actualité politique ou sociale) et une ou deux "fra" (histoire de la FRA). Répartis les jours dans le mois. Une date anniversaire se met en ligne le jour même ou la veille.
+LE MÉLANGE : environ la moitié "buzz" (un fait fort, presque pas de mots, et trois points sur quatre parmi : ${REGLE_BUZZ.join(' ; ')}), le reste "pol" (actualité politique ou sociale) et une ou deux "fra" (histoire de la FRA). Répartis les jours dans le mois. Une date anniversaire se met en ligne le jour même ou la veille.
 CHERCHE D'ABORD SUR LE WEB l'actualité des dernières semaines et les échéances de ${nomMois(m)}. Vérifie chaque fait, si possible dans deux sources sérieuses.${quoi ? `\nSUJETS DEMANDÉS : ${quoi}` : ''}
 
 DATES CONNUES DU MOIS (à vérifier avant usage)

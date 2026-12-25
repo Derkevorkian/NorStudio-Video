@@ -101,7 +101,7 @@ function peins(){
 }
 let vaTok = 0;
 async function va(t){ const k = ++vaTok; T = clamp(t, 0, Math.max(0, duree(P) - .01)); const {i, u} = ou(P, T), x = plan(styleDe(P, P.scenes[i]), P.scenes[i], u, M); if (x.m?.kind === 'video') await caleVideo(x.m, x.s); if (k === vaTok && !joue) peins(); }
-function pause(){ if (!joue) return; cancelAnimationFrame(joue.raf); try { joue.src?.stop(); } catch {} joue = null; M.forEach(m => m.kind === 'video' && m.el.pause()); $('lire').textContent = 'Lire'; }
+function pause(){ if (!joue) return; if (P.voixIA) taitIA(); cancelAnimationFrame(joue.raf); try { joue.src?.stop(); } catch {} joue = null; M.forEach(m => m.kind === 'video' && m.el.pause()); $('lire').textContent = 'Lire'; }
 let AC;
 async function lire(){
   if (joue || occupe) return pause(); const J = joue = {}; $('lire').textContent = 'Son…'; if (T >= duree(P) - .1) T = 0;
@@ -110,7 +110,7 @@ async function lire(){
   const t0 = performance.now() - T * 1000;
   const pas = () => {
     if (joue !== J) return; T = (performance.now() - t0) / 1000; const D = duree(P); if (T >= D){ T = D - .01; pause(); peins(); return; }
-    const {i, u} = ou(P, T); suis(P, P.scenes[i], u, M);
+    const {i, u} = ou(P, T); suis(P, P.scenes[i], u, M); if (P.voixIA && !aVoix(P) && J.vi !== i){ J.vi = i; parleIA(P.scenes[i]); }
     peins(); J.raf = requestAnimationFrame(pas);
   }; pas();
 }
@@ -155,7 +155,7 @@ function poseStyle(k){
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
-  $('debutFin').replaceChildren(...(!P.scenes.some(s => s.audio || s.type === 'clip' && !s.muet) ? [el('button', {class: 'rec', onclick: direMoi}, P.voixOff ? 'Refaire ma voix' : 'Dire le texte moi-même')] : [])); $('debutFin2').replaceChildren(el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'));
+  $('debutFin').replaceChildren(...(P.dossier || P.voixPh || !P.scenes.some(s => s.audio || s.type === 'clip' && !s.muet) ? [el('button', {class: 'rec', onclick: direMoi}, aVoix(P) ? 'Changer la voix' : 'Ajouter une voix')] : [])); $('debutFin2').replaceChildren(el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'));
   $('couleurs').replaceChildren(...(STYLES[P.style]?.mix ? [el('button', {onclick(){ P.mel = (P.mel || 0) + 1; const S0 = P.scenes.map(s => s.st); P.scenes.forEach(s => delete s.st); CACHE.clear(); modifie(true); S0.some(Boolean) && toast('Nouveau mélange', 'Annuler', () => { P.scenes.forEach((s, i) => { if (S0[i]) s.st = S0[i]; }); P.mel--; modifie(true); }); }}, 'Mélanger autrement')] : []), ...(STYLES[P.style]?.teintes || []).map((x, k) => el('button', {'aria-pressed': (P.teinte || 0) === k, style: `border-left:18px solid ${x[0]}`, onclick(){ P.teinte = k; modifie(); }}, x[3])));
 }
 function poseMoi(m){ const d = Number.isFinite(m.el.duration) ? m.el.duration : 2; P.scenes.unshift(S('clip', {dur: clamp(Math.round(d * 10) / 10, 1, 4), titre: '', media: m.id, face: 1})); cur = 0; $('dlg').close(); modifie(true); toast('Ton début est posé. La suite n’a pas bougé.'); }
@@ -196,7 +196,7 @@ function formScene(){
     el('div', {class: 'ligne'}, fichier(`Ajouter des photos (${s.medias.length} sur ${ma})`, 'image/*', async f => { if (s.medias.length < ma){ const x = await importe(f); if (x.kind === 'photo') s.medias.push(x.id); modifie(true); } }, true), el('button', {disabled: s.medias.length >= ma, onclick(){ cherchePhoto(x => { s.medias.push(x.id); modifie(true); }, (s.q || '').split('\n')[s.medias.length] || s.q); }}, 'Mes images ou photo libre'))); };
   const Q = [], q = (...x) => (Q.push(...x.filter(Boolean)), null);
   $('scene').replaceChildren(...[
-    el('div', {class: 'ligne'}, el('h2', {style: 'flex:1'}, `Scène ${cur + 1}`),
+    el('div', {class: 'ligne'}, el('h2', {style: 'flex:1'}, `Scène ${cur + 1}${TEMPS_D[s.part] ? ' : ' + TEMPS_D[s.part].toLowerCase() : ''}`),
       el('button', {disabled: cur === 0, onclick(){ deplace(-1); }, 'aria-label': 'Avancer cette scène'}, '←'), el('button', {disabled: cur === n - 1, onclick(){ deplace(1); }, 'aria-label': 'Reculer cette scène'}, '→'),
       el('button', {disabled: n === 1, onclick(){ const i = cur, p = P; P.scenes.splice(i, 1); cur = Math.min(i, P.scenes.length - 1); modifie(true); toast('Scène supprimée', 'Annuler', () => { p.scenes.splice(i, 0, s); if (p === P){ cur = i; modifie(true); } else garde(); }); }}, 'Supprimer')),
     q(el('div', {class: 'deux'},
@@ -244,8 +244,10 @@ function manques(p){
     if (s.type === 'accroche' && compteMots(s.texte) > 12) c(i, 'accroche longue, vise 12 mots');
     if (p.sous && !s.mots && s.voix && compteMots(s.voix) / s.dur > 3.2) c(i, 'trop de texte à dire pour cette durée');
   });
+  if (p.voixIA && !aVoix(p)) c(0, 'voix de brouillon : elle ne sera pas dans la vidéo, enregistre une vraie voix');
+  if (p.modele === 'brut'){ c(0, 'vérifie que les gens qu’on reconnaît sont d’accord'); return L; }
   if (p.scenes[0].dur > 4) c(0, 'première scène longue, vise 3 secondes');
-  if (p.scenes.some(s => /quiz/.test(s.type))) c(0, 'un quiz ne va plus avec la ligne du compte'); const D = duree(p); if (D < 15 && !p.b) c(0, 'vidéo courte, vise 30 à 60 secondes'); if (D > 180) c(0, 'plus de 3 minutes : Instagram ne la recommandera pas aux non-abonnés'); return L;
+  if (p.scenes.some(s => /quiz/.test(s.type))) c(0, 'un quiz ne va plus avec la ligne du compte'); const D = duree(p); if (D < 15 && !p.b && !p.court) c(0, 'vidéo courte, vise 30 à 60 secondes'); if (D > 180) c(0, 'plus de 3 minutes : Instagram ne la recommandera pas aux non-abonnés'); return L;
 }
 function controle(){
   const L = manques(P); if (P.valider) L.push({i: Math.max(0, P.scenes.findIndex(s => /exige|refus|demand|appel/i.test((s.texte || '') + (s.voix || '')))), x: 'les phrases de position sont à valider par le bureau'}); if (P.verif) L.push({i: 0, x: 'relis chaque fait dans sa source avant de mettre en ligne'}); const b = L.filter(x => x.b).length; $('illustrer').hidden = !aIllustrer(P).length; $('export').textContent = b ? 'Créer un brouillon MP4' : 'Créer la vidéo MP4';
@@ -284,12 +286,13 @@ async function filme(Q, M, prog, stop){
   await new Promise((ok, ko) => { const pas = () => { const t = (performance.now() - t0) / 1000; if (stop()) return ko(new Error('stop')); if (t >= D) return ok(); const {i, u} = ou(Q, t); suis(Q, Q.scenes[i], u, M); dessine(c, Q, t, M, false); prog(t / D); requestAnimationFrame(pas); }; pas(); }).finally(() => { M.forEach(m => m.kind === 'video' && m.el.pause()); if (R.state !== 'inactive') R.stop(); });
   await fini; return [new Blob(K, {type: type.split(';')[0]}), type.includes('mp4') ? 'mp4' : 'webm'];
 }
+$('courtes').onclick = async () => { const L = courtesDe(P), t = P.titre; if (!L.length) return; gardeVite(); PL.unshift(...L); await ouvre(L[0]); toast(`Deux vidéos courtes tirées de « ${t} ». L’autre est dans la liste de tes vidéos.${L[0].scenes.some(s => s.audio) ? '' : ' Ajoute d’abord la voix au dossier pour qu’elles l’aient aussi.'}`); };
 $('couv').onclick = async () => { pause(); const t = pose(0), x = plan(styleDe(P, P.scenes[0]), P.scenes[0], t, M); if (x.m?.kind === 'video') await caleVideo(x.m, x.s); dessine(gx, {...P, brouillon: manques(P).some(x => x.b && x.i === 0)}, t, M, false); grand.toBlob(b => enregistre(nomFichier() + '-couverture.png', b), 'image/png'); };
 
 /* ---------- projets ---------- */
 async function ouvre(p){
   pause(); if (!PL.includes(p)) PL.unshift(p); P = p; cur = 0; T = 0; PARSCENE = false; store.set('courant', p.id); $('titre').value = p.titre; $('serie').value = p.serie || ''; $('legende').value = p.legende || ''; $('tags').value = p.tags || ''; compteLeg(); pretMP4?.remove();
-  listeProjets(); styles(true); bande(); formScene(); formSon(); controle(); va(pose(0)); garde();
+  $('courtes').hidden = !p.scenes.some(s => s.ct); listeProjets(); styles(true); bande(); formScene(); formSon(); controle(); va(pose(0)); garde();
   await chargeMedias(p); if (P === p){ vignettes(); formScene(); formSon(); controle(); va(pose(cur)); }
 }
 function listeProjets(){ $('projets').replaceChildren(...PL.map(p => { const o = el('option', {value: p.id}, p.titre || 'Sans nom'); o.selected = p === P; return o; })); }
@@ -373,9 +376,9 @@ function formDisc(){
   $('disc').replaceChildren(...[
     t ? el('p', {class: 'disc'}, t) : el('p', {class: 'aide'}, 'Écris « Texte dit » dans les scènes : le discours se compose ici.'),
     t && el('p', {class: 'aide num'}, `${n} mots, environ ${Math.round(n / 2.6)} secondes à voix haute.`),
-    t && el('div', {class: 'ligne'}, el('button', {class: 'fort rec', onclick: enregistreVoix}, 'Enregistrer ma voix'), fichier('Importer ma voix', 'audio/*,video/*', async f => { const m = await importe(f); await caleVoix(P, m); modifie(true); formSon(); toast('Voix calée sur les scènes. Écoute, puis corrige si besoin.'); }), el('button', {onclick(){ copie(t, 'Discours copié'); }}, 'Copier le discours')),
+    t && el('div', {class: 'ligne'}, el('button', {class: 'fort rec', onclick: () => voixDlg()}, aVoix(P) ? 'Changer la voix' : 'Ajouter une voix'), el('button', {onclick(){ copie(t, 'Discours copié'); }}, 'Copier le discours')),
     direLes(`${t} ${long}`),
-    P.voixOff && el('div', {class: 'ligne'}, el('span', {class: 'aide'}, 'Ta voix est posée sur la vidéo.'), el('button', {onclick(){ retireVoix(P); modifie(true); formSon(); }}, 'Retirer ma voix')),
+    aVoix(P) && el('div', {class: 'ligne'}, el('span', {class: 'aide'}, 'La voix est posée sur la vidéo.'), el('button', {onclick(){ retireVoix(P); modifie(true); formSon(); }}, 'Retirer ma voix')),
     src.length && liens(src),
     t && el('h3', {}, 'Version longue, pour un rassemblement'),
     long && el('p', {class: 'disc'}, long),
@@ -387,37 +390,19 @@ async function ecritLong(b){
   const p = P; if (!IA) return copie(consigneLong(p), 'Consigne copiée : colle-la dans Claude.'); b.disabled = true; b.textContent = 'Écriture en cours…';
   try { const r = await IA(consigneLong(p)); p.long = r.text.trim(); garde(); } catch (e){ toast(erreurIA(e)); } if (P === p) formDisc();
 }
-function retireVoix(p){ delete p.voixOff; delete p.voixDe; p.scenes.forEach(s => { delete s.mots; if (s.durSans){ s.dur = s.durSans; delete s.durSans; } }); p.sous = false; }
+const aVoix = p => p.voixOff || p.voixPh, retireSon = p => { if (p.voixPh) p.scenes.forEach(s => { if (s.audio === p.voixPh){ delete s.audio; delete s.da; } }); delete p.voixPh; };
+function retireVoix(p){ retireSon(p); delete p.voixOff; delete p.voixDe; p.scenes.forEach(s => { delete s.mots; if (s.durSans){ s.dur = s.durSans; delete s.durSans; } }); p.sous = false; }
 /* la voix commande : chaque scène dure le temps de sa phrase, les sous-titres suivent les mots.
    bornes : instants, en secondes, où l'on est passé à la phrase suivante (prompteur). Sans bornes, le texte est réparti sur les passages parlés. */
 async function caleVoix(p, m, bornes){
-  if (!m.buf) throw new Error('Je n’entends aucun son dans ce fichier.'); const D = m.buf.duration, Q = passages(await mono16(m.buf)); if (!Q.length) throw new Error('Je n’entends pas de voix. Rapproche-toi du micro et recommence.');
-  const L = p.scenes.filter(s => (s.voix || '').trim()), de = Math.max(0, Q[0][0] - .12), nb = L.map(s => typo(s.voix.trim()).split(/[ \t\r\n]+/).filter(Boolean).length); if (!L.length) throw new Error('Écris d’abord le discours dans les scènes.'); let W;
+  if (!m.buf) throw new Error('Je n’entends aucun son dans ce fichier.'); const D = m.buf.duration, Q = passages(await mono16(m.buf)); delete p.voixIA; if (!Q.length) throw new Error('Je n’entends pas de voix. Rapproche-toi du micro et recommence.');
+  const L = p.scenes.filter(s => (s.voix || '').trim()), de = bornes?.plein ? 0 : Math.max(0, Q[0][0] - .12), nb = L.map(s => typo(s.voix.trim()).split(/[ \t\r\n]+/).filter(Boolean).length); if (!L.length) throw new Error('Écris d’abord le discours dans les scènes.'); let W;
   if (bornes?.length === L.length){ W = L.map((s, i) => { const a = i ? bornes[i - 1] : 0, b = i === L.length - 1 ? D : bornes[i], S = Q.map(([x, y]) => [Math.max(a, x), Math.min(b, y)]).filter(([x, y]) => y - x > .12); return repartit(s.voix, S.length ? S : [[a, Math.max(a + .5, b)]]); }); }
   else { const T = repartit(L.map(s => s.voix.trim()).join('\n'), Q); let k = 0; W = nb.map(n => T.slice(k, k += n)); }
   let debut = de; L.forEach((s, i) => { const w = W[i], suite = W[i + 1]?.[0]?.[0], f = suite != null ? Math.max(w.at(-1)[1], (w.at(-1)[1] + suite) / 2, suite - .25) : Math.min(D, w.at(-1)[1] + .35); s.durSans ??= s.dur; s.dur = Math.max(.8, Math.round((f - debut) * 1000) / 1000); s.mots = w.map(([a, b, x]) => [+(Math.max(0, a - debut)).toFixed(3), +(Math.max(.05, b - debut)).toFixed(3), x]); debut += s.dur; });
-  p.voixOff = m.id; p.voixDe = +de.toFixed(3); p.sous = true;
+  /* un clip parlé au milieu coupe la voix off : chaque phrase porte alors son morceau de voix */
+  retireSon(p); const der = p.scenes.indexOf(L.at(-1)); if (p.scenes.slice(0, der).some(s => !L.includes(s))){ let t = de; delete p.voixOff; delete p.voixDe; L.forEach(s => { s.audio = m.id; s.da = +t.toFixed(3); t += s.dur; }); p.voixPh = m.id; } else { p.voixOff = m.id; p.voixDe = +de.toFixed(3); } p.sous = true;
 }
-/* prompteur : une phrase à la fois, on touche « Suite » quand elle est dite */
-/* vidéo sans discours écrit : on dit ce qui s'affiche */
-function direMoi(){
-  const p = P, vide = !p.scenes.some(s => (s.voix || '').trim()); if (vide) for (const s of p.scenes){ if (s.type === 'fin' || s.boucle) continue; const L = []; for (let t = 0; t < +s.dur; t += .2){ const x = texteE(s, t, {...p, sous: false}) || {}; for (const k of [x.fixe || x.titre, x.sous]){ const y = String(k || '').replace(/\*/g, '').trim(); if (y && !L.includes(y)) L.push(y); } } s.voix = L.map(y => /[.!?…:]$/.test(y) ? y : y + '.').join(' '); }
-  if (!p.scenes.some(s => (s.voix || '').trim())) return toast('Écris d’abord une phrase dans une scène.');
-  enregistreVoix(); if (vide) $('dlg').addEventListener('close', () => setTimeout(() => { if (!p.voixOff && !$('dlg').open) p.scenes.forEach(s => { s.voix = ''; }); }, 300)); }
-function enregistreVoix(){
-  const L = P.scenes.filter(s => (s.voix || '').trim()), p = P; let k = -1, R, K = [], B = [], t0, flux; pause();
-  const ph = el('p', {class: 'prompt', 'aria-live': 'polite'}, 'Respire. Parle debout, le téléphone à une main de la bouche.'), su = el('p', {class: 'suite'}, L[0].voix), ou = el('p', {class: 'aide num'}, `${L.length} phrases`), b = el('button', {class: 'fort'}, 'Commencer'), re = el('button', {hidden: true, onclick(){ ferme(); enregistreVoix(); }}, 'Recommencer');
-  const ferme = () => { try { if (R?.state === 'recording'){ R.onstop = null; R.stop(); } } catch {} flux?.getTracks().forEach(t => t.stop()); flux = null; }, montre = () => { ph.textContent = L[k].voix; su.textContent = L[k + 1] ? 'Ensuite : ' + L[k + 1].voix : 'Dernière phrase.'; ou.textContent = `Phrase ${k + 1} sur ${L.length}`; b.textContent = k === L.length - 1 ? 'Terminer' : 'Suite'; };
-  b.onclick = async () => {
-    if (k < 0){ b.disabled = true; try { flux = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: true}}); R = new MediaRecorder(flux); } catch { b.disabled = false; ph.textContent = 'Le micro est refusé ici.'; su.textContent = 'Autorise-le dans le navigateur, ou enregistre-toi avec ton dictaphone puis utilise « Importer ma voix ».'; return; }
-      R.ondataavailable = e => e.data.size && K.push(e.data); R.start(); t0 = performance.now(); k = 0; b.disabled = false; re.hidden = false; montre(); return; }
-    B.push((performance.now() - t0) / 1000); if (++k < L.length) return montre();
-    b.disabled = true; ou.textContent = 'Montage de ta voix…'; await new Promise(ok => { R.onstop = ok; R.stop(); }); flux.getTracks().forEach(t => t.stop()); flux = null;
-    try { const m = await importe(new Blob(K, {type: (R.mimeType || 'audio/webm').split(';')[0]}), {nom: 'Ma voix'}); await caleVoix(p, m, B); $('dlg').close(); if (p === P){ modifie(true); formSon(); va(0); } else garde(); toast('Voix posée. La vidéo suit ton rythme.'); } catch (e){ ph.textContent = e.message || 'L’enregistrement n’a pas marché.'; b.hidden = true; }
-  };
-  ouvreDlg('Enregistrer ma voix', ou, ph, su, direLes(discoursDe(P)), el('div', {class: 'ligne'}, b, re)); $('dlg').addEventListener('close', ferme, {once: true}); b.focus();
-}
-
 /* ---------- onglet Actu ---------- */
 let IA = null, IAweb = false; (async () => { try { const s = await window.claude?.use?.('sample') ?? null; if (s){ IAweb = !!(await s.limits().catch(() => null))?.webSearch; IA = s; } } catch {} etatIA(); if (P) formDisc(); })();
 const jourLong = () => { const d = auj(); return `${d.getDate()} ${MOIS[d.getMonth()]} ${d.getFullYear()}`; }, PAGE_PRIVEE = '';
@@ -445,36 +430,41 @@ function recoitActus(j){ rangeActus(j); cherI = ''; rayonI = 'actu'; onglet('ide
 $('cherche').onclick = e => { const s = $('sujetActu').value.trim(); if (!IA) return parCopie(consigneActus(jourLong(), s), 'Chercher l’actu avec Claude', recoitActus); if (!IAweb) return toast('La recherche sur le web n’est pas disponible ici.'); demande(e.target, 'Recherche de l’actu…', async () => recoitActus(litReponse((await IA(consigneActus(jourLong(), s), {webSearch: true, modelTier: 'default', cache: false})).text))); };
 const dateFr = d => d ? `${+d.slice(8)} ${MOIS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : '';
 /* la page Idées : toutes les vidéos prêtes, une seule liste */
-const NOMS_I = {buzz: 'Buzz', actu: 'Actu', fra: 'FRA', theme: 'Thème'}; let rayonI = '', cherI = '', nbI = 12;
+const NOMS_I = {buzz: 'Buzz', filmer: 'À filmer', dossier: 'Dossier', actu: 'Actu', hist: 'Histoire', fra: 'FRA', theme: 'Thème'}, RAYONS_I = {'': 'Tout', buzz: 'Buzz', filmer: 'À filmer', dossier: 'Dossiers', actu: 'Actu', hist: 'Histoire', theme: 'Thèmes'}; let rayonI = '', cherI = '', nbI = 12, famI = '', fraI = false;
 const sansAcc = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f*]/g, '').toLowerCase();
 function fichesI(){
   const a = iso(auj()), y = +a.slice(0, 4), vient = j => j ? (`${y}-${j}` >= a ? y : y + 1) + '-' + j : '', L = [];
   (store.get('trouvees', null)?.L || []).forEach(x => L.push({r: 'actu', neuf: 1, t: x.t, h: x.t, res: x.r, src: x.src, brut: x, note: x.d ? 'Actu du ' + dateFr(x.d) : 'Actu trouvée'}));
-  BUZZ.forEach(b => { const v = b.s.find(s => s.texte || s.valeur || s.titre) || {}; L.push({r: b.cree != null && b.cat === 'pol' ? 'actu' : b.h ? 'fra' : 'buzz', neuf: b.cree != null, t: b.t, h: v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre || b.t, d: vient(b.j), b, mots: [b.r, b.film, RAYONS_FRA[b.g]].join(' '), fait: () => projetBuzz(b), id: b.id}); });
-  window.ACTUS.liste.forEach((x, i) => L.push({r: 'actu', t: x.t, h: x.s[0].texte, d: x.quand && x.quand >= a ? x.quand : '', cle: iso(plus(auj(), 2 + i * 3)), res: x.r, src: x.src, a: x, fait: () => projetActu(x), id: x.id}));
-  tousThemes().forEach(t => L.push({r: 'theme', t: t.t, h: t.h || t.t, res: t.a, mots: PILIERS[t.p], th: t, perso: PERSO.includes(t), fait: () => projetTheme(t)}));
-  for (const x of L) x.prevu = PLAN.filter(p => p.e !== 'ligne' && p.d >= a && (x.b ? p.b === x.b.id : x.a ? p.a === x.a.id : x.th ? p.th === x.th.id : false)).sort((p, q) => p.d < q.d ? -1 : 1)[0];
-  const c = x => (x.neuf ? '0' : '1') + (x.prevu?.d || x.d || x.cle || '9' + ['buzz', 'fra', 'actu', 'theme'].indexOf(x.r)); return L.sort((p, q) => c(p) < c(q) ? -1 : c(p) > c(q) ? 1 : 0);
+  BUZZ.forEach(b => { const v = b.s.find(s => s.texte || s.valeur || s.titre) || {}; L.push({r: b.cree != null && b.cat === 'pol' ? 'actu' : b.h || estHistoire(b) ? 'hist' : 'buzz', fra: b.h, fam: familleDe(b), neuf: b.cree != null, t: b.t, h: v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre || b.t, d: vient(b.j), b, mots: [b.r, b.film, RAYONS_FRA[b.g]].join(' '), fait: () => projetBuzz(b), id: b.id}); });
+  DOSSIERS.forEach(x => L.push({r: 'dossier', t: x.t, h: x.s[0][1], d: vient(x.j), dos: x, fam: x.fam, src: x.src, mots: x.q + x.leg, fait: () => projetDossier(x)}));
+  A_FILMER.forEach(x => L.push({r: 'filmer', t: x.t, h: x.t, d: vient(x.j), fil: x, fam: x.fam, res: x.q, note: x.j ? '' : 'Une par semaine'}));
+  window.ACTUS.liste.forEach((x, i) => L.push({r: 'actu', fam: familleDe(x), t: x.t, h: x.s[0].texte, d: x.quand && x.quand >= a ? x.quand : '', cle: iso(plus(auj(), 2 + i * 3)), res: x.r, src: x.src, a: x, fait: () => projetActu(x), id: x.id}));
+  tousThemes().forEach(t => L.push({r: 'theme', fam: familleDe(t), t: t.t, h: t.h || t.t, res: t.a, mots: PILIERS[t.p], th: t, perso: PERSO.includes(t), fait: () => projetTheme(t)}));
+  for (const x of L) x.prevu = PLAN.filter(p => p.e !== 'ligne' && p.d >= a && (x.b ? p.b === x.b.id : x.a ? p.a === x.a.id : x.th ? p.th === x.th.id : x.dos ? p.do === x.dos.id : x.fil ? p.fi === x.fil.id : false)).sort((p, q) => p.d < q.d ? -1 : 1)[0];
+  const c = x => (x.neuf ? '0' : '1') + (x.prevu?.d || x.d || x.cle || '9' + ['buzz', 'filmer', 'dossier', 'actu', 'hist', 'theme'].indexOf(x.r)); return L.sort((p, q) => c(p) < c(q) ? -1 : c(p) > c(q) ? 1 : 0);
 }
 function idees(){
-  if ($('t-idees').hidden) return; const T0 = fichesI(), m = sansAcc(cherI).trim().split(/\s+/).filter(Boolean), dit = T0.filter(x => { const s = sansAcc([x.t, x.h, x.res, x.mots].join(' ')); return m.every(k => s.includes(k)); }), L = dit.filter(x => !rayonI || x.r === rayonI);
-  $('rayonsI').replaceChildren(...Object.entries({'': 'Tout', buzz: 'Buzz', actu: 'Actu', fra: 'FRA', theme: 'Thèmes'}).map(([k, n]) => el('button', {'aria-pressed': k === rayonI, onclick(){ rayonI = k; nbI = 12; idees(); }}, `${n} (${k ? dit.filter(x => x.r === k).length : dit.length})`)));
-  $('outilsI').replaceChildren(...[rayonI === 'theme' && el('button', {onclick: ajTheme}, 'Ajouter un thème'), rayonI === 'actu' && el('button', {onclick(){ va_('sujet'); }}, 'Chercher l’actu du moment'), rayonI === 'actu' && store.get('trouvees', null) && el('button', {onclick(){ const g = store.get('trouvees', null); store.set('trouvees', null); idees(); toast('Actus trouvées effacées', 'Annuler', () => { store.set('trouvees', g); idees(); }); }}, 'Effacer les actus trouvées')].filter(Boolean));
+  if ($('t-idees').hidden) return; const T0 = fichesI(), m = sansAcc(cherI).trim().split(/\s+/).filter(Boolean), dit = T0.filter(x => { const s = sansAcc([x.t, x.h, x.res, x.mots].join(' ')); return m.every(k => s.includes(k)) && (!famI || x.fam === famI); }), L = dit.filter(x => !rayonI || x.r === rayonI && !(fraI && rayonI === 'hist' && !x.fra));
+  $('rayonsI').replaceChildren(...Object.entries(RAYONS_I).map(([k, n]) => el('button', {'aria-pressed': k === rayonI, onclick(){ rayonI = k; nbI = 12; idees(); }}, `${n} (${k ? dit.filter(x => x.r === k).length : dit.length})`)));
+  $('famI').value = famI; $('outilsI').replaceChildren(...[AIDE_I[rayonI] && el('p', {class: 'aide'}, AIDE_I[rayonI]), rayonI === 'hist' && el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: fraI, onchange(e){ fraI = e.target.checked; nbI = 12; idees(); }}), 'FRA seulement'), rayonI === 'theme' && el('button', {onclick: ajTheme}, 'Ajouter un thème'), rayonI === 'actu' && el('button', {onclick(){ va_('sujet'); }}, 'Chercher l’actu du moment'), rayonI === 'actu' && store.get('trouvees', null) && el('button', {onclick(){ const g = store.get('trouvees', null); store.set('trouvees', null); idees(); toast('Actus trouvées effacées', 'Annuler', () => { store.set('trouvees', g); idees(); }); }}, 'Effacer les actus trouvées')].filter(Boolean));
   $('idI').replaceChildren(...(L.length ? L.slice(0, nbI).map(carteI) : [el('div', {class: 'pile'}, el('p', {}, 'Aucune vidéo prête sur ce sujet.'), el('div', {}, el('button', {class: 'fort', onclick(){ $('sujetActu').value = cherI; va_('sujet'); }}, 'Écrire ce sujet')))]));
   $('plusI').replaceChildren(...(L.length > nbI ? [el('button', {onclick(){ nbI += 24; idees(); }}, `Voir plus (${L.length - nbI})`)] : []));
 }
+const AIDE_I = {buzz: 'Trois points sur quatre pour en être : une image réelle, une personne, le bon moment, une phrase qui prend position.', filmer: 'À filmer au téléphone, puis l’appli monte tes clips toute seule.', dossier: 'De 90 secondes à 3 minutes, dits par une vraie voix. Chaque dossier donne aussi deux vidéos courtes.'};
 function carteI(x){
-  const ouvrir = async () => { const p = x.fait(); await ouvre(p); onglet('video'); }, prevu = x.prevu;
-  return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(x.h))), el('h3', {}, typo(x.t)), el('p', {class: 'haut'}, el('span', {class: 'cat ' + (x.r === 'actu' ? 'pol' : x.r)}, NOMS_I[x.r]), prevu ? 'Prévue le ' + jourCourt(prevu.d) : x.d ? 'Idéale le ' + jourCourt(x.d) : x.note || '', x.neuf && x.b ? 'Écrite avec Claude, à vérifier' : ''),
-    el('div', {class: 'ligne'}, x.brut ? el('button', {class: 'fort', onclick(e){ prepareVideo(`${x.t} (${dateFr(x.brut.d)}). ${x.res}\nSources déjà trouvées : ${x.src.map(s => s.join(' ')).join(' ; ')}`, e.target); }}, 'Préparer la vidéo') : el('button', {class: 'fort', onclick: ouvrir}, 'Ouvrir'), el('button', {onclick(){ detailI(x, prevu, ouvrir); }}, 'Détails')));
+  const ouvrir = async () => { if (x.fil) return brutPour({f: x.fil.f, nom: x.t, idee: x.fil}); const p = x.fait(); await ouvre(p); onglet('video'); }, prevu = x.prevu;
+  return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(x.h))), el('h3', {}, typo(x.t)), el('p', {class: 'haut'}, el('span', {class: 'cat ' + (x.r === 'actu' ? 'pol' : x.fra ? 'fra' : x.r)}, NOMS_I[x.fra ? 'fra' : x.r]), prevu ? 'Prévue le ' + jourCourt(prevu.d) : x.d ? 'Idéale le ' + jourCourt(x.d) : x.note || '', x.neuf && x.b ? 'Écrite avec Claude, à vérifier' : ''),
+    el('div', {class: 'ligne'}, x.brut ? el('button', {class: 'fort', onclick(e){ prepareVideo(`${x.t} (${dateFr(x.brut.d)}). ${x.res}\nSources déjà trouvées : ${x.src.map(s => s.join(' ')).join(' ; ')}`, e.target); }}, 'Préparer la vidéo') : el('button', {class: 'fort', onclick: ouvrir}, x.fil ? 'Monter mes clips' : 'Ouvrir'), el('button', {onclick(){ detailI(x, prevu, ouvrir); }}, 'Détails')));
 }
 function detailI(x, prevu, ouvrir){
   const ferme = f => () => { $('dlg').close(); f(); };
-  ouvreDlg(typo(x.t), x.res && el('p', {}, typo(x.res)), x.b && detailBuzz(x.b), !x.b && x.src?.length && liens(x.src),
-    !x.brut && el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: ferme(ouvrir)}, 'Ouvrir la vidéo'), el('button', {onclick: ferme(() => { if (prevu){ moisVu = duJour(prevu.d.slice(0, 7) + '-01'); onglet('cal'); return fiche(prevu); } if (x.a) return placeActu(x.a); poseCal(x.b ? {d: x.d || prochainLibre(), cat: 'buzz', k: 'buzz', b: x.b.id, t: x.b.t} : {d: prochainLibre(), cat: 'pol', k: 'theme', th: x.th.id, t: x.th.t}); idees(); })}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'),
+  ouvreDlg(typo(x.t), x.res && el('p', {}, typo(x.res)), x.dos && detailDossier(x.dos), x.fil && el('div', {}, el('p', {class: 'aide'}, `${FORMATS_B[x.fil.f].nom}. ${FORMATS_B[x.fil.f].but}`), el('ul', {class: 'regles2'}, x.fil.plans.map(z => el('li', {}, z)))), x.b && detailBuzz(x.b), !x.b && x.src?.length && liens(x.src),
+    !x.brut && el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: ferme(ouvrir)}, x.fil ? 'Monter mes clips' : 'Ouvrir la vidéo'), el('button', {onclick: ferme(() => { if (prevu){ moisVu = duJour(prevu.d.slice(0, 7) + '-01'); onglet('cal'); return fiche(prevu); } if (x.a) return placeActu(x.a); poseCal(x.dos ? {d: x.d || prochainLibre(), cat: 'dossier', k: 'dossier', do: x.dos.id, t: x.t} : x.fil ? {d: x.d || prochainLibre(), cat: 'brut', k: 'brut', fi: x.fil.id, t: x.t} : x.b ? {d: x.d || prochainLibre(), cat: 'buzz', k: 'buzz', b: x.b.id, t: x.b.t} : {d: prochainLibre(), cat: 'pol', k: 'theme', th: x.th.id, t: x.th.t}); idees(); })}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'),
       x.neuf && x.b && el('button', {onclick: ferme(() => supprimeCree(x.b))}, 'Supprimer'), x.perso && el('button', {onclick: ferme(() => { const i = PERSO.indexOf(x.th); PERSO.splice(i, 1); store.set('themes', PERSO); idees(); toast('Thème supprimé', 'Annuler', () => { PERSO.splice(i, 0, x.th); store.set('themes', PERSO); idees(); }); })}, 'Supprimer')),
     x.id && el('div', {}, el('p', {class: 'aide', style: 'margin-bottom:8px'}, 'Ou l’ouvrir dans un autre montage :'), el('div', {class: 'ligne', onclick(){ $('dlg').close(); }}, ...boutonsStyle(x.fait, x.id))));
 }
+const detailDossier = x => el('dl', {class: 'det'}, [['À filmer', x.q], ['Famille', FAMILLES[x.fam]], x.bureau && ['À valider par le bureau', 'Les phrases de position, avant de mettre en ligne.'], x.demande && ['À demander à la personne', x.demande.join('\n')]].filter(Boolean).map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {style: 'white-space:pre-line'}, typo(v)))));
+$('famI').replaceChildren(el('option', {value: ''}, 'Toutes les familles'), ...Object.entries(FAMILLES).map(([k, n]) => el('option', {value: k}, n))); $('famI').onchange = e => { famI = e.target.value; nbI = 12; idees(); };
 $('chercheI').oninput = e => { cherI = e.target.value; nbI = 12; idees(); };
 /* les anciens noms, appelés ailleurs, rafraîchissent la même liste */
 const trouvees = idees, actus = idees, buzz = idees, fra = idees, themes = idees;
@@ -483,15 +473,16 @@ const trouvees = idees, actus = idees, buzz = idees, fra = idees, themes = idees
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), auj = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const lundi = d => plus(d, -((d.getDay() + 6) % 7)), datesDu = d => window.DATES.map((x, i) => ({x, i})).filter(o => o.x[0] === iso(d).slice(5) && !o.x[7]), duJour = s => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8)), ecart = (a, b) => Math.round((duJour(b) - duJour(a)) / 864e5), cleMois = m => iso(m).slice(0, 7), nomMois = m => `${MOIS[m.getMonth()]} ${m.getFullYear()}`, maj1 = s => s.replace(/^./, c => c.toUpperCase());
 const ANCRES = {'01-29': 'apres', '02-21': 'manouchian', '04-17': 'avril', '05-26': 'independances'}; /* thèmes à jour fixe */
-const GRANDES = ['02-27', '04-24', '05-28', '08-01', '09-19', '10-22', '11-09', '12-07', '12-12'], CATS = {buzz: 'Buzz', fra: 'FRA', pol: 'Politique'}, CADENCES = {2: '2 par semaine', 3: '3 par semaine', 4: '4 par semaine', 5: '5 par semaine'}, VIDE = {buzz: 'Buzz à trouver', pol: 'Actu à choisir'};
-let rythme = +store.get('rythme', 3), lienPlan = null;
-const catDe = p => p.cat === 'buzz' ? 'buzz' : 'pol', autre = c => c === 'buzz' ? 'pol' : 'buzz', gardePlan = () => store.set('plan', PLAN),
+const GRANDES = ['02-27', '04-24', '05-28', '08-01', '09-19', '10-22', '11-09', '12-07', '12-12'], CATS = {brut: 'Brut', buzz: 'Buzz', dossier: 'Dossier', fra: 'FRA', pol: 'Politique'}, CADENCES = {charte: 'La charte (conseillé)', 2: '2 par semaine', 3: '3 par semaine', 4: '4 par semaine', 5: '5 par semaine'}, VIDE = {buzz: 'Buzz à trouver', pol: 'Actu à choisir', brut: 'Clips à filmer', dossier: 'Dossier à choisir'};
+let rythme = store.get('rythme2', 'charte'), lienPlan = null;
+const catDe = p => ['buzz', 'brut', 'dossier'].includes(p.cat) ? p.cat : 'pol', autre = c => c === 'buzz' ? 'pol' : 'buzz', gardePlan = () => store.set('plan', PLAN),
   /* une vidéo FRA prend la place d’un buzz dans l’alternance, mais garde son nom et sa couleur */
   vuDe = p => catDe(p) === 'buzz' && (p.b ? BUZZ_DE(p.b)?.h : p.fra) ? 'fra' : catDe(p), cocheE = p => Object.keys(ETAPES).filter(k => p.f?.[k]).length;
 /* une idée que personne n’a touchée : elle seule peut être remplacée */
 const intacte = p => p.e === 'idee' && !p.pr && !p.man && !p.o && !cocheE(p);
+const etape = (p, k) => p.cat === 'brut' && {faits: 'Clips filmés', images: 'Accord des personnes filmées'}[k] || ETAPES[k];
 const avance = p => { const f = p.f || {}; p.e = f.ligne ? 'ligne' : f.montage && f.bureau ? 'prete' : p.pr || cocheE(p) ? 'prep' : 'idee'; };
-const memeSujet = (p, o) => o.b ? p.b === o.b : o.a ? p.a === o.a : o.th ? p.th === o.th : o.n != null && p.k === 'date' && p.n === o.n;
+const memeSujet = (p, o) => o.do ? p.do === o.do : o.fi ? p.fi === o.fi : o.b ? p.b === o.b : o.a ? p.a === o.a : o.th ? p.th === o.th : o.n != null && p.k === 'date' && p.n === o.n;
 const inscris = o => { const p = {id: uid(), e: 'idee', f: {}, ...o}; PLAN.push(p); return p; };
 /* les rendez-vous du mois : dates de lutte, échéances, et les vidéos buzz qui marchent mieux la veille */
 function tempsForts(m){
@@ -506,7 +497,7 @@ function tempsForts(m){
 const pres = (d, n, test) => PLAN.some(p => Math.abs(ecart(p.d, d)) <= n && test(p));
 function sujetBuzz(d, h){
   const j = b => b.j ? ((n => n < -180 ? n + 365 : n > 180 ? n - 365 : n)(ecart(d, `${d.slice(0, 4)}-${b.j}`))) : null; /* jours avant sa date */
-  const L = BUZZ.filter(b => b.libre && (h == null || !!b.h === h) && !pres(d, 105, p => p.b === b.id) && !(b.f && j(b) > 0 && j(b) < 75)); const us = id => PLAN.filter(p => p.b === id).length, note = b => us(b.id) * 100 - (b.j && Math.abs(j(b)) < 25 ? 50 : 0) + (b.j && j(b) >= 25 && j(b) < 110 ? 60 : 0) + (b.h ? BUZZ.indexOf(b) - 50.5 : BUZZ.indexOf(b)) + (b.bureau ? 6 : 0);
+  const L = BUZZ.filter(b => b.libre && (h == null || !!b.h === h) && !pres(d, 105, p => p.b === b.id) && !(b.f && j(b) > 0 && j(b) < 75)); const us = id => PLAN.filter(p => p.b === id).length, note = b => us(b.id) * 100 - (BUZZ_GARDES.has(b.id) ? 40 : 0) - (b.j && Math.abs(j(b)) < 25 ? 50 : 0) + (b.j && j(b) >= 25 && j(b) < 110 ? 60 : 0) + (b.h ? BUZZ.indexOf(b) - 50.5 : BUZZ.indexOf(b)) + (b.bureau ? 6 : 0);
   const b = L.sort((x, y) => note(x) - note(y))[0]; return b ? {k: 'buzz', b: b.id, t: b.t} : {k: 'buzz', t: VIDE.buzz};
 }
 function sujetPol(d, fond){
@@ -516,6 +507,7 @@ function sujetPol(d, fond){
 }
 /* remplit les trous d’un mois en gardant l’alternance Buzz, Politique, Buzz, Politique */
 function remplisMois(m){
+  if (rythme === 'charte') return remplisCharte(m);
   const cle = cleMois(m), a = iso(auj()), deb = a > cle + '-01' ? a : cle + '-01', fin = iso(new Date(m.getFullYear(), m.getMonth() + 1, 0)); if (fin < a) return;
   tempsForts(m).forEach(o => { if (!PLAN.some(p => p.d === o.d) && !pres(o.d, 120, p => memeSujet(p, o))) inscris(o); });
   const T = [...PLAN].sort((p, q) => p.d < q.d ? -1 : 1), pas = 7 / rythme, dans = T.filter(p => p.d >= deb && p.d <= fin), av = T.filter(p => p.d < deb && ecart(p.d, deb) < 15).at(-1), suite = new Date(m.getFullYear(), m.getMonth() + 1, 1), ap = [T.find(p => p.d > fin), ...tempsForts(suite)].filter(p => p && ecart(fin, p.d) < 8).sort((p, q) => p.d < q.d ? -1 : 1)[0];
@@ -526,6 +518,31 @@ function remplisMois(m){
     for (let k = 1; k <= n; k++){ const d = iso(plus(duJour(p.d), Math.round(D * k / (n + 1)))), cat = p.cat ? (k % 2 ? autre(p.cat) : p.cat) : q.cat ? ((n - k) % 2 ? q.cat : autre(q.cat)) : k % 2 ? 'buzz' : 'pol'; if (d >= a && d <= fin && !T.some(x => x.d === d)) trous.push({d, cat}); }
   }
   let np = 0; trous.forEach(o => inscris({...o, ...(o.cat === 'buzz' ? sujetBuzz(o.d) : sujetPol(o.d, np++ % 2))}));
+  const F = store.get('mois', {}); F[cle] ??= 'plan'; store.set('mois', F); gardePlan();
+}
+/* le rythme de la charte : par semaine deux vidéos brutes et un buzz (une semaine sur deux, tiré de l’actu), et un dossier tous les quinze jours */
+const LIBRES_B = ['section', 'relais', 'dehors', 'journee'];
+const dossierPour = d => { const L = DOSSIERS.filter(x => !PLAN.some(p => p.do === x.id && Math.abs(ecart(p.d, d)) < 300)); return L.filter(x => { const e = ecart(d, d.slice(0, 4) + '-' + x.j); return !(e > 3 && e < 100); }).sort((x, y) => (['d-route', 'd-candidats'].includes(x.id) - ['d-route', 'd-candidats'].includes(y.id)))[0]; };
+const brutPourLe = d => { const us = f => PLAN.filter(p => p.fmt === f).length, f = [...LIBRES_B].sort((x, y) => us(x) - us(y))[0]; return {k: 'brut', fmt: f, t: FORMATS_B[f].nom}; };
+function remplisCharte(m){
+  const cle = cleMois(m), a = iso(auj()), deb = a > cle + '-01' ? a : cle + '-01', fin = iso(new Date(m.getFullYear(), m.getMonth() + 1, 0)); if (fin < a) return; const y = cle.slice(0, 4), mm = cle.slice(5), ok = d => d >= deb && d <= fin && !PLAN.some(p => p.d === d), libre = d => [0, 1, -1, 2, -2].map(n => iso(plus(duJour(d), n))).find(ok), met = (d, o) => { const q = libre(d); if (q) inscris({...o, d: q}); return q; };
+  window.ACTUS.liste.filter(x => x.quand >= deb && x.quand <= fin && !DOSSIERS.some(o => o.id === 'd-dink' && x.id === 'a-dink')).forEach(x => { if (!PLAN.some(p => p.a === x.id)) met(x.quand, {cat: 'pol', k: 'actu', a: x.id, t: x.t}); });
+  const loin = (d, n) => !PLAN.some(p => catDe(p) === 'dossier' && Math.abs(ecart(p.d, d)) < n);
+  DOSSIERS.filter(x => x.j.startsWith(mm)).sort((p, q) => p.j < q.j ? -1 : 1).forEach(x => { const d = y + '-' + x.j; if (d >= deb && !PLAN.some(p => p.do === x.id) && loin(d, 9)) met(d, {cat: 'dossier', k: 'dossier', do: x.id, t: x.t}); });
+  for (let d = plus(lundi(duJour(deb)), 6); iso(d) <= fin; d = plus(d, 7)){ const k = iso(d), x = k >= deb && ecart(a, k) > 9 && loin(k, 12) && dossierPour(k); if (x) met(k, {cat: 'dossier', k: 'dossier', do: x.id, t: x.t}); }
+  let sem = Math.round(ecart('2026-01-05', iso(lundi(duJour(deb)))) / 7);
+  for (let l = lundi(duJour(deb)); iso(l) <= fin; l = plus(l, 7), sem++){
+    const J = [0, 1, 2, 3, 4, 5, 6].map(n => iso(plus(l, n))), D = J.filter(d => d >= deb && d <= fin), dans = c => PLAN.filter(p => J.includes(p.d) && catDe(p) === c).length; if (!D.length) continue; const passe = j => D.includes(y + '-' + j);
+    if (!dans('buzz') && !dans('pol')){
+      const F = BUZZ.filter(b => b.f && passe(b.j) && !(b.id === 'b-1988' && PLAN.some(p => p.do === 'd-1988' && J.includes(p.d))) && !pres(y + '-' + b.j, 120, p => p.b === b.id)).sort((p, q) => BUZZ_GARDES.has(q.id) - BUZZ_GARDES.has(p.id))[0], g = GRANDES.find(passe), jeudi = J[3];
+      if (F && (BUZZ_GARDES.has(F.id) || !g || Math.abs(ecart(y + '-' + F.j, y + '-' + g)) < 3)) met(y + '-' + F.j, {cat: 'buzz', k: 'buzz', b: F.id, t: F.t});
+      else if (g){ const o = datesDu(duJour(y + '-' + g)).filter(o => o.x[3] === 3).sort((p, q) => (q.x[6] === 'fra') - (p.x[6] === 'fra'))[0]; if (o) met(y + '-' + g, {cat: 'pol', k: 'date', n: o.i, t: o.x[2]}); }
+      else if (D.includes(jeudi)) met(jeudi, sem % 2 ? {cat: 'pol', ...sujetPol(jeudi, 0)} : {cat: 'buzz', ...sujetBuzz(jeudi)});
+    }
+    A_FILMER.filter(x => x.j && passe(x.j)).forEach(x => { if (dans('brut') < 2 && !PLAN.some(p => p.fi === x.id)) met(y + '-' + x.j, {cat: 'brut', k: 'brut', fi: x.id, t: x.t}); });
+    const px = A_FILMER.find(x => x.id === 'f-passe'); if (dans('brut') < 2 && D.includes(J[1]) && !PLAN.some(p => p.fi === px.id && J.includes(p.d))) met(J[1], {cat: 'brut', k: 'brut', fi: px.id, t: px.t});
+    if (dans('brut') < 2 && D.includes(J[5])) met(J[5], {cat: 'brut', ...brutPourLe(J[5])});
+  }
   const F = store.get('mois', {}); F[cle] ??= 'plan'; store.set('mois', F); gardePlan();
 }
 function relanceMois(m){
@@ -555,7 +572,7 @@ function nouveauMois(){
 function aFaire(){
   const a = iso(auj()), L = PLAN.filter(p => p.e !== 'ligne' && ecart(a, p.d) >= -10 && ecart(a, p.d) <= 21).sort((p, q) => p.d < q.d ? -1 : 1).slice(0, 3); $('faire').hidden = !L.length;
   $('faire').replaceChildren(el('h2', {}, 'À faire maintenant'), el('ul', {class: 'faire'}, L.map(p => { const k = Object.keys(ETAPES).find(k => !p.f?.[k]);
-    return el('li', {}, el('span', {class: 'num quand' + (p.d < a ? ' tard' : '')}, jourCourt(p.d)), el('span', {class: 'cat ' + vuDe(p)}, CATS[vuDe(p)]), el('button', {class: 'lien', onclick(){ fiche(p); }}, typo(p.t)), el('label', {class: 'case'}, el('input', {type: 'checkbox', onchange(){ p.f = {...p.f, [k]: 1}; avance(p); gardePlan(); setTimeout(cal, 250); }}), ETAPES[k])); })));
+    return el('li', {}, el('span', {class: 'num quand' + (p.d < a ? ' tard' : '')}, jourCourt(p.d)), el('span', {class: 'cat ' + vuDe(p)}, CATS[vuDe(p)]), el('button', {class: 'lien', onclick(){ fiche(p); }}, typo(p.t)), el('label', {class: 'case'}, el('input', {type: 'checkbox', onchange(){ p.f = {...p.f, [k]: 1}; avance(p); gardePlan(); setTimeout(cal, 250); }}), etape(p, k))); })));
 }
 let tenu = null;
 function cal(){
@@ -567,46 +584,56 @@ function cal(){
       it.map(p => el('button', {class: `pas ${vuDe(p)}${p.e === 'ligne' ? ' fait' : ''}`, draggable: true, ondragstart(e){ tenu = p; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', p.t); }, ondragend(){ tenu = null; document.querySelectorAll('.sur').forEach(x => x.classList.remove('sur')); }, onclick(){ fiche(p); }}, el('span', {class: 'qui'}, CATS[catDe(p)]), typo(p.t), p.e !== 'idee' && el('span', {class: 'ou'}, p.e === 'ligne' ? 'En ligne' : `${cocheE(p)} sur ${Object.keys(ETAPES).length}`))),
       id.map(o => el('button', {class: 'pas idee', onclick(){ const p = inscris({d: k, cat: 'pol', k: 'date', n: o.i, t: o.x[2], man: 1}); gardePlan(); cal(); fiche(p); }}, o.x[2]))));
   }
-  $('cal').replaceChildren(...out); const M = PLAN.filter(p => p.d.startsWith(cleMois(moisVu))), nb = c => M.filter(p => vuDe(p) === c).length; $('compte').textContent = M.length ? `${nb('buzz')} buzz, ${nb('fra')} FRA, ${nb('pol')} politiques, ${M.filter(p => p.e === 'ligne').length} en ligne` : '';
-  $('remplir').hidden = !store.get('mois', {})[cleMois(moisVu)] || cleMois(moisVu) < cleMois(auj()); nouveauMois(); aFaire();
+  $('cal').replaceChildren(...out); const M = PLAN.filter(p => p.d.startsWith(cleMois(moisVu))), nb = c => M.filter(p => vuDe(p) === c).length; $('compte').textContent = M.length ? `${['brut', 'buzz', 'fra', 'dossier', 'pol'].filter(nb).map(c => nb(c) + ' ' + {brut: 'brutes', buzz: 'buzz', fra: 'FRA', dossier: 'dossiers', pol: 'politiques'}[c]).join(', ')} ; ${M.filter(p => p.e === 'ligne').length} en ligne` : '';
+  $('remplir').hidden = !store.get('mois', {})[cleMois(moisVu)] || cleMois(moisVu) < cleMois(auj()); nouveauMois(); aFaire(); bilan();
+}
+/* ce qui marche : les chiffres notés sur les vidéos en ligne, par genre */
+const mediane = L => { const S = [...L].sort((a, b) => a - b), n = S.length; return n ? n % 2 ? S[n >> 1] : (S[n / 2 - 1] + S[n / 2]) / 2 : 0; }, nbFr = n => Math.round(n).toLocaleString('fr');
+function bilan(){
+  const L = PLAN.filter(p => p.v?.vues > 0); $('bilan').hidden = !L.length; if (!L.length) return; const C = Object.keys(CATS).map(c => [c, L.filter(p => vuDe(p) === c)]).filter(x => x[1].length).map(([c, X]) => ({c, X, m: mediane(X.map(p => p.v.vues))})).sort((a, b) => b.m - a.m), top = [...L].sort((a, b) => b.v.vues - a.v.vues).slice(0, 3);
+  $('bilanC').replaceChildren(el('ul', {class: 'faire'}, C.map(({c, X, m}) => el('li', {style: 'grid-template-columns:7em 1fr'}, el('span', {class: 'cat ' + c}, CATS[c]), el('span', {class: 'num'}, `${nbFr(m)} vues au milieu, ${nbFr(mediane(X.map(p => p.v.partages || 0)))} partages, sur ${X.length} vidéo${X.length > 1 ? 's' : ''}`)))), el('p', {}, 'Les plus vues : ' + top.map(p => `${typo(p.t)} (${nbFr(p.v.vues)})`).join(' ; ') + '.'), L.length < 6 && el('p', {class: 'aide'}, 'Encore peu de vidéos notées : attends un mois avant de changer le rythme.'));
 }
 /* une nouvelle vidéo : de l’autre catégorie que la précédente */
 function ajoute(k){ const av = PLAN.filter(p => p.d < k).sort((p, q) => p.d < q.d ? 1 : -1)[0], cat = av ? autre(catDe(av)) : 'buzz', p = inscris({d: k, cat, man: 1, ...(cat === 'buzz' ? sujetBuzz(k) : sujetPol(k, 0))}); gardePlan(); moisVu = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, 1); cal(); fiche(p); }
-const LISTES = {buzz: () => ({'Vidéos buzz': BUZZ.filter(b => !b.h).map(b => ['b:' + b.id, b.t]), 'Vidéos FRA': BUZZ.filter(b => b.h).map(b => ['b:' + b.id, b.t])}), pol: () => ({'Actus prêtes': window.ACTUS.liste.map(x => ['a:' + x.id, x.t]), 'Actus trouvées': (store.get('trouvees', null)?.L || []).map((x, i) => ['x:' + i, x.t]), 'Thèmes de fond': tousThemes().map(t => ['t:' + t.id, t.t])})};
+const LISTES = {brut: () => ({'Vidéos à filmer': A_FILMER.map(x => ['f:' + x.id, x.t]), 'Formats libres': Object.entries(FORMATS_B).map(([k, f]) => ['m:' + k, f.nom])}), dossier: () => Object.fromEntries(Object.entries(FAMILLES).map(([k, n]) => [n, DOSSIERS.filter(x => x.fam === k).map(x => ['d:' + x.id, x.t])])), buzz: () => ({'Vidéos buzz': BUZZ.filter(b => !b.h && !estHistoire(b)).map(b => ['b:' + b.id, b.t]), 'Histoire': BUZZ.filter(b => !b.h && estHistoire(b)).map(b => ['b:' + b.id, b.t]), 'Vidéos FRA': BUZZ.filter(b => b.h).map(b => ['b:' + b.id, b.t])}), pol: () => ({'Actus prêtes': window.ACTUS.liste.map(x => ['a:' + x.id, x.t]), 'Actus trouvées': (store.get('trouvees', null)?.L || []).map((x, i) => ['x:' + i, x.t]), 'Thèmes de fond': tousThemes().map(t => ['t:' + t.id, t.t])})};
 function changeSujet(p, v){
-  const [g, id] = [v.slice(0, 1), v.slice(2)]; ['b', 'a', 'th', 'n', 'r', 'src', 'da', 's'].forEach(k => delete p[k]); p.man = 1;
+  const [g, id] = [v.slice(0, 1), v.slice(2)]; ['b', 'a', 'th', 'n', 'r', 'src', 'da', 's', 'do', 'fi', 'fmt'].forEach(k => delete p[k]); p.man = 1;
   if (g === 'b') Object.assign(p, {k: 'buzz', b: id, t: BUZZ_DE(id).t}); else if (g === 'a') Object.assign(p, {k: 'actu', a: id, t: window.ACTUS.liste.find(x => x.id === id).t}); else if (g === 't') Object.assign(p, {k: 'theme', th: id, t: tousThemes().find(t => t.id === id).t});
-  else if (g === 'x'){ const x = store.get('trouvees', null).L[+id]; Object.assign(p, {k: 'actu', t: x.t, r: x.r, src: x.src, da: x.d}); } else Object.assign(p, {k: p.cat === 'buzz' ? 'buzz' : 'actu', t: VIDE[catDe(p)]});
+  else if (g === 'd') Object.assign(p, {k: 'dossier', do: id, t: DOSSIERS.find(x => x.id === id).t}); else if (g === 'f') Object.assign(p, {k: 'brut', fi: id, t: A_FILMER.find(x => x.id === id).t}); else if (g === 'm') Object.assign(p, {k: 'brut', fmt: id, t: FORMATS_B[id].nom});
+  else if (g === 'x'){ const x = store.get('trouvees', null).L[+id]; Object.assign(p, {k: 'actu', t: x.t, r: x.r, src: x.src, da: x.d}); } else Object.assign(p, {k: catDe(p) === 'pol' ? 'actu' : p.cat, t: VIDE[catDe(p)]});
   gardePlan(); cal(); fiche(p);
 }
 function fiche(p){
-  p.f ??= {}; const bz = p.b && BUZZ_DE(p.b), ac = p.a && window.ACTUS.liste.find(x => x.id === p.a), th = p.th && tousThemes().find(t => t.id === p.th), dt = p.k === 'date' && window.DATES[p.n], lie = PL.find(x => x.id === p.pr), libre = !bz && !ac && !th && !dt, vide = Object.values(VIDE).includes(p.t), an = +p.d.slice(0, 4);
-  const ch = (k, v) => { p[k] = v; p.man = 1; gardePlan(); cal(); }, sel = bz ? 'b:' + p.b : ac ? 'a:' + p.a : th ? 't:' + p.th : '', G = LISTES[catDe(p)]();
+  p.f ??= {}; const bz = p.b && BUZZ_DE(p.b), ac = p.a && window.ACTUS.liste.find(x => x.id === p.a), th = p.th && tousThemes().find(t => t.id === p.th), dt = p.k === 'date' && window.DATES[p.n], dos = p.do && DOSSIERS.find(x => x.id === p.do), fil = p.fi && A_FILMER.find(x => x.id === p.fi), brt = catDe(p) === 'brut', lie = PL.find(x => x.id === p.pr), libre = !bz && !ac && !th && !dt && !dos && !fil && !p.fmt, vide = Object.values(VIDE).includes(p.t), an = +p.d.slice(0, 4);
+  const ch = (k, v) => { p[k] = v; p.man = 1; gardePlan(); cal(); }, sel = bz ? 'b:' + p.b : ac ? 'a:' + p.a : th ? 't:' + p.th : dos ? 'd:' + p.do : fil ? 'f:' + p.fi : p.fmt ? 'm:' + p.fmt : '', G = LISTES[catDe(p)]();
   const creer = async e => {
+    if (brt){ $('dlg').close(); return brutPour({f: fil ? fil.f : p.fmt || 'journee', nom: vide ? '' : p.t, idee: fil, plan: p.id}); }
     if (libre && vide){ $('dlg').querySelector('.sujet')?.focus(); return toast('Choisis un sujet dans la liste, ou écris le tien.'); }
     if (libre && (IA || p.k === 'buzz' || p.r)){ const s = [p.t, p.da && `(${dateFr(p.da)})`, p.r, p.o, p.src?.length && 'Sources déjà trouvées : ' + p.src.map(s => s.join(' ')).join(' ; ')].filter(Boolean).join('\n'); lienPlan = p; if (IA) e.target.textContent = 'Écriture en cours…'; return prepareVideo(s, e.target, catDe(p) === 'buzz'); }
-    let q; if (bz) q = projetBuzz(bz); else if (ac) q = projetActu(ac); else if (th) q = projetTheme(th); else if (dt) q = projetDate(dt, an); else { q = projetVide('actu', p.t); q.scenes[0].texte = p.t; q.legende = legendeVide(p.t); }
+    let q; if (dos) q = projetDossier(dos); else if (bz) q = projetBuzz(bz); else if (ac) q = projetActu(ac); else if (th) q = projetTheme(th); else if (dt) q = projetDate(dt, an); else { q = projetVide('actu', p.t); q.scenes[0].texte = p.t; q.legende = legendeVide(p.t); }
     p.pr = q.id; avance(p); gardePlan(); cal(); $('dlg').close(); await ouvre(q); onglet('video');
   };
   ouvreDlg(vide ? CATS[vuDe(p)] : typo(p.t),
-    el('div', {class: 'deux'}, champ('Catégorie', choix(CATS, vuDe(p), v => { p.cat = v === 'pol' ? 'pol' : 'buzz'; p.fra = v === 'fra' ? 1 : 0; if (!lie){ const o = v === 'pol' ? sujetPol(p.d, 0) : sujetBuzz(p.d, v === 'fra'); return changeSujet(p, o.b ? 'b:' + o.b : o.a ? 'a:' + o.a : ''); } p.man = 1; gardePlan(); cal(); })), champ('Jour', el('input', {type: 'date', value: p.d, onchange(e){ if (e.target.value) ch('d', e.target.value); }}))),
+    el('div', {class: 'deux'}, champ('Catégorie', choix(CATS, vuDe(p), v => { p.cat = v === 'fra' ? 'buzz' : v; p.fra = v === 'fra' ? 1 : 0; if (!lie && v === 'brut') return changeSujet(p, 'm:' + brutPourLe(p.d).fmt); if (!lie && v === 'dossier') return changeSujet(p, 'd:' + (dossierPour(p.d) || DOSSIERS[0]).id); if (!lie){ const o = v === 'pol' ? sujetPol(p.d, 0) : sujetBuzz(p.d, v === 'fra'); return changeSujet(p, o.b ? 'b:' + o.b : o.a ? 'a:' + o.a : ''); } p.man = 1; gardePlan(); cal(); })), champ('Jour', el('input', {type: 'date', value: p.d, onchange(e){ if (e.target.value) ch('d', e.target.value); }}))),
     !lie && champ('Sujet', el('select', {onchange: e => changeSujet(p, e.target.value)}, el('option', {value: '', selected: !sel}, dt ? p.t : 'Mon propre sujet'), Object.entries(G).filter(([, L]) => L.length).map(([n, L]) => el('optgroup', {label: n}, L.map(([v, t]) => el('option', {value: v, selected: v === sel}, t)))))),
     libre && champ('Le fait, en une phrase', el('input', {class: 'sujet', value: vide ? '' : p.t, oninput(e){ ch('t', e.target.value.trim() || VIDE[catDe(p)]); }})),
     p.r && el('p', {}, p.r), ac && el('p', {}, typo(ac.r)), th && el('p', {}, th.a), dt && el('p', {class: 'aide'}, dt[1] ? `${+p.d.slice(8)} ${MOIS[+p.d.slice(5, 7) - 1]} ${dt[1]}, il y a ${an - dt[1]} ans.` : 'Fête annuelle.', dt[4] ? ' ' + dt[4] : ''),
-    bz && detailBuzz(bz), (ac?.src || p.src)?.length && liens(ac?.src || p.src),
-    el('fieldset', {class: 'etapes'}, el('legend', {}, 'À faire'), Object.entries(ETAPES).map(([k, n]) => el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!p.f[k], onchange(e){ p.f[k] = e.target.checked ? 1 : 0; avance(p); gardePlan(); cal(); }}), n))),
+    dos && detailDossier(dos), fil && el('div', {}, el('p', {}, fil.q), el('ul', {class: 'regles2'}, fil.plans.map(x => el('li', {}, x)))), !fil && p.fmt && el('p', {}, FORMATS_B[p.fmt].but),
+    bz && detailBuzz(bz), (ac?.src || dos?.src || p.src)?.length && liens(ac?.src || dos?.src || p.src),
+    p.f.ligne && el('fieldset', {class: 'etapes'}, el('legend', {}, 'Ses chiffres, une semaine après'), el('div', {class: 'deux'}, [['vues', 'Vues'], ['partages', 'Partages'], ['duree', 'Durée regardée en moyenne, en secondes']].map(([k, n]) => champ(n, el('input', {type: 'number', min: 0, inputMode: 'numeric', value: p.v?.[k] ?? '', oninput(e){ p.v = {...p.v, [k]: +e.target.value || 0}; gardePlan(); bilan(); }}))))),
+    el('fieldset', {class: 'etapes'}, el('legend', {}, 'À faire'), Object.entries(ETAPES).map(([k, n]) => el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!p.f[k], onchange(e){ p.f[k] = e.target.checked ? 1 : 0; avance(p); gardePlan(); cal(); if (k === 'ligne') fiche(p); }}), etape(p, k)))),
     champ('Notes : qui s’en occupe, ce qu’il manque', el('textarea', {value: p.o || '', rows: 3, oninput(e){ ch('o', e.target.value); }})),
-    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: lie ? () => { $('dlg').close(); ouvre(lie); onglet('video'); } : creer}, lie || bz || ac ? 'Ouvrir la vidéo' : 'Créer la vidéo'), el('button', {onclick(){ $('dlg').close(); PLAN.splice(PLAN.indexOf(p), 1); gardePlan(); cal(); toast('Retirée du calendrier', 'Annuler', () => { PLAN.push(p); gardePlan(); cal(); }); }}, 'Retirer du calendrier')));
+    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: lie ? () => { $('dlg').close(); ouvre(lie); onglet('video'); } : creer}, lie ? 'Ouvrir la vidéo' : brt ? 'Monter mes clips' : bz || ac || dos ? 'Ouvrir la vidéo' : 'Créer la vidéo'), el('button', {onclick(){ $('dlg').close(); PLAN.splice(PLAN.indexOf(p), 1); gardePlan(); cal(); toast('Retirée du calendrier', 'Annuler', () => { PLAN.push(p); gardePlan(); cal(); }); }}, 'Retirer du calendrier')));
 }
 $('moisP').onclick = () => { moisVu = new Date(moisVu.getFullYear(), moisVu.getMonth() - 1, 1); cal(); }; $('moisS').onclick = () => { moisVu = new Date(moisVu.getFullYear(), moisVu.getMonth() + 1, 1); cal(); };
 $('idees').onchange = cal; $('remplir').onclick = () => { const f = relanceMois(moisVu); toast('Mois refait. Les vidéos commencées ou modifiées n’ont pas bougé.', 'Annuler', f); };
-$('rythme').replaceChildren(...[...choix(CADENCES, rythme, () => {}).children]); $('rythme').value = rythme; $('rythme').onchange = e => { const av = rythme; rythme = +e.target.value; store.set('rythme', rythme); const f = relanceMois(moisVu); toast(`${CADENCES[rythme]} : le mois est refait.`, 'Annuler', () => { rythme = av; store.set('rythme', av); $('rythme').value = av; f(); }); };
+$('rythme').replaceChildren(...[...choix(CADENCES, rythme, () => {}).children]); $('rythme').value = rythme; $('rythme').onchange = e => { const av = rythme; rythme = +e.target.value || 'charte'; store.set('rythme2', rythme); const f = relanceMois(moisVu); toast('Le mois est refait à ce rythme.', 'Annuler', () => { rythme = av; store.set('rythme2', av); $('rythme').value = av; f(); }); };
 const poseCal = o => { const p = inscris({man: 1, ...o}); gardePlan(); cal(); toast(`Placée le ${jourCourt(p.d)}`, 'Voir', () => { moisVu = new Date(+p.d.slice(0, 4), +p.d.slice(5, 7) - 1, 1); onglet('cal'); fiche(p); }); }, prochainLibre = () => { let d = plus(auj(), 1); while (PLAN.some(p => p.d === iso(d))) d = plus(d, 1); return iso(d); };
 const placeActu = a => { const v = PLAN.find(p => p.a === a.id && p.e !== 'ligne'); if (v){ moisVu = new Date(+v.d.slice(0, 4), +v.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(v); } poseCal({d: a.quand && a.quand >= iso(auj()) ? a.quand : prochainLibre(), cat: 'pol', k: 'actu', a: a.id, t: a.t}); };
 $('ajActu').onclick = () => ajoute(cleMois(moisVu) > cleMois(auj()) ? iso(moisVu) : prochainLibre());
 $('ics').onclick = () => {
   const e = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), pl = l => { const o = []; let c = '', n = 0; for (const x of l){ const b = new TextEncoder().encode(x).length; if (n + b > 73){ o.push(c); c = ' '; n = 1; } c += x; n += b; } o.push(c); return o.join('\r\n'); }, L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NorStudio Video//FR'];
-  [...PLAN].sort((a, b) => a.d < b.d ? -1 : 1).forEach(p => { const d = new Date(p.d + 'T12:00'), reste = Object.keys(ETAPES).filter(k => !p.f?.[k]).map(k => '- ' + ETAPES[k]); L.push('BEGIN:VEVENT', `UID:${p.id}@norstudio-video`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${p.d.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${iso(plus(d, 1)).replace(/-/g, '')}`, `SUMMARY:${e(`${CATS[vuDe(p)]} : ${p.t}`)}`, `CATEGORIES:${CATS[vuDe(p)]}`, ...(p.o || reste.length ? [`DESCRIPTION:${e([p.o, reste.length && 'À faire :\n' + reste.join('\n')].filter(Boolean).join('\n\n'))}`] : []), 'END:VEVENT'); });
+  [...PLAN].sort((a, b) => a.d < b.d ? -1 : 1).forEach(p => { const d = new Date(p.d + 'T12:00'), reste = Object.keys(ETAPES).filter(k => !p.f?.[k]).map(k => '- ' + etape(p, k)); L.push('BEGIN:VEVENT', `UID:${p.id}@norstudio-video`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${p.d.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${iso(plus(d, 1)).replace(/-/g, '')}`, `SUMMARY:${e(`${CATS[vuDe(p)]} : ${p.t}`)}`, `CATEGORIES:${CATS[vuDe(p)]}`, ...(p.o || reste.length ? [`DESCRIPTION:${e([p.o, reste.length && 'À faire :\n' + reste.join('\n')].filter(Boolean).join('\n\n'))}`] : []), 'END:VEVENT'); });
   L.push('END:VCALENDAR'); enregistre('calendrier-videos-nor-seround.ics', new Blob([L.map(pl).join('\r\n') + '\r\n'], {type: 'text/calendar'}));
 };
 
@@ -649,16 +676,16 @@ $('sauve').onclick = () => { gardeVite(); enregistre(`norstudio-video-${iso(auj(
 $('ouvre').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.norstudioVideo) throw 0; const av = Object.fromEntries(CLES.map(k => [k, store.get(k, null)])); const met = o => { CLES.forEach(k => o[k] != null && store.set(k, o[k])); PL = store.get('projets', []).filter(p => p?.scenes?.length && p.scenes.every(s => TYPES[s.type])); PLAN = store.get('plan', []); PERSO = store.get('themes', []); chargeCrees(); CH = {...structuredClone(window.CHARTE_DEFAUT), ...store.get('charte', {})}; CACHE.clear(); cal(); themes(); reglages(); regles(); exemples(); ouvre(PL[0] || projetVide('actu')); }; met(j); toast('Sauvegarde ouverte', 'Annuler', () => met(av)); } catch { toast('Ce fichier n’est pas une sauvegarde de NorStudio Vidéo.'); } };
 
 /* ---------- démarrage ---------- */
-const ANCIENS = {buzz: 'buzz', fra: 'fra', actu: 'actu', themes: 'theme'}, SOUS = {moi: 'creer', sujet: 'creer'};
+const ANCIENS = {buzz: 'buzz', fra: 'hist', actu: 'actu', themes: 'theme'}, SOUS = {moi: 'creer', sujet: 'creer', brut: 'creer'};
 function onglet(t){
   if (ANCIENS[t]){ rayonI = ANCIENS[t]; t = 'idees'; } if (!$('t-' + t)) t = 'creer'; pause(); if (t === 'moi') pageMoi(); else { MOI.ferme?.(); MOI.fermeV?.(); }
   document.querySelectorAll('main>[role=tabpanel]').forEach(x => { x.hidden = x.id !== 't-' + t; }); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (SOUS[t] || t))); store.set('onglet4', SOUS[t] || t);
-  if (t === 'cal') cal(); if (t === 'idees') idees(); if (t === 'creer') accueil(); if (t === 'sujet') peinsGenre(); if (t === 'charte') exemples(); scrollTo(0, 0);
+  if (t === 'cal') cal(); if (t === 'idees') idees(); if (t === 'creer') accueil(); if (t === 'sujet') peinsGenre(); if (t === 'brut') pageBrut(); if (t === 'charte') exemples(); scrollTo(0, 0);
 }
 /* les quatre portes de l'accueil */
-function va_(k){ if (k === 'disc' || k === 'voix'){ onglet('moi'); if (!MOI.marche) DISC.montre(k); } else { onglet(k); if (k === 'sujet') $('sujetActu').focus(); } }
+function va_(k){ if (k === 'disc' || k === 'voix'){ onglet('moi'); if (!MOI.marche) DISC.montre(k); } else if (k === 'brut') brutPour(); else { onglet(k); if (k === 'sujet') $('sujetActu').focus(); } }
 let jetA = 0; async function accueil(){
-  $('nbIdees').textContent = `${fichesI().filter(x => x.fait && x.r !== 'theme').length} vidéos déjà prêtes : buzz, actu, histoire de la FRA.`; const L = PL.slice(0, 5), jt = ++jetA; $('reprendre').hidden = !L.length;
+  $('nbIdees').textContent = `${fichesI().filter(x => x.fait && x.r !== 'theme').length} vidéos déjà écrites : buzz, dossiers, actu, histoire.`; const L = PL.slice(0, 5), jt = ++jetA; $('reprendre').hidden = !L.length;
   const C = L.map(p => el('canvas', {width: 270, height: 480})); $('reprises').replaceChildren(...L.map((p, i) => el('button', {class: 'vig8', async onclick(){ await ouvre(p); onglet('video'); }}, C[i], p.titre || 'Sans nom')));
   for (let i = 0; i < L.length; i++){ try { await chargeMedias(L[i]); } catch {} if (jt !== jetA || $('t-creer').hidden) return; try { reduit(C[i], L[i], pose(0, L[i])); } catch (e){ console.error(e); } }
 }
@@ -673,7 +700,10 @@ let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWi
   const m0 = new Date(auj().getFullYear(), auj().getMonth(), 1), m1 = new Date(auj().getFullYear(), auj().getMonth() + 1, 1); let ancien = null;
   if (Array.isArray(PLAN) && store.get('ligne', 1) < 3){ ancien = PLAN; store.set('planAvant', PLAN); PLAN = PLAN.filter(p => p.e !== 'idee' || p.pr || p.o || p.s || (p.k === 'actu' && p.t !== VIDE.pol)).map(p => ({...p, cat: 'pol', man: 1, f: p.e === 'ligne' ? Object.fromEntries(Object.keys(ETAPES).map(k => [k, 1])) : p.e === 'prete' ? {faits: 1, images: 1, montage: 1, bureau: 1} : {}})); PLAN.forEach(avance); if (ancien.length === PLAN.length) ancien = null; }
   store.set('ligne', 3); if (!Array.isArray(PLAN)) PLAN = [];
+  /* le rythme de la charte : une seule fois, et rien de commencé ne bouge */
+  let av4 = null; if (!store.get('charteCal', 0)){ const a = iso(auj()); av4 = [...PLAN]; const vus = Object.keys(store.get('mois', {})).filter(k => k >= a.slice(0, 7)); PLAN = PLAN.filter(p => p.d < a || !intacte(p)); if (av4.length === PLAN.length) av4 = null; [...new Set([cleMois(m0), cleMois(m1), ...vus])].sort().forEach(k => remplisCharte(duJour(k + '-01'))); store.set('charteCal', 1); }
   [m0, m1].forEach(m => { if (!store.get('mois', {})[cleMois(m)]) remplisMois(m); });
+  if (av4 && !ancien) toast('Le calendrier suit la charte. Tes vidéos commencées n’ont pas bougé.', 'Annuler', () => { PLAN = av4; rythme = 3; store.set('rythme2', 3); $('rythme').value = 3; gardePlan(); cal(); });
   if (ancien) toast('Le calendrier alterne maintenant buzz et politique. Tes vidéos commencées sont gardées.', 'Remettre l’ancien', () => { PLAN = ancien; gardePlan(); cal(); });
   $('exs').replaceChildren(...EX.scenes.map((s, i) => el('canvas', {width: 360, height: 640, role: 'img', 'aria-label': `Exemple ${i + 1} : ${TYPES[s.type].nom}`})));
   P = PL.find(p => p.id === store.get('courant')) || PL[0] || projetActu(window.ACTUS.liste[0]);

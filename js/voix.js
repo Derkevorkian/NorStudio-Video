@@ -1,0 +1,58 @@
+/* LA VOIX : une phrase = une prise. On ne refait que la phrase ratée, et la vidéo suit la voix.
+   Ma voix : au micro. À plusieurs : un fichier par personne. Brouillon : la voix de l'ordinateur, seulement dans l'aperçu. Son du direct : aucune voix ajoutée. */
+const MODES_V = {moi: 'Ma voix', plusieurs: 'À plusieurs', essai: 'Voix de brouillon', direct: 'Son du direct'};
+const phrasesDe = p => p.scenes.filter(s => (s.voix || '').trim());
+async function prend1(id){ if (!id) return null; if (M.has(id)) return M.get(id); const r = await idb('medias', 'readonly', s => s.get(id)); return r?.blob ? ouvreMedia(id, r.blob, r).catch(() => null) : null; }
+/* toutes les prises bout à bout : silences coupés autour de chaque phrase, même volume pour tout le monde */
+async function assembleVoix(p){
+  const L = phrasesDe(p), R = 48000, T = [], B = []; let n = 0, prises = 0;
+  for (const [i, s] of L.entries()){
+    const m = await prend1(s.prise), gap = i === L.length - 1 ? .35 : .24 + (+s.souffle || 0); let d;
+    if (m?.buf){ const Q = passages(await mono16(m.buf)); if (!Q.length) throw new Error(`Phrase ${i + 1} : je n’entends pas de voix. Refais-la, plus près du micro.`); const C = m.buf.getChannelData(0), a = Math.max(0, Math.floor((Q[0][0] - .02) * R)), b = Math.min(C.length, Math.ceil(Q.at(-1)[1] * R)); let e = 0, pic = 0; for (let k = a; k < b; k++){ e += C[k] * C[k]; if (Math.abs(C[k]) > pic) pic = Math.abs(C[k]); } const g = clamp(Math.min(.13 / Math.max(1e-4, Math.sqrt(e / (b - a))), .95 / Math.max(1e-4, pic)), .3, 6); T.push([n, C.subarray(a, b), g]); d = (b - a) / R; prises++; }
+    else d = conseil(s) - gap; n += Math.round((d + gap) * R); B.push(n / R);
+  }
+  if (!prises) throw new Error('Aucune phrase enregistrée pour l’instant.'); const buf = new AudioBuffer({length: n, numberOfChannels: 1, sampleRate: R}), D = buf.getChannelData(0);
+  for (const [o, C, g] of T){ const f = 240; for (let k = 0; k < C.length && o + k < n; k++) D[o + k] = C[k] * g * Math.min(1, k / f, (C.length - k) / f); }
+  const m = await importe(new File([wav(buf)], 'Ma voix.wav', {type: 'audio/wav'})); B.plein = 1; delete p.voixIA; await caleVoix(p, m, B); return L.length - prises;
+}
+/* voix de brouillon : dite par l'appareil pendant l'aperçu, jamais dans le fichier exporté */
+const francaise = () => window.speechSynthesis?.getVoices().filter(v => /^fr/i.test(v.lang)).sort((a, b) => /natural|premium|online/i.test(b.name) - /natural|premium|online/i.test(a.name) || b.localService - a.localService)[0];
+function taitIA(){ try { window.speechSynthesis?.cancel(); } catch {} }
+function parleIA(s){ const t = (s.voix || '').replace(/[*[\]]/g, '').trim(), S = window.speechSynthesis; if (!S) return; S.cancel(); if (!t) return; const u = new SpeechSynthesisUtterance(t), v = francaise(); if (v) u.voice = v; u.lang = v?.lang || 'fr-FR'; u.rate = 1.08; S.speak(u); }
+function essaiVoix(p){ if (aVoix(p)) retireVoix(p); p.voixIA = 1; p.sous = true; p.scenes.forEach(s => { if ((s.voix || '').trim() && s.type !== 'fin'){ s.durSans ??= s.dur; s.dur = conseil(s); } }); }
+
+/* vidéo sans discours écrit : on dit ce qui s'affiche */
+function direMoi(){
+  const p = P, vide = !phrasesDe(p).length; if (vide) for (const s of p.scenes){ if (s.type === 'fin' || s.boucle) continue; const L = []; for (let t = 0; t < +s.dur; t += .2){ const x = texteE(s, t, {...p, sous: false}) || {}; for (const k of [x.fixe || x.titre, x.sous]){ const y = String(k || '').replace(/\*/g, '').trim(); if (y && !L.includes(y)) L.push(y); } } s.voix = L.map(y => /[.!?…:]$/.test(y) ? y : y + '.').join(' '); }
+  if (!phrasesDe(p).length) return toast('Écris d’abord une phrase dans une scène.');
+  voixDlg(); if (vide) $('dlg').addEventListener('close', () => setTimeout(() => { if (!aVoix(p) && !p.voixIA && !$('dlg').open && !p.scenes.some(s => s.prise)) p.scenes.forEach(s => { s.voix = ''; }); }, 300), {once: true});
+}
+function voixDlg(mode){
+  pause(); const p = P, L = phrasesDe(p), clips = p.scenes.some(s => s.type === 'clip'); if (!L.length) return toast('Écris d’abord une phrase dans une scène.'); mode ??= p.voixIA ? 'essai' : store.get('voixMode', 'moi'); if (!MODES_V[mode] || mode === 'direct' && !clips) mode = 'moi';
+  let k = Math.max(0, L.findIndex(s => !s.prise)), R = null, flux = null, ec = null; const Z = el('div', {class: 'pile'}), msg = el('p', {class: 'aide', 'aria-live': 'polite'});
+  const fermeMic = () => { if (R?.state === 'recording'){ R.onstop = null; R.stop(); } R = null; flux?.getTracks().forEach(t => t.stop()); flux = null; ec?.pause(); };
+  const pose = async (s, blob, nom) => { const m = await importe(blob, {nom}); if (!m.buf || !passages(await mono16(m.buf)).length) throw new Error('Je n’entends pas de voix dans cette phrase. Refais-la, plus près du micro.'); s.prise = m.id; garde(); };
+  const fini = () => { $('dlg').close(); if (p === P){ modifie(true); formSon(); va(0); } else garde(); };
+  const applique = async e => { const b = e.target; b.disabled = true; msg.textContent = 'Montage de ta voix…'; try { const n = await assembleVoix(p); fini(); toast(n ? `Voix posée. Il manque encore ${n} phrase${n > 1 ? 's' : ''}.` : 'Voix posée. La vidéo suit ton rythme.'); } catch (x){ msg.textContent = x.message; b.disabled = false; } };
+  const arrete = () => new Promise(ok => { const r = R; R = null; if (!r || r.state !== 'recording') return ok(null); r.onstop = () => ok(new File(r.K, 'Phrase', {type: (r.mimeType || 'audio/webm').split(';')[0]})); r.stop(); });
+  const tourne = async i => { ec?.pause(); try { flux ??= await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: true, autoGainControl: true}}); R = new MediaRecorder(flux); } catch { msg.textContent = 'Le micro est refusé ici. Autorise-le dans le navigateur, ou enregistre-toi avec ton dictaphone puis importe le fichier.'; R = null; return peint(); } R.K = []; const r = R; r.ondataavailable = e => e.data.size && r.K.push(e.data); r.start(); k = i; msg.textContent = 'Ça enregistre.'; peint(); };
+  const garde1 = async suite => { const s = L[k], f = await arrete(); if (!f) return peint(); msg.textContent = ''; try { await pose(s, f, 'Phrase ' + (k + 1)); } catch (x){ msg.textContent = x.message; return peint(); } const j = suite ? L.findIndex((q, i) => i > k && !q.prise) : -1; if (j >= 0) return tourne(j); flux?.getTracks().forEach(t => t.stop()); flux = null; const n = L.findIndex(q => !q.prise); if (n >= 0) k = n; peint(); };
+  const ecoute1 = async s => { ec?.pause(); const m = await prend1(s.prise); if (!m) return msg.textContent = 'Cette prise n’est plus sur l’appareil. Refais-la.'; ec = new Audio(m.url); ec.play().catch(() => {}); };
+  const noms = el('datalist', {id: 'voixNoms'}, store.get('voixNoms', []).map(n => el('option', {value: n})));
+  const qui = s => el('input', {value: s.qui || '', list: 'voixNoms', placeholder: 'Qui parle ?', 'aria-label': 'Qui parle', onchange(e){ s.qui = e.target.value.trim(); garde(); const N = store.get('voixNoms', []); if (s.qui && !N.includes(s.qui)) store.set('voixNoms', [s.qui, ...N].slice(0, 12)); }});
+  const ligne = (s, i) => el('li', {class: R && i === k ? 'enc' : s.prise ? 'ok' : ''}, el('p', {}, el('b', {class: 'num'}, i + 1), ' ', s.voix), mode === 'plusieurs' && qui(s), el('div', {class: 'ligne'}, s.prise && el('button', {disabled: !!R, onclick(){ ecoute1(s); }}, 'Écouter'), mode === 'moi' ? el('button', {disabled: !!R, onclick(){ tourne(i); }}, s.prise ? 'Refaire' : 'Enregistrer') : fichier(s.prise ? 'Changer' : 'Importer', 'audio/*,video/*', async f => { try { await pose(s, f, f.name); msg.textContent = ''; } catch (x){ msg.textContent = x.message; } peint(); })));
+  const poser = () => { const n = L.filter(s => s.prise).length; return n ? el('button', {class: n === L.length ? 'fort' : '', disabled: !!R, onclick: applique}, n === L.length ? 'Mettre la voix sur la vidéo' : `Mettre déjà ${n} phrase${n > 1 ? 's' : ''} sur ${L.length}`) : ''; };
+  function peint(){
+    const n = L.filter(s => s.prise).length, liste = () => el('ol', {class: 'prises'}, L.map(ligne));
+    const corps = {
+      moi: () => R ? [el('p', {class: 'aide num'}, `Phrase ${k + 1} sur ${L.length}`), el('p', {class: 'prompt', 'aria-live': 'polite'}, L[k].voix), el('p', {class: 'suite'}, L[k + 1] ? 'Ensuite : ' + L[k + 1].voix : 'Dernière phrase.'), el('div', {class: 'ligne'}, el('button', {class: 'fort gros', onclick(){ garde1(true); }}, L.some((s, i) => i > k && !s.prise) ? 'Phrase suivante' : 'Terminer'), el('button', {async onclick(){ await arrete(); tourne(k); }}, 'Je recommence cette phrase'), el('button', {onclick(){ garde1(false); }}, 'Faire une pause')), msg]
+        : [el('p', {class: 'aide'}, 'Une phrase à la fois. Si tu en rates une, tu refais seulement celle-là.'), el('div', {class: 'ligne'}, n < L.length && el('button', {class: 'fort rec gros', onclick(){ tourne(L.findIndex(s => !s.prise)); }}, n ? 'Continuer' : 'Commencer'), poser()), msg, direLes(discoursDe(p)), liste(), el('div', {class: 'ligne'}, fichier('J’ai déjà tout enregistré d’un coup', 'audio/*,video/*', async f => { try { msg.textContent = 'Je cale ta voix…'; const m = await importe(f); delete p.voixIA; await caleVoix(p, m); fini(); toast('Voix calée sur les scènes. Écoute, puis corrige si besoin.'); } catch (x){ msg.textContent = x.message; } }), n > 0 && el('button', {onclick(){ L.forEach(s => delete s.prise); k = 0; garde(); peint(); }}, 'Tout effacer'))],
+      plusieurs: () => [el('p', {class: 'aide'}, 'Chacun enregistre sa phrase sur son téléphone et te l’envoie. Tu poses un fichier par phrase, l’appli met tout le monde au même volume.'), el('div', {class: 'ligne'}, fichierS('Importer tous les fichiers, dans l’ordre', async F => { let i = 0; const ko = []; for (const s of L.filter(s => !s.prise)){ if (i >= F.length) break; try { await pose(s, F[i], F[i].name); } catch { ko.push(F[i].name); } i++; } msg.textContent = ko.length ? 'Pas de voix entendue dans : ' + ko.join(', ') : ''; peint(); }), poser()), msg, noms, liste()],
+      essai: () => [el('p', {}, 'La voix de l’ordinateur lit le texte pendant l’aperçu, pour juger le rythme. Elle n’est jamais dans la vidéo exportée : à la fin, c’est une vraie personne qui parle.'), !window.speechSynthesis && el('p', {class: 'aide'}, 'Ce navigateur ne sait pas lire à voix haute.'), el('div', {class: 'ligne'}, p.voixIA ? el('button', {onclick(){ delete p.voixIA; taitIA(); garde(); peint(); }}, 'Retirer la voix de brouillon') : el('button', {class: 'fort', disabled: !window.speechSynthesis, onclick(){ essaiVoix(p); fini(); toast('Voix de brouillon prête. Appuie sur Lire.'); }}, 'Écouter avec cette voix')), msg],
+      direct: () => [el('p', {}, 'On garde le son de tes clips, sans rien ajouter.'), el('div', {}, el('button', {class: 'fort', onclick(){ if (aVoix(p)) retireVoix(p); delete p.voixIA; p.scenes.forEach(s => { if (s.type === 'clip') delete s.muet; }); fini(); toast('Son du direct gardé.'); }}, 'Garder le son du direct')), msg]
+    }[mode]();
+    Z.replaceChildren(...[!R && el('div', {class: 'filtres'}, Object.entries(MODES_V).filter(([q]) => q !== 'direct' || clips).map(([q, t]) => el('button', {'aria-pressed': q === mode, onclick(){ mode = q; if (q !== 'direct') store.set('voixMode', q); msg.textContent = ''; peint(); }}, t))), ...corps].filter(Boolean));
+  }
+  peint(); ouvreDlg('La voix', Z); $('dlg').addEventListener('close', fermeMic, {once: true});
+}
+const fichierS = (t, fn) => el('label', {class: 'btn'}, t, el('input', {type: 'file', multiple: true, accept: 'audio/*,video/*', onchange(e){ const F = [...e.target.files]; e.target.value = ''; if (F.length) fn(F); }}));

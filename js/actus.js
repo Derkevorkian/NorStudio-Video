@@ -202,7 +202,7 @@ ${cherche ? 'Cherche d\'abord sur le web : vérifie le fait dans deux sources s�
 
 ${LIGNE}
 
-CE QUI FAIT RÉAGIR : une image forte, un fait que l'autre camp ne peut pas nier, une phrase courte qu'on a envie de défendre ou de contredire. Jamais de moquerie sur des morts, jamais de provocation contre un peuple, jamais d'éloge d'un attentat ou d'un assassinat.
+CE QUI FAIT RÉAGIR, trois points sur quatre : ${REGLE_BUZZ.join(' ; ')}. Une image forte, un fait que l'autre camp ne peut pas nier, une phrase courte qu'on a envie de défendre ou de contredire. Jamais de moquerie sur des morts, jamais de provocation contre un peuple, jamais d'éloge d'un attentat ou d'un assassinat.
 LE RYTHME : 5 à 7 scènes de 1,5 à 2,8 secondes. À l'écran, 2 à 6 mots par scène, un mot clé entre *astérisques*. "voix" reste vide. La dernière scène est "fin".
 LA LÉGENDE dit tout ce que l'image ne dit pas : date, lieu, responsable, et ce que l'autre camp affirme si c'est contesté.
 

@@ -83,6 +83,7 @@ progress{width:100%;height:14px;accent-color:light-dark(#000,#fffa00)}
 .pas{display:block;width:100%;text-align:start;min-height:32px;padding:5px 7px;font-size:13px;line-height:1.25;border-radius:5px;border:1px solid var(--line);overflow-wrap:anywhere}
 .pas.pol{background:light-dark(#0c0c0c,#f4f4f0);color:light-dark(#fff,#000)}
 .pas.buzz{background:#c80000;color:#fff;border-color:#c80000}
+.pas.brut{background:#1f6f43;color:#fff;border-color:#1f6f43}.pas.dossier{background:#1d3f8f;color:#fff;border-color:#1d3f8f}
 .pas.fra{background:#fffa00;color:#000;border-color:#fffa00}
 .pas[draggable=true]{cursor:grab}.pas .qui,.pas .ou{display:block;font-size:12px;font-weight:500;opacity:.85}
 .cal .j.sur{outline:3px solid light-dark(#000,#fffa00);outline-offset:-3px}
@@ -91,7 +92,7 @@ progress{width:100%;height:14px;accent-color:light-dark(#000,#fffa00)}
 .ryt{display:flex;align-items:center;gap:8px;margin:0}.ryt select{width:auto}
 .faire{list-style:none;margin:0;padding:0}.faire li{display:grid;grid-template-columns:7.5em 5.5em minmax(0,1fr) minmax(0,16em);gap:4px 14px;align-items:center;border-top:1px solid var(--line);padding:4px 0}
 .faire .case{font-weight:400}.quand{font-weight:600}.tard{color:var(--r)}
-.cat{font-size:13px;font-weight:600;border-radius:4px;padding:3px 8px;justify-self:start}.cat.buzz{background:#c80000;color:#fff}.cat.fra{background:#fffa00;color:#000}.cat.pol{background:light-dark(#0c0c0c,#f4f4f0);color:light-dark(#fff,#000)}
+.cat{font-size:13px;font-weight:600;border-radius:4px;padding:3px 8px;justify-self:start}.cat.buzz{background:#c80000;color:#fff}.cat.fra{background:#fffa00;color:#000}.cat.brut{background:#1f6f43;color:#fff}.cat.dossier{background:#1d3f8f;color:#fff}.cat.filmer{background:#1f6f43;color:#fff}.cat.hist{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.cat.pol{background:light-dark(#0c0c0c,#f4f4f0);color:light-dark(#fff,#000)}
 .etapes{border:1px solid var(--line);border-radius:8px;margin:0;padding:6px 14px 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}.etapes legend{font-weight:600;font-size:14px;padding:0 6px}.etapes .case{font-weight:400}
 .det{margin:0;display:grid;gap:10px}.det dt{font-weight:600;font-size:14px}.det dd{margin:0}
 .rep{margin:0;padding:0;list-style:none;display:grid;gap:6px}.regles2{margin:0;padding-inline-start:20px;display:grid;gap:6px}
@@ -146,6 +147,10 @@ dialog>div{padding:20px}
 .portes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:14px}#reprendre{margin-top:14px}.pile>label.btn{justify-self:start;align-self:flex-start}
 .porte{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:8px;min-height:170px;padding:22px;text-align:start;border-radius:12px;background:var(--panel);border:2px solid var(--line);font-weight:400}
 .porte b{font:clamp(26px,3vw,34px)/1.05 Anton,"Noto Sans Armenian",sans-serif;font-weight:400}.porte span{font-size:16px;line-height:1.4;max-width:34ch}.porte:hover{border-color:var(--ink)}
+.portes{grid-template-columns:repeat(6,minmax(0,1fr))}.porte{grid-column:span 2}.porte.p1,.porte.p2{grid-column:span 3}@media(max-width:900px){.portes{grid-template-columns:minmax(0,1fr)}.portes .porte{grid-column:auto}}
+.barreI #famI{width:auto;flex:0 1 260px}.barreI #chercheI{flex:1 1 220px}
+.prises{list-style:none;margin:0;padding:0}.prises li{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:8px}.prises li.ok p::after{content:' ✓';font-weight:700}
+.clipsB{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}.clipsB li{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:start}.clipsB video{width:84px;aspect-ratio:9/16;object-fit:cover;border-radius:8px;background:#000}
 .porte.p1{background:var(--y);color:#000;border-color:var(--y)}.porte.p1:hover{border-color:#000}
 .reprises{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:4px}.reprises canvas{aspect-ratio:9/16}
 .barreI{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}.barreI input{flex:1 1 260px;width:auto!important}
@@ -172,6 +177,7 @@ dialog>div{padding:20px}
     <h2 class="q">Que veux-tu faire ?</h2>
     <div class="portes">
       <button class="porte p1" data-va="disc"><b>J’ai une vidéo</b><span>Un discours, une prise de parole, toi face caméra. L’appli la monte.</span></button>
+      <button class="porte p2" data-va="brut"><b>J’ai des clips</b><span>Cinq ou six vidéos du téléphone. L’appli les monte simplement, sans effet.</span></button>
       <button class="porte" data-va="voix"><b>Je veux parler</b><span>Tu dis ton texte. L’appli écrit les mots et trouve les images.</span></button>
       <button class="porte" data-va="idees"><b>Je cherche une idée</b><span id="nbIdees"></span></button>
       <button class="porte" data-va="sujet"><b>J’ai un sujet</b><span>Tu l’écris en une phrase. Claude prépare la vidéo.</span></button>
@@ -179,6 +185,7 @@ dialog>div{padding:20px}
     <div class="pile" id="reprendre" hidden><h3>Reprendre une vidéo</h3><div class="reprises" id="reprises"></div></div>
   </section>
   <section id="t-moi" role="tabpanel" class="pile" hidden></section>
+  <section id="t-brut" role="tabpanel" class="pile" hidden></section>
   <section id="t-sujet" role="tabpanel" class="pile" hidden>
     <div><button class="lien" data-va="creer">← Retour</button></div>
     <div class="carte pile">
@@ -190,7 +197,7 @@ dialog>div{padding:20px}
     </div>
   </section>
   <section id="t-idees" role="tabpanel" class="pile" hidden>
-    <div class="barreI"><div class="filtres" id="rayonsI" role="group" aria-label="Rayon"></div><input id="chercheI" type="search" placeholder="Chercher : Chouchi, otages, Njdeh…" aria-label="Chercher une vidéo"></div>
+    <div class="barreI"><div class="filtres" id="rayonsI" role="group" aria-label="Rayon"></div><select id="famI" aria-label="Famille de sujets"></select><input id="chercheI" type="search" placeholder="Chercher : Chouchi, otages, Njdeh…" aria-label="Chercher une vidéo"></div>
     <div class="ligne" id="outilsI"></div>
     <div class="grille" id="idI"></div>
     <div class="ligne" id="plusI" style="justify-content:center"></div>
@@ -205,7 +212,7 @@ dialog>div{padding:20px}
         <div class="pile" id="sortie">
           <button id="export" class="fort"></button>
           <div id="avance" hidden><progress id="prog" max="1" value="0"></progress><div class="ligne"><span id="progTxt" class="num aide" aria-live="polite"></span><button id="stop">Arrêter</button></div></div>
-          <details class="plusde"><summary>Autres sorties</summary><div class="pile"><button id="capcut">Continuer dans CapCut</button><button id="couv">Image de couverture (PNG)</button><label class="case"><input type="checkbox" id="zones">Voir les zones cachées par l’appli</label></div></details>
+          <details class="plusde"><summary>Autres sorties</summary><div class="pile"><button id="capcut">Continuer dans CapCut</button><button id="courtes" hidden>Tirer 2 vidéos courtes</button><button id="couv">Image de couverture (PNG)</button><label class="case"><input type="checkbox" id="zones">Voir les zones cachées par l’appli</label></div></details>
         </div>
         <div id="controle"></div>
       </div>
@@ -240,8 +247,9 @@ dialog>div{padding:20px}
       <details class="menu"><summary class="btn">Plus</summary><div class="carte pile"><button id="moisClaude">Créer un mois avec Claude</button><button id="remplir">Refaire le mois</button><button id="ics">Exporter vers Google Agenda</button><label class="ryt">Rythme<select id="rythme"></select></label><label class="case" style="font-weight:400"><input type="checkbox" id="idees">Montrer les autres dates</label></div></details></div>
     <div class="carte pile" id="nvMois" hidden></div>
     <div class="carte pile" id="faire" hidden></div>
-    <div class="leg"><span style="--c:#c80000">Buzz</span><span style="--c:#fffa00">FRA</span><span style="--c:light-dark(#0c0c0c,#f4f4f0)">Politique, actu et fond</span><b class="num" id="compte" style="font-weight:600"></b></div>
+    <div class="leg"><span style="--c:#1f6f43">Brut</span><span style="--c:#c80000">Buzz</span><span style="--c:#1d3f8f">Dossier</span><span style="--c:#fffa00">FRA</span><span style="--c:light-dark(#0c0c0c,#f4f4f0)">Politique, actu et fond</span><b class="num" id="compte" style="font-weight:600"></b></div>
     <div class="cal" id="cal"></div>
+    <details class="carte" id="bilan" hidden><summary>Ce qui marche</summary><div class="pile" id="bilanC"></div></details>
   </section>
   <section id="t-charte" role="tabpanel" class="pile" hidden>
     <details class="carte" id="cMiennes" open><summary>Mes photos et vidéos</summary><div class="pile">
@@ -279,9 +287,12 @@ dialog>div{padding:20px}
 <script src="js/actus.js"></script>
 <script src="js/sujets.js"></script>
 <script src="js/buzz.js"></script>
+<script src="js/dossiers.js"></script>
 <script src="js/montage.js"></script>
 <script src="js/moi.js"></script>
 <script src="js/discours.js"></script>
+<script src="js/voix.js"></script>
+<script src="js/brut.js"></script>
 <script src="js/app.js"></script>
 <script src="js/capcut.js"></script>
 <script src="js/claude.js"></script>
