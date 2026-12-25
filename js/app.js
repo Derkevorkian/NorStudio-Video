@@ -143,7 +143,7 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
 const VERSIONS = ['mixte', 'choc', 'mixteJ', 'affiche', 'typo', 'rouge', 'mixteR', 'discours', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'terrain', 'communique', 'flambeaux', 'appel', 'vif', 'soleil', 'defile', 'mMix', 'mEnq', 'mExp', 'mRec', 'mRep', 'atlas', 'edit', 'manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([P.st0 || (P.style0 ??= P.style || 'affiche'), ...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k] && !(k === 'mixteR' && P.st0 === 'rouge' && P.style !== k)).map(k => [k, STYLES[k]]);
-const FAVORIS = ['mixte', 'choc', 'mixteJ', 'rouge', 'mixteR', 'typo', 'tranchant', 'affiches'], PARLE = p => p.scenes.some(s => s.mots?.length || s.type === 'clip' && (s.voix || '').trim()); let TOUS = false, PARSCENE = false;
+const FAVORIS = ['mixte', 'choc', 'mixteJ', 'rouge', 'mixteR', 'typo', 'tranchant', 'affiches'], PARLE = p => p.scenes.some(s => s.mots?.length || s.type === 'clip' && (s.voix || '').trim()); let TOUS = false, PARSCENE = false, PLUS_S = false;
 /* huit styles suffisent d'habitude ; les autres attendent derrière un bouton */
 const montres = () => { const V = versions(); if (TOUS) return V; const F = new Set([P.st0, ...(PARLE(P) ? ['discours'] : []), ...FAVORIS].filter(Boolean)), L = V.filter(([k]) => F.has(k)).sort((a, b) => [...F].indexOf(a[0]) - [...F].indexOf(b[0])).slice(0, 8); if (!L.some(([k]) => k === (P.style || 'affiche'))) L.unshift([P.style, STYLES[P.style]]); return L; };
 $('tousStyles').onclick = () => { TOUS = !TOUS; styles(true); };
@@ -155,7 +155,7 @@ function poseStyle(k){
 /* début face caméra, fin en boucle */
 function debutFin(){
   const f = P.scenes[0]?.face, b = P.scenes.at(-1)?.boucle;
-  $('debutFin').replaceChildren(...(!P.scenes.some(s => s.audio || s.type === 'clip' && !s.muet) ? [el('button', {class: 'fort rec', onclick: direMoi}, P.voixOff ? 'Refaire ma voix' : 'Dire le texte moi-même')] : []), el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'));
+  $('debutFin').replaceChildren(...(!P.scenes.some(s => s.audio || s.type === 'clip' && !s.muet) ? [el('button', {class: 'rec', onclick: direMoi}, P.voixOff ? 'Refaire ma voix' : 'Dire le texte moi-même')] : [])); $('debutFin2').replaceChildren(el('button', {onclick(){ if (f){ const s = P.scenes.shift(); cur = 0; modifie(true); toast('Début face caméra retiré', 'Annuler', () => { P.scenes.unshift(s); cur = 0; modifie(true); }); } else filmeMoi(); }}, f ? 'Retirer mon début face caméra' : 'Commencer par moi, 2 secondes'), el('button', {onclick(){ if (b) P.scenes.pop(); else boucle(P); cur = b ? Math.min(cur, P.scenes.length - 1) : P.scenes.length - 1; modifie(true); if (P.scenes.at(-1).boucle) chargeMedias(P).then(() => modifie(true)); }}, b ? 'Retirer la fin en boucle' : 'Finir en boucle'));
   $('couleurs').replaceChildren(...(STYLES[P.style]?.mix ? [el('button', {onclick(){ P.mel = (P.mel || 0) + 1; const S0 = P.scenes.map(s => s.st); P.scenes.forEach(s => delete s.st); CACHE.clear(); modifie(true); S0.some(Boolean) && toast('Nouveau mélange', 'Annuler', () => { P.scenes.forEach((s, i) => { if (S0[i]) s.st = S0[i]; }); P.mel--; modifie(true); }); }}, 'Mélanger autrement')] : []), ...(STYLES[P.style]?.teintes || []).map((x, k) => el('button', {'aria-pressed': (P.teinte || 0) === k, style: `border-left:18px solid ${x[0]}`, onclick(){ P.teinte = k; modifie(); }}, x[3])));
 }
 function poseMoi(m){ const d = Number.isFinite(m.el.duration) ? m.el.duration : 2; P.scenes.unshift(S('clip', {dur: clamp(Math.round(d * 10) / 10, 1, 4), titre: '', media: m.id, face: 1})); cur = 0; $('dlg').close(); modifie(true); toast('Ton début est posé. La suite n’a pas bougé.'); }
@@ -194,30 +194,32 @@ function formScene(){
   const deplace = d => { const j = cur + d; [P.scenes[cur], P.scenes[j]] = [P.scenes[j], P.scenes[cur]]; cur = j; modifie(true); };
   const photosMulti = () => { s.medias ??= []; const [mi, ma] = ty.multi; return el('div', {class: 'pile'}, el('div', {class: 'photos petites'}, s.medias.map((id, j) => el('div', {class: 'pv'}, M.get(id)?.url ? el('img', {src: M.get(id).url, alt: `Photo ${j + 1}`}) : 'Fichier introuvable', el('div', {class: 'ligne'}, el('button', {disabled: j === 0, 'aria-label': 'Avancer cette photo', onclick(){ [s.medias[j - 1], s.medias[j]] = [s.medias[j], s.medias[j - 1]]; modifie(true); }}, '←'), el('button', {'aria-label': 'Retirer cette photo', onclick(){ s.medias.splice(j, 1); modifie(true); }}, '×'))))),
     el('div', {class: 'ligne'}, fichier(`Ajouter des photos (${s.medias.length} sur ${ma})`, 'image/*', async f => { if (s.medias.length < ma){ const x = await importe(f); if (x.kind === 'photo') s.medias.push(x.id); modifie(true); } }, true), el('button', {disabled: s.medias.length >= ma, onclick(){ cherchePhoto(x => { s.medias.push(x.id); modifie(true); }, (s.q || '').split('\n')[s.medias.length] || s.q); }}, 'Mes images ou photo libre'))); };
+  const Q = [], q = (...x) => (Q.push(...x.filter(Boolean)), null);
   $('scene').replaceChildren(...[
     el('div', {class: 'ligne'}, el('h2', {style: 'flex:1'}, `Scène ${cur + 1}`),
       el('button', {disabled: cur === 0, onclick(){ deplace(-1); }, 'aria-label': 'Avancer cette scène'}, '←'), el('button', {disabled: cur === n - 1, onclick(){ deplace(1); }, 'aria-label': 'Reculer cette scène'}, '→'),
-      el('button', {onclick(){ P.scenes.splice(cur + 1, 0, structuredClone(s)); cur++; modifie(true); }}, 'Dupliquer'),
       el('button', {disabled: n === 1, onclick(){ const i = cur, p = P; P.scenes.splice(i, 1); cur = Math.min(i, P.scenes.length - 1); modifie(true); toast('Scène supprimée', 'Annuler', () => { p.scenes.splice(i, 0, s); if (p === P){ cur = i; modifie(true); } else garde(); }); }}, 'Supprimer')),
-    el('div', {class: 'deux'},
+    q(el('div', {class: 'deux'},
       champ('Type', choix(Object.fromEntries(Object.entries(TYPES).filter(([k]) => k !== 'quiz' || s.type === k).map(([k, t]) => [k, t.nom])), s.type, v => { s.type = v; modifie(true); })),
-      champ('Durée en secondes', el('input', {type: 'number', min: 1, max: 60, step: .5, value: s.dur, onchange(e){ s.dur = clamp(+e.target.value || 1, 1, 60); modifie(true); }})),
       champ('Fond sans photo', choix({noir: 'Noir', jaune: 'Accent (jaune)', blanc: 'Blanc', rouge: 'Alerte (rouge)'}, s.fond, v => { s.fond = v; modifie(); }))),
-    !['fin', 'carte'].includes(s.type) && el('div', {}, el('button', {'aria-expanded': PARSCENE, onclick(){ PARSCENE = !PARSCENE; formScene(); }}, PARSCENE ? 'Fermer le style de cette scène' : 'Changer le style de cette scène')),
+    el('div', {class: 'ligne'}, el('button', {onclick(){ P.scenes.splice(cur + 1, 0, structuredClone(s)); cur++; modifie(true); }}, 'Dupliquer la scène'),
+    !['fin', 'carte'].includes(s.type) && el('button', {'aria-expanded': PARSCENE, onclick(){ PARSCENE = !PARSCENE; formScene(); }}, PARSCENE ? 'Fermer le style de cette scène' : 'Changer le style de cette scène')),
     PARSCENE && P.style !== 'discours' && !['fin', 'carte'].includes(s.type) && bandeTranches(s),
-    PARSCENE && P.style === 'discours' && !['fin', 'carte'].includes(s.type) && el('div', {class: 'deux'}, champ('Décor', choix({'': 'Automatique', ...MISES}, s.mise || '', v => { if (v) s.mise = v; else delete s.mise; modifie(); })), champ('Mot fort', el('input', {value: s.cle || '', placeholder: 'Choisi tout seul', oninput(e){ s.cle = e.target.value; modifie(); }}), 'Un mot que la personne dit dans cette scène.')),
+    PARSCENE && P.style === 'discours' && !['fin', 'carte'].includes(s.type) && el('div', {class: 'deux'}, champ('Décor', choix({'': 'Automatique', ...MISES}, s.mise || '', v => { if (v) s.mise = v; else delete s.mise; modifie(); })), champ('Mot fort', el('input', {value: s.cle || '', placeholder: 'Choisi tout seul', oninput(e){ s.cle = e.target.value; modifie(); }}), 'Un mot que la personne dit dans cette scène.'))),
     ...ty.champs.map(([k, nom, genre, aide]) => champ(nom, genre === 'ligne' ? el('input', {value: s[k] || '', oninput(e){ s[k] = e.target.value; modifie(); }}) : el('textarea', {value: s[k] || '', rows: genre === 'liste' ? 5 : 2, oninput(e){ s[k] = e.target.value; modifie(); }}), aide)),
     ty.multi ? photosMulti() : el('div', {class: 'ligne'}, fichier(m ? 'Changer la photo ou le clip' : 'Photo ou clip', 'image/*,video/*', async f => poseMedia(await importe(f))), el('button', {onclick(){ cherchePhoto(poseMedia, s.q); }}, 'Mes images ou photo libre'), s.media && el('button', {onclick(){ delete s.media; modifie(true); }}, 'Retirer')),
+    q(
     m && champ('Crédit photo, ajouté à la légende', el('input', {value: m.credit, oninput(e){ m.credit = e.target.value; compteLeg(); }, async onchange(){ const r = await idb('medias', 'readonly', t => t.get(m.id)); if (r) idb('medias', 'readwrite', t => t.put({...r, credit: m.credit}, m.id)); }})),
     (alterne(STYLES[P.style]) || STYLES[P.style]?.esth || s.st) && m && (P.style === 'discours' || !['clip', 'voix'].includes(s.type)) && el('div', {}, el('h3', {style: 'margin-bottom:8px'}, 'Autres images de cette scène'), el('div', {class: 'photos petites'}, (s.plans || []).map((id, j) => el('div', {class: 'pv'}, M.get(id)?.url ? el(M.get(id).kind === 'video' ? 'video' : 'img', {src: M.get(id).url, muted: true, 'aria-label': M.get(id).nom || `Image ${j + 2}`, ...(M.get(id).kind === 'video' ? {} : {alt: M.get(id).nom || `Image ${j + 2}`})}) : 'Fichier introuvable', el('div', {class: 'ligne'}, el('button', {'aria-label': 'Retirer cette image', onclick(){ s.plans.splice(j, 1); modifie(true); }}, '×'))))), el('div', {class: 'ligne'}, fichier('Ajouter une photo ou une vidéo', 'image/*,video/*', async f => { const x = await importe(f); if (x.kind !== 'son') (s.plans ??= []).push(x.id); modifie(true); }, true), el('button', {onclick(){ cherchePhoto(x => { (s.plans ??= []).push(x.id); modifie(true); }, s.q); }}, 'Mes images ou photo libre'))),
     m && el('div', {class: 'deux'}, champ('Cadrage gauche, droite', glisse(s.cx ?? 50, 0, 100, v => { s.cx = v; modifie(); })), champ('Cadrage haut, bas', glisse(s.cy ?? 40, 0, 100, v => { s.cy = v; modifie(); }))),
     m?.kind === 'video' && el('div', {class: 'deux'}, champ('Le clip commence à (secondes)', el('input', {type: 'number', min: 0, step: .1, value: s.debut || 0, onchange(e){ s.debut = clamp(+e.target.value || 0, 0, Math.max(0, m.el.duration - .5)); modifie(); }})), el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.muet, onchange(e){ s.muet = e.target.checked; garde(); }}), 'Couper le son du clip')),
     m?.kind === 'video' && alterne(STYLES[P.style]) && !['clip', 'voix'].includes(s.type) && el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.auto, onchange(e){ if (e.target.checked) s.auto = 1; else delete s.auto; modifie(); }}), 'Changer de moment chaque seconde'),
     m?.kind === 'video' && el('div', {class: 'deux'}, champ('Zoom', glisse(s.zoom || 1, 1, 2, v => { s.zoom = v; modifie(); }, .02)), el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: !!s.entier, onchange(e){ s.entier = e.target.checked; modifie(); }}), 'Montrer le clip entier, fond flou')),
-    m?.kind === 'video' && P.scenes.filter(x => x.media === s.media).length > 1 && el('div', {}, el('button', {onclick(){ P.scenes.forEach(x => { if (x.media === s.media){ x.cx = s.cx; x.cy = s.cy; x.entier = s.entier; } }); modifie(); toast('Cadrage appliqué à tous les plans'); }}, 'Même cadrage sur tous les plans de cette vidéo')),
+    m?.kind === 'video' && P.scenes.filter(x => x.media === s.media).length > 1 && el('div', {}, el('button', {onclick(){ P.scenes.forEach(x => { if (x.media === s.media){ x.cx = s.cx; x.cy = s.cy; x.entier = s.entier; } }); modifie(); toast('Cadrage appliqué à tous les plans'); }}, 'Même cadrage sur tous les plans de cette vidéo'))),
     champ('Texte dit, affiché en sous-titres', el('textarea', {value: s.voix || '', rows: 3, oninput(e){ s.voix = e.target.value; recale(s); modifie(); }}), s.type === 'fin' ? 'Pas de sous-titres sur la signature.' : null),
-    s.flash && el('div', {}, el('button', {onclick(){ s.dur = Math.max(1, +(s.dur - OUV).toFixed(2)); delete s.flash; delete s.flashDe; modifie(true); }}, 'Retirer la vidéo d’ouverture (0,7 s)')),
-    el('div', {}, el('button', {onclick(){ s.dur = conseil(s); modifie(true); }}, 'Caler la durée sur le texte'))].filter(Boolean));
+    q(s.flash && el('div', {}, el('button', {onclick(){ s.dur = Math.max(1, +(s.dur - OUV).toFixed(2)); delete s.flash; delete s.flashDe; modifie(true); }}, 'Retirer la vidéo d’ouverture (0,7 s)'))),
+    el('div', {class: 'ligne'}, el('div', {style: 'width:9em'}, champ('Durée (secondes)', el('input', {type: 'number', min: 1, max: 60, step: .5, value: s.dur, onchange(e){ s.dur = clamp(+e.target.value || 1, 1, 60); modifie(true); }}))), el('button', {style: 'align-self:flex-end', onclick(){ s.dur = conseil(s); modifie(true); }}, 'Caler sur le texte')),
+    el('details', {class: 'plusS', open: PLUS_S || PARSCENE, ontoggle(e){ PLUS_S = e.target.open; }}, el('summary', {}, 'Plus de réglages'), el('div', {class: 'pile'}, ...Q))].filter(Boolean));
 }
 /* sous-titres corrigés à la main : on garde les temps si le nombre de mots n'a pas changé */
 function recale(s){
@@ -247,7 +249,7 @@ function manques(p){
 }
 function controle(){
   const L = manques(P); if (P.valider) L.push({i: Math.max(0, P.scenes.findIndex(s => /exige|refus|demand|appel/i.test((s.texte || '') + (s.voix || '')))), x: 'les phrases de position sont à valider par le bureau'}); if (P.verif) L.push({i: 0, x: 'relis chaque fait dans sa source avant de mettre en ligne'}); const b = L.filter(x => x.b).length; $('illustrer').hidden = !aIllustrer(P).length; $('export').textContent = b ? 'Créer un brouillon MP4' : 'Créer la vidéo MP4';
-  $('controle').replaceChildren(el('details', {class: 'carte', open: controle.ouvert !== false, ontoggle(e){ controle.ouvert = e.target.open; }}, el('summary', {}, b ? `${b} blanc${b > 1 ? 's' : ''} à remplir` : L.length ? 'Prête, avec des conseils' : 'Prête'),
+  $('controle').replaceChildren(el('details', {class: 'carte', open: controle.ouvert ?? b > 0}, el('summary', {onclick(e){ controle.ouvert = !e.target.closest('details').open; }}, b ? `${b} blanc${b > 1 ? 's' : ''} à remplir` : L.length ? 'Prête, avec des conseils' : 'Prête'),
     el('ul', {class: 'manque'}, L.sort((x, y) => !!y.b - !!x.b).map(x => el('li', {}, el('button', {class: 'lien' + (x.b ? ' bloque' : ''), onclick(){ choisis(x.i); $('scene').scrollIntoView({block: 'nearest'}); }}, `Scène ${x.i + 1} : ${x.x}`)))),
     b ? el('p', {class: 'aide', style: 'margin-top:10px'}, 'Tant qu’il reste des blancs, le mot BROUILLON est écrit sur la vidéo.') : ''));
 }
@@ -298,7 +300,7 @@ $('dupli').onclick = () => ouvre({...structuredClone(P), id: uid(), titre: P.tit
 $('suppr').onclick = () => { const p = P, i = PL.indexOf(p); PL.splice(i, 1); ouvre(PL[Math.min(i, PL.length - 1)] || projetVide('actu')); toast('Vidéo supprimée', 'Annuler', () => ouvre(p)); };
 function ouvreDlg(titre, ...k){ $('dlgC').replaceChildren(el('div', {class: 'dt'}, el('h2', {}, titre), el('button', {onclick(){ $('dlg').close(); }}, 'Fermer')), ...k.filter(Boolean)); if (!$('dlg').open) $('dlg').showModal(); }
 $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
-$('nouveau').onclick = () => { const actu = el('button', {class: 'mod fort', onclick(){ $('dlg').close(); onglet('actu'); $('sujetActu').focus(); }}, el('b', {}, 'À partir d’une actu'), 'Tu donnes un sujet, le discours et la vidéo se préparent.'); const G = f => el('div', {class: 'grille'}, Object.entries(MODELES).filter(([, m]) => f(m)).map(([k, m]) => el('button', {class: 'mod', onclick(){ $('dlg').close(); ouvre(projetVide(k)); }}, el('b', {}, m.nom), m.but))); ouvreDlg('Quel type de vidéo ?', actu, el('button', {class: 'mod fort', onclick(){ $('dlg').close(); onglet('moi'); DISC.montre('disc'); }}, el('b', {}, 'Montage discours'), 'Tu envoies une vidéo où quelqu’un parle : personne détourée, mots géants calés sur la voix, archives.'), el('button', {class: 'mod', onclick: montageDlg}, el('b', {}, 'Monter une vidéo ou une voix'), 'Tu donnes le fichier, le montage se fait tout seul : silences coupés, zooms, sous-titres.'), el('h3', {}, 'Avec des images'), G(m => m.image), el('h3', {}, 'Avec du texte ou des clips'), G(m => !m.image)); };
+$('nouveau').onclick = () => { const actu = el('button', {class: 'mod fort', onclick(){ $('dlg').close(); va_('sujet'); }}, el('b', {}, 'À partir d’un sujet'), 'Tu l’écris, le discours et la vidéo se préparent.'); const G = f => el('div', {class: 'grille'}, Object.entries(MODELES).filter(([, m]) => f(m)).map(([k, m]) => el('button', {class: 'mod', onclick(){ $('dlg').close(); ouvre(projetVide(k)); }}, el('b', {}, m.nom), m.but))); ouvreDlg('Quel type de vidéo ?', actu, el('button', {class: 'mod fort', onclick(){ $('dlg').close(); onglet('moi'); DISC.montre('disc'); }}, el('b', {}, 'Montage discours'), 'Tu envoies une vidéo où quelqu’un parle : personne détourée, mots géants calés sur la voix, archives.'), el('button', {class: 'mod', onclick: montageDlg}, el('b', {}, 'Monter une vidéo ou une voix'), 'Tu donnes le fichier, le montage se fait tout seul : silences coupés, zooms, sous-titres.'), el('h3', {}, 'Avec des images'), G(m => m.image), el('h3', {}, 'Avec du texte ou des clips'), G(m => !m.image)); };
 
 /* ---------- photos libres (Wikimedia Commons) ---------- */
 function cherchePhoto(fn, mot){
@@ -348,7 +350,6 @@ function montageDlg(){
     el('div', {class: 'deux'}, champ('Style', choix(Object.fromEntries(VERSIONS.map(k => [k, STYLES[k].nom])), o.style, v => { o.style = v; })), champ('Rythme', choix(Object.fromEntries(Object.entries(RYTHMES).map(([k, r]) => [k, r[1]])), o.rythme, v => { o.rythme = v; })), champ('Sous-titres', choix({auto: 'Écrits tout seuls', texte: 'Je colle le texte', non: 'Aucun'}, o.sous, v => { o.sous = v; bTxt.hidden = v !== 'texte'; bMod.hidden = v !== 'auto'; }))), bMod, bTxt,
     el('label', {class: 'case'}, el('input', {type: 'checkbox', checked: true, onchange(e){ o.silences = e.target.checked; }}), 'Couper les silences'), el('p', {class: 'aide'}, 'Le fichier reste sur ton appareil.'), av, el('div', {}, go));
 }
-$('monter').onclick = () => onglet('moi');
 
 /* ---------- son, légende, IA ---------- */
 function formSon(){
@@ -437,20 +438,46 @@ function prepareVideo(sujet, b = $('prepare'), bz = false){
   if (!IA) return parCopie(consigneVideo(sujet, jourLong(), true, bz), 'Préparer la vidéo avec Claude', j => ouvreIA(j, bz));
   return demande(b, 'Recherche des faits et écriture du discours…', async () => { const r = await IA(consigneVideo(sujet, jourLong(), IAweb, bz), {webSearch: IAweb, modelTier: 'complex', cache: false}), j = litReponse(r.text); if (!j.src?.length && r.sources?.length) j.src = r.sources.slice(0, 6).map(s => ({nom: s.title, url: s.url})); await ouvreIA(j, bz); });
 }
-$('prepare').onclick = () => { lienPlan = null; const s = $('sujetActu').value.trim(); if (!s){ $('sujetActu').focus(); return toast('Écris un sujet, ou clique sur « Chercher l’actu ».'); } prepareVideo(s); };
+const GENRES = {pol: 'Politique', buzz: 'Buzz', fra: 'FRA'}; let genreS = 'pol'; function peinsGenre(){ $('genreS').replaceChildren(...Object.entries(GENRES).map(([k, n]) => el('button', {'aria-pressed': k === genreS, onclick(){ genreS = k; peinsGenre(); }}, n))); $('cherche').hidden = genreS !== 'pol'; }
+$('prepare').onclick = () => { lienPlan = null; const s = $('sujetActu').value.trim(); if (!s){ $('sujetActu').focus(); return toast('Écris d’abord ton sujet.'); } prepareVideo((genreS === 'fra' ? 'Vidéo sur la FRA, son histoire ou ses militants. ' : '') + s, $('prepare'), genreS !== 'pol'); };
 function rangeActus(j){ const L = (j.actus || []).filter(a => a?.t).slice(0, 8).map(a => ({t: String(a.t), d: /^\d{4}-\d\d-\d\d$/.test(a.d) ? a.d : '', r: String(a.resume || ''), src: (a.src || []).map(s => [String(s?.nom || s?.url || ''), String(s?.url || '')]).filter(s => s[0])})); if (!L.length) throw new Error('vide'); store.set('trouvees', {le: jourLong(), L}); return L; }
-function recoitActus(j){ rangeActus(j); trouvees(); $('trouvees').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+function recoitActus(j){ rangeActus(j); cherI = ''; rayonI = 'actu'; onglet('idees'); }
 $('cherche').onclick = e => { const s = $('sujetActu').value.trim(); if (!IA) return parCopie(consigneActus(jourLong(), s), 'Chercher l’actu avec Claude', recoitActus); if (!IAweb) return toast('La recherche sur le web n’est pas disponible ici.'); demande(e.target, 'Recherche de l’actu…', async () => recoitActus(litReponse((await IA(consigneActus(jourLong(), s), {webSearch: true, modelTier: 'default', cache: false})).text))); };
 const dateFr = d => d ? `${+d.slice(8)} ${MOIS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}` : '';
-function trouvees(){
-  const g = store.get('trouvees', null); $('trouvees').hidden = !g; if (!g) return;
-  $('trouvees').replaceChildren(el('div', {class: 'ligne'}, el('h2', {style: 'flex:1'}, `Actus trouvées le ${g.le}`), el('button', {onclick(){ store.set('trouvees', null); trouvees(); }}, 'Effacer')), el('div', {class: 'grille'}, g.L.map(a => el('article', {class: 'carte th'}, el('h3', {}, typo(a.t)), a.d && el('p', {class: 'aide num'}, dateFr(a.d)), el('p', {}, a.r), a.src.length && liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick(e){ prepareVideo(`${a.t} (${dateFr(a.d)}). ${a.r}\nSources déjà trouvées : ${a.src.map(s => s.join(' ')).join(' ; ')}`, e.target); }}, 'Préparer la vidéo'))))));
+/* la page Idées : toutes les vidéos prêtes, une seule liste */
+const NOMS_I = {buzz: 'Buzz', actu: 'Actu', fra: 'FRA', theme: 'Thème'}; let rayonI = '', cherI = '', nbI = 12;
+const sansAcc = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f*]/g, '').toLowerCase();
+function fichesI(){
+  const a = iso(auj()), y = +a.slice(0, 4), vient = j => j ? (`${y}-${j}` >= a ? y : y + 1) + '-' + j : '', L = [];
+  (store.get('trouvees', null)?.L || []).forEach(x => L.push({r: 'actu', neuf: 1, t: x.t, h: x.t, res: x.r, src: x.src, brut: x, note: x.d ? 'Actu du ' + dateFr(x.d) : 'Actu trouvée'}));
+  BUZZ.forEach(b => { const v = b.s.find(s => s.texte || s.valeur || s.titre) || {}; L.push({r: b.cree != null && b.cat === 'pol' ? 'actu' : b.h ? 'fra' : 'buzz', neuf: b.cree != null, t: b.t, h: v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre || b.t, d: vient(b.j), b, mots: [b.r, b.film, RAYONS_FRA[b.g]].join(' '), fait: () => projetBuzz(b), id: b.id}); });
+  window.ACTUS.liste.forEach((x, i) => L.push({r: 'actu', t: x.t, h: x.s[0].texte, d: x.quand && x.quand >= a ? x.quand : '', cle: iso(plus(auj(), 2 + i * 3)), res: x.r, src: x.src, a: x, fait: () => projetActu(x), id: x.id}));
+  tousThemes().forEach(t => L.push({r: 'theme', t: t.t, h: t.h || t.t, res: t.a, mots: PILIERS[t.p], th: t, perso: PERSO.includes(t), fait: () => projetTheme(t)}));
+  for (const x of L) x.prevu = PLAN.filter(p => p.e !== 'ligne' && p.d >= a && (x.b ? p.b === x.b.id : x.a ? p.a === x.a.id : x.th ? p.th === x.th.id : false)).sort((p, q) => p.d < q.d ? -1 : 1)[0];
+  const c = x => (x.neuf ? '0' : '1') + (x.prevu?.d || x.d || x.cle || '9' + ['buzz', 'fra', 'actu', 'theme'].indexOf(x.r)); return L.sort((p, q) => c(p) < c(q) ? -1 : c(p) > c(q) ? 1 : 0);
 }
-function actus(){
-  trouvees(); $('majActu').textContent = `Faits relus le ${dateFr(window.ACTUS.maj)}. Le discours, les images et la musique sont déjà en place.`;
-  $('actus').replaceChildren(...window.ACTUS.liste.map(a => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(a.s[0].texte))), el('h3', {}, typo(a.t)), el('p', {}, typo(a.r)), liens(a.src), el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetActu(a)); onglet('video'); }}, 'Ouvrir la vidéo'), ...boutonsStyle(() => projetActu(a), a.id), el('button', {onclick(){ placeActu(a); }}, PLAN?.some(p => p.a === a.id && p.e !== 'ligne') ? 'Voir au calendrier' : a.quand ? `Prévoir pour le ${dateFr(a.quand).replace(/ \d{4}$/, '')}` : 'Mettre au calendrier')))));
-  const z = el('div'); cartesBuzz(z, BUZZ.filter(b => b.cree != null && b.cat === 'pol'), actus); $('actus').prepend(...z.children);
+function idees(){
+  if ($('t-idees').hidden) return; const T0 = fichesI(), m = sansAcc(cherI).trim().split(/\s+/).filter(Boolean), dit = T0.filter(x => { const s = sansAcc([x.t, x.h, x.res, x.mots].join(' ')); return m.every(k => s.includes(k)); }), L = dit.filter(x => !rayonI || x.r === rayonI);
+  $('rayonsI').replaceChildren(...Object.entries({'': 'Tout', buzz: 'Buzz', actu: 'Actu', fra: 'FRA', theme: 'Thèmes'}).map(([k, n]) => el('button', {'aria-pressed': k === rayonI, onclick(){ rayonI = k; nbI = 12; idees(); }}, `${n} (${k ? dit.filter(x => x.r === k).length : dit.length})`)));
+  $('outilsI').replaceChildren(...[rayonI === 'theme' && el('button', {onclick: ajTheme}, 'Ajouter un thème'), rayonI === 'actu' && el('button', {onclick(){ va_('sujet'); }}, 'Chercher l’actu du moment'), rayonI === 'actu' && store.get('trouvees', null) && el('button', {onclick(){ const g = store.get('trouvees', null); store.set('trouvees', null); idees(); toast('Actus trouvées effacées', 'Annuler', () => { store.set('trouvees', g); idees(); }); }}, 'Effacer les actus trouvées')].filter(Boolean));
+  $('idI').replaceChildren(...(L.length ? L.slice(0, nbI).map(carteI) : [el('div', {class: 'pile'}, el('p', {}, 'Aucune vidéo prête sur ce sujet.'), el('div', {}, el('button', {class: 'fort', onclick(){ $('sujetActu').value = cherI; va_('sujet'); }}, 'Écrire ce sujet')))]));
+  $('plusI').replaceChildren(...(L.length > nbI ? [el('button', {onclick(){ nbI += 24; idees(); }}, `Voir plus (${L.length - nbI})`)] : []));
 }
+function carteI(x){
+  const ouvrir = async () => { const p = x.fait(); await ouvre(p); onglet('video'); }, prevu = x.prevu;
+  return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(x.h))), el('h3', {}, typo(x.t)), el('p', {class: 'haut'}, el('span', {class: 'cat ' + (x.r === 'actu' ? 'pol' : x.r)}, NOMS_I[x.r]), prevu ? 'Prévue le ' + jourCourt(prevu.d) : x.d ? 'Idéale le ' + jourCourt(x.d) : x.note || '', x.neuf && x.b ? 'Écrite avec Claude, à vérifier' : ''),
+    el('div', {class: 'ligne'}, x.brut ? el('button', {class: 'fort', onclick(e){ prepareVideo(`${x.t} (${dateFr(x.brut.d)}). ${x.res}\nSources déjà trouvées : ${x.src.map(s => s.join(' ')).join(' ; ')}`, e.target); }}, 'Préparer la vidéo') : el('button', {class: 'fort', onclick: ouvrir}, 'Ouvrir'), el('button', {onclick(){ detailI(x, prevu, ouvrir); }}, 'Détails')));
+}
+function detailI(x, prevu, ouvrir){
+  const ferme = f => () => { $('dlg').close(); f(); };
+  ouvreDlg(typo(x.t), x.res && el('p', {}, typo(x.res)), x.b && detailBuzz(x.b), !x.b && x.src?.length && liens(x.src),
+    !x.brut && el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick: ferme(ouvrir)}, 'Ouvrir la vidéo'), el('button', {onclick: ferme(() => { if (prevu){ moisVu = duJour(prevu.d.slice(0, 7) + '-01'); onglet('cal'); return fiche(prevu); } if (x.a) return placeActu(x.a); poseCal(x.b ? {d: x.d || prochainLibre(), cat: 'buzz', k: 'buzz', b: x.b.id, t: x.b.t} : {d: prochainLibre(), cat: 'pol', k: 'theme', th: x.th.id, t: x.th.t}); idees(); })}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'),
+      x.neuf && x.b && el('button', {onclick: ferme(() => supprimeCree(x.b))}, 'Supprimer'), x.perso && el('button', {onclick: ferme(() => { const i = PERSO.indexOf(x.th); PERSO.splice(i, 1); store.set('themes', PERSO); idees(); toast('Thème supprimé', 'Annuler', () => { PERSO.splice(i, 0, x.th); store.set('themes', PERSO); idees(); }); })}, 'Supprimer')),
+    x.id && el('div', {}, el('p', {class: 'aide', style: 'margin-bottom:8px'}, 'Ou l’ouvrir dans un autre montage :'), el('div', {class: 'ligne', onclick(){ $('dlg').close(); }}, ...boutonsStyle(x.fait, x.id))));
+}
+$('chercheI').oninput = e => { cherI = e.target.value; nbI = 12; idees(); };
+/* les anciens noms, appelés ailleurs, rafraîchissent la même liste */
+const trouvees = idees, actus = idees, buzz = idees, fra = idees, themes = idees;
 
 /* ---------- calendrier : une vidéo Buzz, une vidéo Politique, et on recommence chaque mois ---------- */
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), auj = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
@@ -512,7 +539,7 @@ function placeTrouvees(m){
   gardePlan(); return n;
 }
 function actusDuMois(m, b){
-  const nom = nomMois(m), fini = j => { const L = rangeActus(j); trouvees(); const n = placeTrouvees(m), F = store.get('mois', {}); F[cleMois(m)] = 'fait'; store.set('mois', F); cal(); toast(n ? `${n} ${n > 1 ? 'actus placées' : 'actu placée'} dans ${nom}. Les autres sont dans l’onglet Politique.` : `${L.length} actus trouvées. Tout était déjà choisi dans ${nom} : elles t’attendent dans l’onglet Politique.`); };
+  const nom = nomMois(m), fini = j => { const L = rangeActus(j); trouvees(); const n = placeTrouvees(m), F = store.get('mois', {}); F[cleMois(m)] = 'fait'; store.set('mois', F); cal(); toast(n ? `${n} ${n > 1 ? 'actus placées' : 'actu placée'} dans ${nom}. Les autres sont dans Idées, rayon Actu.` : `${L.length} actus trouvées. Tout était déjà choisi dans ${nom} : elles t’attendent dans Idées, rayon Actu.`); };
   if (!IA || !IAweb) return parCopie(consigneActus(jourLong(), '', nom), `Les actus de ${nom}`, fini);
   return demande(b, 'Recherche des actus du mois…', async () => fini(litReponse((await IA(consigneActus(jourLong(), '', nom), {webSearch: true, modelTier: 'default', cache: false})).text)));
 }
@@ -523,10 +550,10 @@ function nouveauMois(){
   const cle = cleMois(moisVu), a = auj(), e = store.get('mois', {})[cle], passe = cle < cleMois(a), proche = ecart(iso(a), cle + '-01') <= 10, z = $('nvMois'); z.hidden = passe || e === 'fait' || (e === 'plan' && !proche); if (z.hidden) return;
   const nom = MOIS[moisVu.getMonth()], F = tempsForts(moisVu);
   if (!e) z.replaceChildren(el('h3', {}, `${maj1(nom)} n’est pas encore préparé`), F.length && el('p', {}, 'Rendez-vous déjà connus : ' + F.map(o => `${+o.d.slice(8)} ${nom}, ${o.t}`).join(' ; ') + '.'), el('div', {}, el('button', {class: 'fort', onclick(){ remplisMois(moisVu); cal(); }}, `Préparer ${nom}`)));
-  else { const b = el('button', {class: 'fort', onclick(){ actusDuMois(moisVu, b); }}, `Mettre les actus de ${nom}`); z.replaceChildren(el('h3', {}, `Nouveau mois : ${nom}`), el('p', {}, 'Le plan est posé. Une fois par mois, cherche les nouvelles actus : elles prennent la place des cases Politique que personne n’a commencées. Le buzz et les vidéos en cours ne bougent pas.'), el('div', {class: 'ligne'}, b, el('button', {onclick(){ const F = store.get('mois', {}); F[cle] = 'fait'; store.set('mois', F); cal(); }}, 'Garder le plan tel quel'))); }
+  else { const b = el('button', {class: 'fort', onclick(){ actusDuMois(moisVu, b); }}, `Mettre les actus de ${nom}`); z.replaceChildren(el('h3', {}, `Nouveau mois : ${nom}`), el('p', {}, 'Cherche les nouvelles actus : elles remplacent les cases Politique que personne n’a commencées.'), el('div', {class: 'ligne'}, b, el('button', {onclick(){ const F = store.get('mois', {}); F[cle] = 'fait'; store.set('mois', F); cal(); }}, 'Garder le plan tel quel'))); }
 }
 function aFaire(){
-  const a = iso(auj()), L = PLAN.filter(p => p.e !== 'ligne' && ecart(a, p.d) >= -10 && ecart(a, p.d) <= 21).sort((p, q) => p.d < q.d ? -1 : 1).slice(0, innerWidth < 761 ? 3 : 6); $('faire').hidden = !L.length;
+  const a = iso(auj()), L = PLAN.filter(p => p.e !== 'ligne' && ecart(a, p.d) >= -10 && ecart(a, p.d) <= 21).sort((p, q) => p.d < q.d ? -1 : 1).slice(0, 3); $('faire').hidden = !L.length;
   $('faire').replaceChildren(el('h2', {}, 'À faire maintenant'), el('ul', {class: 'faire'}, L.map(p => { const k = Object.keys(ETAPES).find(k => !p.f?.[k]);
     return el('li', {}, el('span', {class: 'num quand' + (p.d < a ? ' tard' : '')}, jourCourt(p.d)), el('span', {class: 'cat ' + vuDe(p)}, CATS[vuDe(p)]), el('button', {class: 'lien', onclick(){ fiche(p); }}, typo(p.t)), el('label', {class: 'case'}, el('input', {type: 'checkbox', onchange(){ p.f = {...p.f, [k]: 1}; avance(p); gardePlan(); setTimeout(cal, 250); }}), ETAPES[k])); })));
 }
@@ -588,32 +615,13 @@ const projetBuzz = b => { const P = projetActu(b); P.serie = ''; P.buzz = b.id; 
 /* les autres montages d'une vidéo prête, ouverts d'un clic */
 const boutonsStyle = (fait, id) => [['mixte', 'Version mixte'], ...(ORIGINE.choc.has(id) ? [['mixteR', 'Mixte rouge']] : [['choc', 'Version jaune']]), ['mixteJ', 'Mixte jaune']].map(([k, n]) => el('button', {async onclick(){ const p = fait(); p.style = k; await ouvre(p); onglet('video'); }}, n));
 const detailBuzz = b => el('dl', {class: 'det'}, [['Pourquoi ça fait réagir', b.r], ['Images à trouver ou à tourner', b.film], ['Dans les commentaires', b.mod]].map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, typo(v)))), el('div', {}, liens(b.src)));
-let filtreF = '';
-function buzz(){ $('reperes').replaceChildren(...REPERES.map(([n, t]) => el('li', {}, el('b', {class: 'num'}, n), ' ', t))); cartesBuzz($('buzz'), [...BUZZ.filter(b => b.cree != null && !b.h && b.cat !== 'pol'), ...BUZZ.filter(b => b.cree == null && !b.h)], buzz); }
-function fra(){
-  const L = BUZZ.filter(b => b.h); $('filtresF').replaceChildren(...Object.entries({'': 'Toutes', ...RAYONS_FRA}).map(([k, n]) => el('button', {'aria-pressed': k === filtreF, onclick(){ filtreF = k; fra(); }}, k ? `${n} (${L.filter(b => b.g === k).length})` : `Toutes (${L.length})`)));
-  cartesBuzz($('fra'), L.filter(b => !filtreF || b.g === filtreF), fra);
-}
-function cartesBuzz(ou, L, refais){
-  ou.replaceChildren(...L.map(b => { const v = b.s.find(s => s.texte || s.valeur || s.titre), prevu = PLAN.find(p => p.b === b.id && p.e !== 'ligne' && p.d >= iso(auj()));
-    return el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(v.valeur ? `*${v.valeur}* ${v.texte}` : v.texte || v.titre))), el('h3', {}, typo(b.t)), el('p', {class: 'aide'}, [b.j && `À mettre en ligne le ${+b.j.slice(3)} ${MOIS[+b.j.slice(0, 2) - 1]}${b.libre ? ', ou quand tu veux' : ''}`, !b.j && 'À mettre en ligne quand tu veux', prevu && `prévue le ${jourCourt(prevu.d)}`, b.cree != null && 'écrite avec Claude, à vérifier'].filter(Boolean).join(', ')), detailBuzz(b),
-      el('div', {class: 'ligne'}, el('button', {class: 'fort', async onclick(){ await ouvre(projetBuzz(b)); onglet('video'); }}, 'Ouvrir la vidéo'), ...boutonsStyle(() => projetBuzz(b), b.id), el('button', {onclick(){ if (prevu){ moisVu = new Date(+prevu.d.slice(0, 4), +prevu.d.slice(5, 7) - 1, 1); onglet('cal'); return fiche(prevu); } const a = iso(auj()), y = +a.slice(0, 4), d = b.j ? (`${y}-${b.j}` >= a ? y : y + 1) + '-' + b.j : prochainLibre(); poseCal({d, cat: 'buzz', k: 'buzz', b: b.id, t: b.t}); refais(); }}, prevu ? 'Voir au calendrier' : 'Mettre au calendrier'), b.cree != null && el('button', {onclick(){ supprimeCree(b); }}, 'Supprimer'))); }));
-}
-$('prepFra').onclick = e => { const s = $('sujetFra').value.trim(); if (!s){ $('sujetFra').focus(); return toast('Écris d’abord ton sujet.'); } prepareVideo('Vidéo sur la FRA, son histoire ou ses militants. ' + s, e.target, true); };
-$('prepBuzz').onclick = e => { const s = $('sujetBuzz').value.trim(); if (!s){ $('sujetBuzz').focus(); return toast('Écris d’abord ton idée.'); } prepareVideo(s, e.target, true); };
 
 /* ---------- thèmes ---------- */
-let filtre = '';
 const surligne = s => typo(s).split(/(\*[^*]+\*)/).map(x => x[0] === '*' ? el('mark', {}, x.slice(1, -1)) : x);
-function themes(){
-  const F = {'': 'Tous', actu: 'Liés à l’actualité', image: 'En images', ...PILIERS}; $('filtres').replaceChildren(...Object.entries(F).map(([k, n]) => el('button', {'aria-pressed': k === filtre, onclick(){ filtre = k; themes(); }}, n)));
-  $('themes').replaceChildren(...tousThemes().filter(t => !filtre || t.p === filtre || (filtre === 'actu' && t.actu) || (filtre === 'image' && MODELES[t.m]?.image)).map(t => el('article', {class: 'carte th'}, el('p', {class: 'ph'}, el('span', {}, surligne(t.h || t.t))), el('h3', {}, t.t), el('p', {class: 'aide'}, `${PILIERS[t.p] || 'Thème personnel'}, ${(MODELES[t.m] || MODELES.actu).nom.toLowerCase()}`), el('p', {}, t.a),
-    el('div', {class: 'ligne'}, el('button', {class: 'fort', onclick(){ ouvre(projetTheme(t)); onglet('video'); }}, 'Créer la vidéo'), el('button', {onclick(){ poseCal({d: prochainLibre(), cat: 'pol', k: 'theme', th: t.id, t: t.t}); }}, 'Mettre au calendrier'), PERSO.includes(t) && el('button', {onclick(){ PERSO.splice(PERSO.indexOf(t), 1); store.set('themes', PERSO); themes(); toast('Thème supprimé', 'Annuler', () => { PERSO.unshift(t); store.set('themes', PERSO); themes(); }); }}, 'Supprimer')))));
-}
-$('ajTheme').onclick = () => {
+const ajTheme = () => {
   const n = {t: '', h: '', a: '', p: 'memoire', m: 'trois'}; const lie = k => ({oninput(e){ n[k] = e.target.value; }});
   ouvreDlg('Ajouter un thème', champ('Thème', el('input', lie('t'))), champ('Accroche des 3 premières secondes', el('input', lie('h')), 'Un mot entre *astérisques* passe en jaune.'), champ('Angle, ce qu’on veut dire', el('textarea', lie('a'))), el('div', {class: 'deux'}, champ('Famille', choix(PILIERS, n.p in PILIERS ? n.p : 'artsakh', v => { n.p = v; })), champ('Modèle', choix(Object.fromEntries(Object.entries(MODELES).map(([k, m]) => [k, m.nom])), n.m, v => { n.m = v; }))),
-    el('div', {}, el('button', {class: 'fort', onclick(){ if (!n.t.trim()) return toast('Donne un nom au thème.'); PERSO.unshift({id: uid(), ...n, h: n.h.trim() || '[Accroche]'}); store.set('themes', PERSO); filtre = ''; themes(); $('dlg').close(); }}, 'Ajouter')));
+    el('div', {}, el('button', {class: 'fort', onclick(){ if (!n.t.trim()) return toast('Donne un nom au thème.'); PERSO.unshift({id: uid(), ...n, h: n.h.trim() || '[Accroche]'}); store.set('themes', PERSO); $('dlg').close(); idees(); }}, 'Ajouter')));
 };
 
 /* ---------- charte ---------- */
@@ -641,8 +649,23 @@ $('sauve').onclick = () => { gardeVite(); enregistre(`norstudio-video-${iso(auj(
 $('ouvre').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.norstudioVideo) throw 0; const av = Object.fromEntries(CLES.map(k => [k, store.get(k, null)])); const met = o => { CLES.forEach(k => o[k] != null && store.set(k, o[k])); PL = store.get('projets', []).filter(p => p?.scenes?.length && p.scenes.every(s => TYPES[s.type])); PLAN = store.get('plan', []); PERSO = store.get('themes', []); chargeCrees(); CH = {...structuredClone(window.CHARTE_DEFAUT), ...store.get('charte', {})}; CACHE.clear(); cal(); themes(); reglages(); regles(); exemples(); ouvre(PL[0] || projetVide('actu')); }; met(j); toast('Sauvegarde ouverte', 'Annuler', () => met(av)); } catch { toast('Ce fichier n’est pas une sauvegarde de NorStudio Vidéo.'); } };
 
 /* ---------- démarrage ---------- */
-function onglet(t){ if (!$('t-' + t)) t = 'moi'; pause(); if (t === 'moi') pageMoi(); else { MOI.ferme?.(); MOI.fermeV?.(); } document.querySelectorAll('main>[role=tabpanel]').forEach(x => { x.hidden = x.id !== 't-' + t; }); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (t === 'themes' ? 'actu' : t))); store.set('onglet3', t); if (t === 'cal') cal(); if (t === 'buzz') buzz(); if (t === 'fra') fra(); if (t === 'actu') actus(); if (t === 'charte') exemples(); scrollTo(0, 0); }
-document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => onglet(b.dataset.tab); }); document.querySelectorAll('[data-sous]').forEach(b => { b.onclick = () => { onglet(b.dataset.sous); document.querySelector(`#t-${b.dataset.sous} [aria-current]`)?.focus(); }; });
+const ANCIENS = {buzz: 'buzz', fra: 'fra', actu: 'actu', themes: 'theme'}, SOUS = {moi: 'creer', sujet: 'creer'};
+function onglet(t){
+  if (ANCIENS[t]){ rayonI = ANCIENS[t]; t = 'idees'; } if (!$('t-' + t)) t = 'creer'; pause(); if (t === 'moi') pageMoi(); else { MOI.ferme?.(); MOI.fermeV?.(); }
+  document.querySelectorAll('main>[role=tabpanel]').forEach(x => { x.hidden = x.id !== 't-' + t; }); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (SOUS[t] || t))); store.set('onglet4', SOUS[t] || t);
+  if (t === 'cal') cal(); if (t === 'idees') idees(); if (t === 'creer') accueil(); if (t === 'sujet') peinsGenre(); if (t === 'charte') exemples(); scrollTo(0, 0);
+}
+/* les quatre portes de l'accueil */
+function va_(k){ if (k === 'disc' || k === 'voix'){ onglet('moi'); if (!MOI.marche) DISC.montre(k); } else { onglet(k); if (k === 'sujet') $('sujetActu').focus(); } }
+let jetA = 0; async function accueil(){
+  $('nbIdees').textContent = `${fichesI().filter(x => x.fait && x.r !== 'theme').length} vidéos déjà prêtes : buzz, actu, histoire de la FRA.`; const L = PL.slice(0, 5), jt = ++jetA; $('reprendre').hidden = !L.length;
+  const C = L.map(p => el('canvas', {width: 270, height: 480})); $('reprises').replaceChildren(...L.map((p, i) => el('button', {class: 'vig8', async onclick(){ await ouvre(p); onglet('video'); }}, C[i], p.titre || 'Sans nom')));
+  for (let i = 0; i < L.length; i++){ try { await chargeMedias(L[i]); } catch {} if (jt !== jetA || $('t-creer').hidden) return; try { reduit(C[i], L[i], pose(0, L[i])); } catch (e){ console.error(e); } }
+}
+document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => onglet(b.dataset.tab); }); document.querySelectorAll('[data-va]').forEach(b => { b.onclick = () => va_(b.dataset.va); });
+/* les menus « Plus » se ferment dès qu'on a choisi */
+document.addEventListener('click', e => document.querySelectorAll('.menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.menu>div button')) d.open = false; })); addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.menu[open]').forEach(d => { d.open = false; d.querySelector('summary').focus(); }); });
+$('reperes').replaceChildren(...REPERES.map(([n, t]) => el('li', {}, el('b', {class: 'num'}, n), ' ', t)));
 let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWidth < 761){ lz = !lz; cal(); } });
 (async () => {
   $('logoTop').src = window.LOGOS.blanc;
@@ -656,7 +679,7 @@ let lz = innerWidth < 761; addEventListener('resize', () => { if (lz !== innerWi
   P = PL.find(p => p.id === store.get('courant')) || PL[0] || projetActu(window.ACTUS.liste[0]);
   $('ajMiennes').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await ajouteMiennes(f, $('rayon').value, $('credMiennes').value.trim(), $('lieuMiennes').value.trim()); }; $('rayon').replaceChildren(...Object.entries(RAYONS).map(([k, r]) => el('option', {value: k}, r[0]))); miennes();
   $('retour').onclick = () => { if (!MIENNES.some(x => x.r !== 'autre')) return toast('Ajoute d’abord des photos ou des vidéos.'); ouvre(projetVide('retour')); onglet('video'); toast('Montage prêt. Écris la première phrase et vérifie les villes.'); };
-  themes(); regles(); reglages(); actus(); onglet(location.hash === '#discours' ? 'moi' : store.get('onglet3', 'moi')); await ouvre(P);
+  regles(); reglages(); onglet(location.hash === '#discours' ? 'moi' : store.get('onglet4', 'creer')); await ouvre(P); if (!$('t-creer').hidden) accueil();
   await Promise.all([police(CH.policeTitre), police(CH.policeTexte), ...Object.values(STYLES).flatMap(s => [s.titre, s.texte, s.tag]).filter(Boolean).map(police), document.fonts.load('800 40px "Noto Sans Armenian"', 'Հ').catch(() => {}), ...Object.entries(window.LOGOS).map(async ([k, u]) => { const i = new Image(); i.src = u; try { await i.decode(); LOGO[k] = i; } catch {} })]);
   const d = await base; if (d) await new Promise(ok => { const t = d.transaction('polices'), r = t.objectStore('polices').openCursor(), L = []; r.onsuccess = () => { const c = r.result; if (c){ L.push([c.key, c.value]); c.continue(); } else Promise.all(L.map(([k, f]) => ajoutePolice(k, f).catch(() => {}))).then(ok); }; r.onerror = ok; });
   if (polices.length) reglages(); CACHE.clear(); vignettes(); exemples(); if (!joue) va(T);

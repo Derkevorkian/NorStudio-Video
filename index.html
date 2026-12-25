@@ -6,7 +6,7 @@
 <meta name="description" content="L’atelier de vidéos verticales de la F.R.A. Nor Seround : actu, discours, montage et export MP4.">
 <meta property="og:title" content="NorStudio Vidéo">
 <meta property="og:description" content="L’atelier de vidéos verticales de la F.R.A. Nor Seround.">
-<meta name="claude:search" content="Atelier de vidéos verticales TikTok et Reels de la FRA Nor Seround : modèles de vidéos (actu expliquée, date anniversaire, portrait, chiffre, faux ou vrai, face caméra), aperçu, sous-titres, musique, voix off et export MP4 1080x1920. Calendrier éditorial avec cases d'actualité à remplir, banque de thèmes et début de charte graphique vidéo.">
+<meta name="claude:search" content="Atelier de vidéos verticales TikTok et Reels de la FRA Nor Seround. Un accueil à quatre choix : monter une vidéo, dire son texte, chercher une idée prête, écrire un sujet. Puis un éditeur avec styles, sous-titres, musique et export MP4 1080x1920, et un calendrier éditorial. Page noire et jaune, en français.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -141,79 +141,82 @@ dialog>div{padding:20px}
 .depot{display:grid;place-content:center;justify-items:center;gap:4px;min-height:150px;border:2px dashed var(--mute);border-radius:12px;cursor:pointer;text-align:center;padding:16px}.depot b{font-size:20px}.depot.sur,.depot:focus-within,.depot:hover{border-color:var(--ink);background:var(--bg)}.depot input{position:absolute;opacity:0;width:1px;height:1px}
 .maV{width:min(230px,60vw);max-height:410px;background:#000;border-radius:10px}
 .versions{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,44vw),1fr));gap:16px}.versions.gde{grid-template-columns:repeat(auto-fill,minmax(min(260px,80vw),1fr))}.modesV button{font-size:17px;padding:12px 18px}.vig8{display:block;padding:0;border:0;background:none;text-align:start;font-weight:600}.vig8 canvas{display:block;width:100%;height:auto;border-radius:10px;background:#000;margin-bottom:7px}.vig8:hover canvas,.vig8:focus-visible canvas{outline:4px solid light-dark(#000,#fffa00)}
+/* pages simples */
+.large{max-width:1080px;margin:0 auto;padding-top:clamp(8px,3vw,36px)}.q{font-size:clamp(32px,5vw,48px)}
+.portes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:14px}#reprendre{margin-top:14px}.pile>label.btn{justify-self:start;align-self:flex-start}
+.porte{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:8px;min-height:170px;padding:22px;text-align:start;border-radius:12px;background:var(--panel);border:2px solid var(--line);font-weight:400}
+.porte b{font:clamp(26px,3vw,34px)/1.05 Anton,"Noto Sans Armenian",sans-serif;font-weight:400}.porte span{font-size:16px;line-height:1.4;max-width:34ch}.porte:hover{border-color:var(--ink)}
+.porte.p1{background:var(--y);color:#000;border-color:var(--y)}.porte.p1:hover{border-color:#000}
+.reprises{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:4px}.reprises canvas{aspect-ratio:9/16}
+.barreI{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}.barreI input{flex:1 1 260px;width:auto!important}
+.menu{position:relative}.menu>summary,.plusde>summary,.plusS>summary{list-style:none;cursor:pointer}.menu>summary::-webkit-details-marker,.plusde>summary::-webkit-details-marker,.plusS>summary::-webkit-details-marker{display:none}
+.menu>div{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:5;width:min(320px,calc(100vw - 24px));box-shadow:0 10px 30px rgba(0,0,0,.25)}.menu>div>button,.menu #debutFin2 button{width:100%}
+.plusde>summary,.plusS>summary{min-height:44px;display:flex;align-items:center;font-weight:600;font-size:15px;text-decoration:underline;text-underline-offset:3px}.plusde[open]>summary,.plusS[open]>summary{margin-bottom:8px}
+#outilsI:empty,#plusI:empty,#debutFin2:empty{display:none}.th .cat{align-self:flex-start}.th .haut{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mute)}.cat.theme{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:760px){.porte{min-height:0;padding:18px}.menu>div{position:fixed;inset:auto 12px 12px;top:auto;width:auto;max-height:80vh;overflow:auto}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="marque"><img id="logoTop" alt=""><h1>NorStudio <b>Vidéo</b></h1></div>
   <nav role="tablist" aria-label="Rubriques">
-    <button role="tab" data-tab="moi" aria-controls="t-moi">Ma vidéo</button>
+    <button role="tab" data-tab="creer" aria-controls="t-creer">Créer</button>
+    <button role="tab" data-tab="idees" aria-controls="t-idees">Idées</button>
     <button role="tab" data-tab="cal" aria-controls="t-cal">Calendrier</button>
-    <button role="tab" data-tab="buzz" aria-controls="t-buzz">Buzz</button>
-    <button role="tab" data-tab="fra" aria-controls="t-fra">FRA</button>
-    <button role="tab" data-tab="actu" aria-controls="t-actu">Politique</button>
     <button role="tab" data-tab="video" aria-controls="t-video">Éditeur</button>
-    <button role="tab" data-tab="charte" aria-controls="t-charte">Charte</button>
+    <button role="tab" data-tab="charte" aria-controls="t-charte">Réglages</button>
   </nav>
 </header>
 <main>
-  <section id="t-moi" role="tabpanel" class="pile" hidden></section>
-  <section id="t-buzz" role="tabpanel" class="pile" hidden>
-    <div class="deux">
-      <div class="carte pile"><h2>Ton idée de buzz</h2><div><label for="sujetBuzz">Une image, une date, une phrase</label><textarea id="sujetBuzz" rows="3"></textarea></div><div><button id="prepBuzz" class="fort">Préparer la vidéo</button></div></div>
-      <div class="carte pile"><h2>Ce qui a marché sur les comptes AYF</h2><ul class="rep" id="reperes"></ul><p class="aide">Vues relevées sur Instagram en décembre 2026. Le feu, la nuit, la foule, peu de mots, et une mise en ligne la veille.</p></div>
+  <section id="t-creer" role="tabpanel" class="pile large" hidden>
+    <h2 class="q">Que veux-tu faire ?</h2>
+    <div class="portes">
+      <button class="porte p1" data-va="disc"><b>J’ai une vidéo</b><span>Un discours, une prise de parole, toi face caméra. L’appli la monte.</span></button>
+      <button class="porte" data-va="voix"><b>Je veux parler</b><span>Tu dis ton texte. L’appli écrit les mots et trouve les images.</span></button>
+      <button class="porte" data-va="idees"><b>Je cherche une idée</b><span id="nbIdees"></span></button>
+      <button class="porte" data-va="sujet"><b>J’ai un sujet</b><span>Tu l’écris en une phrase. Claude prépare la vidéo.</span></button>
     </div>
-    <details class="carte"><summary>Avant de mettre en ligne</summary><ul class="regles2"><li>Le bureau valide la vidéo et la légende.</li><li>Quelqu’un suit les commentaires pendant 24 heures. Masque les insultes et les menaces, laisse les désaccords.</li><li>Épingle la source en premier message. Ne réponds pas aux provocations une par une.</li><li>On vise un État ou un dirigeant, jamais un peuple. Aucune moquerie sur des morts.</li><li>Aucun éloge d’un attentat ou d’un assassinat : c’est puni par la loi, et le compte peut sauter.</li></ul></details>
-    <div class="grille" id="buzz"></div>
+    <div class="pile" id="reprendre" hidden><h3>Reprendre une vidéo</h3><div class="reprises" id="reprises"></div></div>
   </section>
-  <section id="t-fra" role="tabpanel" class="pile" hidden>
-    <div class="carte pile"><h2>Ton sujet sur la FRA</h2><div><label for="sujetFra">Un nom, une date, un combat, un chant</label><textarea id="sujetFra" rows="2"></textarea></div><div><button id="prepFra" class="fort">Préparer la vidéo</button></div></div>
-    <div class="filtres" id="filtresF"></div>
-    <div class="grille" id="fra"></div>
-  </section>
-  <section id="t-actu" role="tabpanel" class="pile" hidden>
-    <div class="filtres" role="group" aria-label="Politique"><button data-sous="actu" aria-current="true" aria-pressed="true">Actu du moment</button><button data-sous="themes">Thèmes de fond</button></div>
+  <section id="t-moi" role="tabpanel" class="pile" hidden></section>
+  <section id="t-sujet" role="tabpanel" class="pile" hidden>
+    <div><button class="lien" data-va="creer">← Retour</button></div>
     <div class="carte pile">
-      <h2>Ton sujet ou ton actu</h2>
-      <div><label for="sujetActu">Un titre, un lien, une idée ou un article collé</label><textarea id="sujetActu" rows="3"></textarea></div>
-      <div class="ligne"><button id="prepare" class="fort">Préparer la vidéo</button><button id="cherche">Chercher l’actu</button></div>
+      <h2>J’ai un sujet</h2>
+      <div class="filtres" id="genreS" role="group" aria-label="Genre de vidéo"></div>
+      <div><label for="sujetActu">Un titre, un lien, une idée ou un article collé</label><textarea id="sujetActu" rows="4"></textarea></div>
+      <div class="ligne"><button id="prepare" class="fort gros">Préparer la vidéo</button><button id="cherche">Chercher l’actu</button></div>
       <p class="aide" id="etatActu" aria-live="polite"></p>
     </div>
-    <div id="trouvees" class="pile" hidden></div>
-    <details class="carte" id="cMiennes"><summary>Mes photos et vidéos</summary><div class="pile">
-      <p class="aide">Ajoute tes photos et tes vidéos de manifs, de 24 avril ou de réunions. Chaque nouvelle vidéo les prend avant les photos libres, et montre un autre moment à chaque plan. Tout reste sur cet appareil, rien n’est mis en ligne.</p>
-      <div class="ligne"><label style="flex:1 1 200px">Rayon<select id="rayon"></select></label><label style="flex:1 1 200px">Crédit, ajouté à la légende<input id="credMiennes" placeholder="FRA Nor Seround"></label><label style="flex:1 1 200px">Ville, date<input id="lieuMiennes" placeholder="Lyon, 24 avril 2026"></label></div>
-      <div class="ligne"><label class="btn fort">Ajouter des photos ou des vidéos<input type="file" id="ajMiennes" accept="image/*,video/*" multiple></label><button id="retour">Monter un retour en images</button></div>
-      <p class="aide" id="nbMiennes" aria-live="polite"></p>
-      <p class="aide" id="koMiennes" role="alert"></p>
-      <div class="miennes" id="miennes"></div></div>
-    </details>
-    <div><h2>Vidéos prêtes</h2><p class="aide" id="majActu" style="margin-top:6px"></p></div>
-    <div class="grille" id="actus"></div>
+  </section>
+  <section id="t-idees" role="tabpanel" class="pile" hidden>
+    <div class="barreI"><div class="filtres" id="rayonsI" role="group" aria-label="Rayon"></div><input id="chercheI" type="search" placeholder="Chercher : Chouchi, otages, Njdeh…" aria-label="Chercher une vidéo"></div>
+    <div class="ligne" id="outilsI"></div>
+    <div class="grille" id="idI"></div>
+    <div class="ligne" id="plusI" style="justify-content:center"></div>
+    <details class="carte"><summary>Conseils avant de mettre en ligne</summary><div class="deux"><ul class="regles2"><li>Le bureau valide la vidéo et la légende.</li><li>Quelqu’un suit les commentaires pendant 24 heures. Masque les insultes et les menaces, laisse les désaccords.</li><li>Épingle la source en premier message. Ne réponds pas aux provocations une par une.</li><li>On vise un État ou un dirigeant, jamais un peuple. Aucune moquerie sur des morts.</li><li>Aucun éloge d’un attentat ou d’un assassinat : c’est puni par la loi, et le compte peut sauter.</li></ul><div><p class="aide">Ce qui a marché, vues relevées en décembre 2026 :</p><ul class="rep" id="reperes" style="margin-top:8px"></ul></div></div></details>
   </section>
   <section id="t-video" role="tabpanel" hidden>
     <div class="atelier">
       <div class="ecran pile">
         <div class="boite"><canvas id="cv" width="1080" height="1920" role="img" aria-label="Aperçu de la vidéo"></canvas></div>
         <div class="temps"><button id="lire" class="fort">Lire</button><input id="barre" type="range" min="0" step="0.01" aria-label="Position dans la vidéo"><span id="chrono" class="num"></span></div>
-        <div class="ligne">
-          <label class="case"><input type="checkbox" id="zones">Zones cachées par l’appli</label>
-          </div>
         <div id="sousT"></div>
         <div class="pile" id="sortie">
           <button id="export" class="fort"></button>
           <div id="avance" hidden><progress id="prog" max="1" value="0"></progress><div class="ligne"><span id="progTxt" class="num aide" aria-live="polite"></span><button id="stop">Arrêter</button></div></div>
-          <button id="couv">Image de couverture (PNG)</button>
-          <button id="capcut">Continuer dans CapCut</button>
+          <details class="plusde"><summary>Autres sorties</summary><div class="pile"><button id="capcut">Continuer dans CapCut</button><button id="couv">Image de couverture (PNG)</button><label class="case"><input type="checkbox" id="zones">Voir les zones cachées par l’appli</label></div></details>
         </div>
         <div id="controle"></div>
       </div>
       <div class="pile">
         <div class="carte pile">
-          <div class="ligne"><button id="nouveau" class="fort">Nouvelle vidéo</button><button id="monter" class="fort">Monter une vidéo ou une voix</button><button id="avecClaude" class="fort">Modifier avec Claude</button></div>
-          <div class="ligne"><div style="flex:1 1 200px"><select id="projets" aria-label="Mes vidéos"></select></div><button id="dupli">Dupliquer</button><button id="suppr">Supprimer</button></div>
-          <div class="deux"><div><label for="titre">Nom de la vidéo</label><input id="titre"></div><div><label for="serie">Série, affichée en haut de l’image</label><input id="serie"></div></div>
-          <div class="pile"><div class="ligne"><h3 style="flex:1">Style de la vidéo</h3><button id="tousStyles" aria-expanded="false"></button></div><div class="bande" id="styles"></div><div class="ligne" id="couleurs"></div></div>
+          <div class="ligne"><div style="flex:1 1 220px"><select id="projets" aria-label="Mes vidéos"></select></div><button id="avecClaude">Modifier avec Claude</button>
+            <details class="menu"><summary class="btn">Plus</summary><div class="carte pile">
+              <div><label for="titre">Nom de la vidéo</label><input id="titre"></div>
+              <div><label for="serie">Série, affichée en haut de l’image</label><input id="serie"></div>
+              <button id="nouveau">Nouvelle vidéo vide</button><button id="dupli">Dupliquer</button><div class="pile" id="debutFin2"></div><button id="suppr">Supprimer</button></div></details></div>
+          <div class="pile"><div class="ligne"><h3 style="flex:1">Style</h3><button id="tousStyles" class="lien" aria-expanded="false"></button></div><div class="bande" id="styles"></div><div class="ligne" id="couleurs"></div></div>
           <div class="ligne" id="debutFin"></div>
           <button id="illustrer" hidden>Illustrer avec des photos libres</button>
         </div>
@@ -233,23 +236,26 @@ dialog>div{padding:20px}
     </div>
   </section>
   <section id="t-cal" role="tabpanel" class="pile" hidden>
-    <div class="ligne"><button id="moisP" aria-label="Mois précédent">←</button><h2 id="mois" style="min-width:8em;text-align:center"></h2><button id="moisS" aria-label="Mois suivant">→</button><button id="ajActu" class="fort">Ajouter une vidéo</button><button id="moisClaude" class="fort">Créer un mois avec Claude</button><button id="remplir">Refaire le mois</button><button id="ics">Exporter vers Google Agenda</button><label class="ryt">Rythme<select id="rythme"></select></label></div>
+    <div class="ligne"><button id="moisP" aria-label="Mois précédent">←</button><h2 id="mois" style="min-width:8em;text-align:center"></h2><button id="moisS" aria-label="Mois suivant">→</button><button id="ajActu" class="fort">Ajouter une vidéo</button>
+      <details class="menu"><summary class="btn">Plus</summary><div class="carte pile"><button id="moisClaude">Créer un mois avec Claude</button><button id="remplir">Refaire le mois</button><button id="ics">Exporter vers Google Agenda</button><label class="ryt">Rythme<select id="rythme"></select></label><label class="case" style="font-weight:400"><input type="checkbox" id="idees">Montrer les autres dates</label></div></details></div>
     <div class="carte pile" id="nvMois" hidden></div>
     <div class="carte pile" id="faire" hidden></div>
-    <div class="leg"><span style="--c:#c80000">Buzz</span><span style="--c:#fffa00">FRA</span><span style="--c:light-dark(#0c0c0c,#f4f4f0)">Politique, actu et fond</span><b class="num" id="compte" style="font-weight:600"></b><label class="case" style="min-height:0;font-weight:400"><input type="checkbox" id="idees">Montrer les autres dates</label></div>
+    <div class="leg"><span style="--c:#c80000">Buzz</span><span style="--c:#fffa00">FRA</span><span style="--c:light-dark(#0c0c0c,#f4f4f0)">Politique, actu et fond</span><b class="num" id="compte" style="font-weight:600"></b></div>
     <div class="cal" id="cal"></div>
   </section>
-  <section id="t-themes" role="tabpanel" class="pile" hidden>
-    <div class="filtres" role="group" aria-label="Politique"><button data-sous="actu">Actu du moment</button><button data-sous="themes" aria-current="true" aria-pressed="true">Thèmes de fond</button></div>
-    <div class="ligne"><h2 style="flex:1">Thèmes à traiter</h2><button id="ajTheme" class="fort">Ajouter un thème</button></div>
-    <div class="filtres" id="filtres"></div>
-    <div class="grille" id="themes"></div>
-  </section>
   <section id="t-charte" role="tabpanel" class="pile" hidden>
-    <div><h2>Charte vidéo, version de départ</h2><p class="aide" style="max-width:70ch;margin-top:6px">Chaque réglage change toutes les vidéos. Les cases en pointillés attendent ta charte et tes exemples.</p></div>
+    <details class="carte" id="cMiennes" open><summary>Mes photos et vidéos</summary><div class="pile">
+      <p class="aide">Ajoute tes photos et tes vidéos de manifs, de 24 avril ou de réunions. Chaque nouvelle vidéo les prend avant les photos libres, et montre un autre moment à chaque plan. Tout reste sur cet appareil, rien n’est mis en ligne.</p>
+      <div class="ligne"><label style="flex:1 1 200px">Rayon<select id="rayon"></select></label><label style="flex:1 1 200px">Crédit, ajouté à la légende<input id="credMiennes" placeholder="FRA Nor Seround"></label><label style="flex:1 1 200px">Ville, date<input id="lieuMiennes" placeholder="Lyon, 24 avril 2026"></label></div>
+      <div class="ligne"><label class="btn fort">Ajouter des photos ou des vidéos<input type="file" id="ajMiennes" accept="image/*,video/*" multiple></label><button id="retour">Monter un retour en images</button></div>
+      <p class="aide" id="nbMiennes" aria-live="polite"></p>
+      <p class="aide" id="koMiennes" role="alert"></p>
+      <div class="miennes" id="miennes"></div></div>
+    </details>
+    <details class="carte" id="cCharte"><summary>Couleurs, polices et règles</summary><div class="pile"><p class="aide" style="max-width:70ch">Chaque réglage change toutes les vidéos. Les cases en pointillés attendent ta charte et tes exemples.</p>
     <div class="exs" id="exs"></div>
-    <div class="carte pile" id="reglages"></div>
-    <div class="grille" id="regles"></div>
+    <div class="pile" id="reglages"></div>
+    <div class="grille" id="regles"></div></div></details>
     <div class="carte pile"><h3>Sauvegarde</h3><p class="aide" style="max-width:70ch">Tout est gardé dans ce navigateur. Le fichier de sauvegarde contient les vidéos, le calendrier, les thèmes et la charte, sans les photos ni les clips.</p><div class="ligne"><button id="sauve">Enregistrer une sauvegarde</button><label class="btn">Ouvrir une sauvegarde<input type="file" id="ouvre" accept=".json"></label></div></div>
   </section>
 </main>
