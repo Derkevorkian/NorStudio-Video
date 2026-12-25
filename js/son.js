@@ -2,7 +2,7 @@
    Aucun enregistrement extérieur, donc aucun droit d'auteur à demander. 120 battements par minute, comme le style Choc. */
 const BANDES = {tension: 'Tension (actu, dénonciation)', marche: 'Marche (mobilisation)', grave: 'Grave (mémoire)', enquete: 'Enquête (documentaire)'};
 let SON = null; /* dernière bande-son calculée, gardée tant que les coupes ne changent pas */
-function bandeSon(P){ const k = JSON.stringify([P.bande, P.scenes.map(s => [+s.dur, s.type, s.fond])]); if (SON?.k !== k){ const b = composeSon(P); SON = {k, b}; b.catch(() => { SON = null; }); } return SON.b; }
+function bandeSon(P){ const k = JSON.stringify([P.bande, P.style, P.scenes.map(s => [+s.dur, s.type, s.fond, s.st, s.medias?.length])]); if (SON?.k !== k){ const b = composeSon(P); SON = {k, b}; b.catch(() => { SON = null; }); } return SON.b; }
 async function composeSon(P){
   const D = duree(P), R = 48000, o = new OfflineAudioContext(2, Math.ceil(D * R) + 1, R), out = o.createDynamicsCompressor(), g0 = o.createGain(); out.threshold.value = -14; out.ratio.value = 5; out.attack.value = .004; out.release.value = .12; g0.gain.value = .8; out.connect(g0).connect(o.destination);
   let z = 4242; const r = () => (z = z * 16807 % 2147483647) / 2147483647 * 2 - 1, br = o.createBuffer(1, R * 2, R), bd = br.getChannelData(0); for (let i = 0; i < bd.length; i++) bd[i] = r();
@@ -20,7 +20,9 @@ async function composeSon(P){
   /* la plongée sur la carte : un souffle qui descend, des crans de cadran, puis l'arrivée */
   for (const x of C) if (surCarte(P, x.s)){ const dz = Math.min(1.7, (x.b - x.a) * .6); sec(x.a, dz, .34, 'bandpass', 2600, .9, 260); for (let k = 0; k < 9; k++) sec(x.a + dz * (k / 9) ** .7, .025, .2, 'highpass', 3800); choc(x.a + dz * .8, .8); }
   /* un bruit par matière : projecteur, déclencheur, papier, points qui se comptent */
-  for (const x of C){ const st = styleDe(P, x.s), d = x.b - x.a; if (st === 'd_pellicule') for (let t = 0; t < d - .05; t += 1 / 12) sec(x.a + t, .018, .075, 'bandpass', 2300, 1.6); else if (st === 'd_table' || st === 'd_fenetre'){ sec(x.a + .3, .03, .4, 'highpass', 2600); sec(x.a + .37, .045, .3, 'bandpass', 1500, 1.2); } else if (st === 'd_dossier' || st === 'd_collage') sec(x.a + .04, .24, .3, 'bandpass', 3200, .6, 1200); else if (st === 'd_donnees') for (let k = 0; k < 22; k++) sec(x.a + .1 + Math.min(1.7, d * .6) * k / 22, .016, .16, 'highpass', 4200); }
+  for (const x of C){ const st = styleDe(P, x.s), d = x.b - x.a; if (st === 'd_pellicule') for (let t = 0; t < d - .05; t += 1 / 12) sec(x.a + t, .018, .075, 'bandpass', 2300, 1.6); else if (st === 'd_table' || st === 'd_fenetre'){ sec(x.a + .3, .03, .4, 'highpass', 2600); sec(x.a + .37, .045, .3, 'bandpass', 1500, 1.2); } else if (st === 'd_dossier' || st === 'd_collage') sec(x.a + .04, .24, .3, 'bandpass', 3200, .6, 1200); else if (st === 'd_donnees') for (let k = 0; k < 22; k++) sec(x.a + .1 + Math.min(1.7, d * .6) * k / 22, .016, .16, 'highpass', 4200);
+    if (x.s.type === 'rafale' && x.s.medias?.length){ const K = coupesRafale(x.s.medias.length, d), k1 = K.find(q => q.plein)?.t || d; monte(x.a + Math.max(0, k1 - 1.6), Math.min(1.6, k1), .3); for (const q of K) if (q.t){ sec(x.a + q.t, .022, q.plein ? .34 : .16, 'highpass', 2600); sec(x.a + q.t + .03, .03, q.plein ? .22 : .1, 'bandpass', 1400, 1.2); } choc(x.a + k1, .8); }
+    else if (st === 'generations' && !x.s.media && x.s.type !== 'fin'){ const n = String(x.s.texte || x.s.titre || '').length, l = Math.min(1.5, d * .5); for (let k = 0; k < n; k++) sec(x.a + l * k / n, .014, .17, 'highpass', 3600); } }
   const RE = 73.42, N = [0, 0, 3, 0, 1, 0, -2, 0], M1 = [12, 15, 13, 12, 7, 8, 7, 3], hz = n => RE * 2 ** (n / 12);
   for (let k = 0, t = 0; t < Math.min(D, fin + .01); k++, t = k * T / 2){ /* doubles pas : quatre par seconde */
     const x = en(t), i = C.indexOf(x), jaune = x.s.fond === 'jaune', q = k % 4, m = Math.floor(k / 8) % N.length, plein = i > 0;

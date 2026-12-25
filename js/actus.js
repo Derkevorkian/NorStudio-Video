@@ -145,7 +145,7 @@ function boucle(P, texte){
   if (P.scenes.at(-1)?.boucle) return P; const s = P.scenes[0], v = s.flash, fin = P.scenes.at(-1); if (fin?.type === 'fin') fin.dur = Math.min(+fin.dur, 1.6);
   P.scenes.push(S('accroche', {dur: 1.4, texte: texte || 'Et tout a commencé *comme ça* :', boucle: 1, ...(v ? {media: v, debut: Math.max(0, (s.flashDe || 0) - 1.4), muet: true} : s.media ? {media: s.media, cx: s.cx, cy: s.cy, fixe: s.fixe, muet: true} : {fond: s.fond})})); return P;
 }
-function poseBiblio(P){ for (const s of P.scenes){ const L = String(s.ph || '').split(/\s+/).filter(k => /^[a-z0-9]+$/.test(k)); if (L.length && !s.media && !TYPES[s.type].multi){ s.media = 'ph:' + L[0]; if (L.length > 1) s.plans = L.slice(1).map(k => 'ph:' + k); if (/^clips/.test(window.BIBLIO[L[0]]?.[0])){ s.auto = 1; s.muet = true; } } } window.mesImages?.(P); return ouverture(P, P.ouv); }
+function poseBiblio(P){ for (const s of P.scenes){ const L = String(s.ph || '').split(/\s+/).filter(k => /^[a-z0-9]+$/.test(k)); if (L.length && !s.media && !TYPES[s.type].multi){ s.media = 'ph:' + L[0]; if (L.length > 1) s.plans = L.slice(1).map(k => 'ph:' + k); if (/^clips/.test(window.BIBLIO[L[0]]?.[0])){ s.auto = 1; s.muet = true; } } else if (L.length && TYPES[s.type].multi && !s.medias?.length) s.medias = L.map(k => 'ph:' + k); } window.mesImages?.(P); return ouverture(P, P.ouv); }
 
 /* ---------- consignes données à Claude ---------- */
 const LIGNE = `QUI PARLE : la FRA Nor Seround, organisation de jeunesse de la Fédération révolutionnaire arménienne en France. Public : des Français et des Arméniens de France de 15 à 35 ans.

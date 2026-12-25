@@ -142,10 +142,10 @@ function modifie(tout){ garde(); vignettes(); compteLeg(); styles(); controle();
 
 /* ---------- styles ---------- */
 /* les versions proposées, plus celle dans laquelle la vidéo a été faite si c'en est une autre */
-const VERSIONS = ['mixte', 'choc', 'mixteJ', 'affiche', 'typo', 'rouge', 'mixteR', 'discours', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'terrain', 'communique', 'flambeaux', 'appel', 'vif', 'soleil', 'defile', 'mMix', 'mEnq', 'mExp', 'mRec', 'mRep', 'atlas', 'edit', 'manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([P.st0 || (P.style0 ??= P.style || 'affiche'), ...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k] && !(k === 'mixteR' && P.st0 === 'rouge' && P.style !== k)).map(k => [k, STYLES[k]]);
-const FAVORIS = ['mixte', 'choc', 'mixteJ', 'rouge', 'mixteR', 'typo', 'tranchant', 'affiches'], PARLE = p => p.scenes.some(s => s.mots?.length || s.type === 'clip' && (s.voix || '').trim()); let TOUS = false, PARSCENE = false, PLUS_S = false;
+const VERSIONS = ['mixte', 'choc', 'mixteJ', 'affiche', 'typo', 'rouge', 'mixteR', 'generations', 'foule', 'discours', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'terrain', 'communique', 'flambeaux', 'appel', 'vif', 'soleil', 'defile', 'mMix', 'mEnq', 'mExp', 'mRec', 'mRep', 'atlas', 'edit', 'manifeste', 'heros', 'degrade', 'portail', 'une', 'riso', 'tapis', 'rubans'], versions = () => [...new Set([P.st0 || (P.style0 ??= P.style || 'affiche'), ...VERSIONS, P.style0 ??= P.style || 'affiche', P.style || 'affiche'])].filter(k => STYLES[k] && !(k === 'mixteR' && P.st0 === 'rouge' && P.style !== k)).map(k => [k, STYLES[k]]);
+const FAVORIS = ['mixte', 'choc', 'mixteJ', 'rouge', 'mixteR', 'generations', 'foule', 'typo', 'tranchant', 'affiches'], PARLE = p => p.scenes.some(s => s.mots?.length || s.type === 'clip' && (s.voix || '').trim()); let TOUS = false, PARSCENE = false, PLUS_S = false;
 /* huit styles suffisent d'habitude ; les autres attendent derrière un bouton */
-const montres = () => { const V = versions(); if (TOUS) return V; const F = new Set([P.st0, ...(PARLE(P) ? ['discours'] : []), ...FAVORIS].filter(Boolean)), L = V.filter(([k]) => F.has(k)).sort((a, b) => [...F].indexOf(a[0]) - [...F].indexOf(b[0])).slice(0, 8); if (!L.some(([k]) => k === (P.style || 'affiche'))) L.unshift([P.style, STYLES[P.style]]); return L; };
+const montres = () => { const V = versions(); if (TOUS) return V; const F = new Set([P.st0, ...(PARLE(P) ? ['discours'] : []), ...FAVORIS].filter(Boolean)), L = V.filter(([k]) => F.has(k)).sort((a, b) => [...F].indexOf(a[0]) - [...F].indexOf(b[0])).slice(0, 10); if (!L.some(([k]) => k === (P.style || 'affiche'))) L.unshift([P.style, STYLES[P.style]]); return L; };
 $('tousStyles').onclick = () => { TOUS = !TOUS; styles(true); };
 /* un style choisi ici vaut pour toute la vidéo */
 function poseStyle(k){
@@ -246,7 +246,7 @@ function manques(p){
   });
   if (p.voixIA && !aVoix(p)) c(0, 'voix de brouillon : elle ne sera pas dans la vidéo, enregistre une vraie voix');
   if (p.modele === 'brut'){ c(0, 'vérifie que les gens qu’on reconnaît sont d’accord'); return L; }
-  if (p.scenes[0].dur > 4) c(0, 'première scène longue, vise 3 secondes');
+  if (p.scenes[0].dur > 4 && p.scenes[0].type !== 'rafale') c(0, 'première scène longue, vise 3 secondes');
   if (p.scenes.some(s => /quiz/.test(s.type))) c(0, 'un quiz ne va plus avec la ligne du compte'); const D = duree(p); if (D < 15 && !p.b && !p.court) c(0, 'vidéo courte, vise 30 à 60 secondes'); if (D > 180) c(0, 'plus de 3 minutes : Instagram ne la recommandera pas aux non-abonnés'); return L;
 }
 function controle(){

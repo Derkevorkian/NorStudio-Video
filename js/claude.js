@@ -2,7 +2,7 @@
    Trois usages, un seul format : modifier la vidéo ouverte, créer les vidéos d'un mois, partager un mois avec les autres. */
 Object.entries(window.BIBLIO).forEach(([k, x]) => { if (x[1]) PHOTOS_NOMS[k] ??= x[1]; });
 const TYPES_C = [...TYPES_IA.filter(t => t !== 'fin'), 'lieu', 'date', 'fin'];
-const STYLES_C = ['choc', 'discours', 'rouge', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'typo', 'flambeaux', 'appel', 'mixte', 'mixteJ', 'mixteR'].filter(k => STYLES[k]);
+const STYLES_C = ['choc', 'discours', 'rouge', 'tranchant', 'decoupe', 'projecteur', 'affiches', 'pellicule', 'censure', 'typo', 'flambeaux', 'appel', 'generations', 'foule', 'mixte', 'mixteJ', 'mixteR'].filter(k => STYLES[k]);
 const phDe = s => [s.media, ...(s.plans || [])].filter(k => /^ph:/.test(k || '')).map(k => k.slice(3)).join(' ');
 const srcDe = L => (Array.isArray(L) ? L : []).map(x => Array.isArray(x) ? {nom: x[0], url: x[1] || ''} : x);
 /* une vidéo de l'appli → le format échangé avec Claude */
