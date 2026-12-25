@@ -210,6 +210,7 @@ dialog>div{padding:20px}
         <div class="temps"><button id="lire" class="fort">Lire</button><input id="barre" type="range" min="0" step="0.01" aria-label="Position dans la vidéo"><span id="chrono" class="num"></span></div>
         <div id="sousT"></div>
         <div class="pile" id="sortie">
+          <div class="pile" id="avecMus"></div>
           <button id="export" class="fort"></button>
           <div id="avance" hidden><progress id="prog" max="1" value="0"></progress><div class="ligne"><span id="progTxt" class="num aide" aria-live="polite"></span><button id="stop">Arrêter</button></div></div>
           <details class="plusde"><summary>Autres sorties</summary><div class="pile"><button id="capcut">Continuer dans CapCut</button><button id="courtes" hidden>Tirer 2 vidéos courtes</button><button id="couv">Image de couverture (PNG)</button><label class="case"><input type="checkbox" id="zones">Voir les zones cachées par l’appli</label></div></details>
@@ -280,6 +281,7 @@ dialog>div{padding:20px}
 <script src="js/decoupe.js"></script>
 <script src="js/esthetique.js"></script>
 <script src="js/son.js"></script>
+<script src="js/chants.js"></script>
 <script src="js/cartes.js"></script>
 <script src="js/tranches.js"></script>
 <script src="js/nouveaux.js"></script>

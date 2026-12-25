@@ -219,3 +219,12 @@ Film des flambeaux : https://archive.org/details/067-25-04-23-torchlight-process
 ## Cartes
 
 Images satellite : NASA Blue Marble (Visible Earth, GIBS) et Landsat (NASA, USGS), domaine public. Relief : Terrain Tiles (Mapzen, AWS Open Data). Frontières : Natural Earth, domaine public.
+
+## Musique
+
+Enregistrements anciens, domaine public :
+
+- Pamp vorodan : Torcom Bézazian, disque Victor, 1916. National Jukebox, Library of Congress. https://www.loc.gov/item/jukebox-19711/
+- Menk Angeghdz Zinvor Enk : Levon Hampartzoumian, disque Odeon, vers 1920. Numérisé par Excavated Shellac. https://excavatedshellac.com/2008/02/11/levon-hampartzoumian-menk-arghez-zinvor/
+
+Les chants conseillés (Karnig Sarkissian, gorgeouz beats) sont protégés : seuls le titre et un lien sont donnés.

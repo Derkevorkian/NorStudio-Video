@@ -145,7 +145,7 @@ const enSet = s => new Set(s.split(' ')), ORIGINE = {
 }, MARCHE = enSet('b-reviendrons b-flambeaux b-villes b-drapeau b-chouchi b-stepanakert b-sardarapat b-1988 b-effacer b-kini b-njdeh b-van b-fondation b-khanasor b-noces b-dachnaks');
 /* la carte reste là où le lieu ou le trajet explique quelque chose */
 const AVEC_CARTE = enSet('b-bakou b-chouchi b-safarov b-djoulfa b-semaine b-syunik b-sardarapat b-van b-kini b-antranik b-musadagh b-sevres b-khanasor b-effacer b-deni b-njdeh b-reviendrons b-sassoun');
-function styleAuto(p){ const id = p.buzz || p.actu, k = Object.keys(ORIGINE).find(k => ORIGINE[k].has(id)) || BUZZ.find(b => b.id === id)?.ns || 'choc'; p.teinte = 0; p.bande = MARCHE.has(id) ? 'marche' : 'tension'; p.st0 = k; return p.style = k; }
+function styleAuto(p){ const id = p.buzz || p.actu, k = Object.keys(ORIGINE).find(k => ORIGINE[k].has(id)) || BUZZ.find(b => b.id === id)?.ns || 'choc'; p.teinte = 0; if (!String(p.bande).startsWith('ch:')) p.bande = MARCHE.has(id) ? 'marche' : 'tension'; p.st0 = k; return p.style = k; }
 /* MIXTE : le montage d'origine garde la main (ouverture, fin, une scène sur deux), les nouvelles tranches se glissent entre, dans ses couleurs */
 /* deux mixtes à couleur imposée ; le jaune fait tourner les trois anciens montages jaunes : Choc, Mots géants, Affiche */
 STYLES.mixte = {nom: 'Mixte', but: 'Le montage d’origine, avec des tranches de documentaire glissées dedans', esth: true, mix: ['d_table', 'd_dossier', 'd_duo', 'd_pellicule', 'd_collage', 'd_cinema', 'd_reportage', 'd_fenetre'], mixte: 1, teintes: []};
